@@ -651,31 +651,548 @@ function metroOf(place: string): readonly string[] | null {
 }
 
 /**
- * The country a remote role is restricted to, or null. Only explicit
- * restriction wording counts ("Remote - US only", "must be based in
- * India"); a bare country in the location is where the employer sits,
- * not proof of an eligibility rule.
+ * Regions a remote role can be restricted to (7.05). `phrases` are the
+ * names restriction wording uses ("Canada only", "EU residents only");
+ * `places` are candidate-side cities that imply the region when a profile
+ * names no country ("Toronto", "Berlin"). `within` is containment, so a
+ * German candidate satisfies an EU restriction while a UK candidate does
+ * not, and a candidate who only says "Europe" is unknown — not a
+ * mismatch — against a Germany-only restriction.
  */
-function remoteCountryRestriction(job: Job): 'india' | 'us' | 'uk' | null {
-  const countries: Array<['india' | 'us' | 'uk', string]> = [
-    ['india', 'india'],
-    ['us', '(?:us|usa|united states)'],
-    ['uk', '(?:uk|united kingdom)'],
-  ];
-  const headline = `${job.location} ${job.title}`.toLowerCase();
-  const body = job.descriptionText.toLowerCase();
-  for (const [country, phrase] of countries) {
-    if (
-      new RegExp(`\\b${phrase}\\s+(?:only|residents? only|candidates? only)\\b`).test(headline) ||
-      new RegExp(`\\bonly\\s+(?:in|from)\\s+(?:the\\s+)?${phrase}\\b`).test(headline) ||
-      new RegExp(
-        `\\b(?:must|required to|need to)\\s+be\\s+(?:based|located|resident|residing)\\s+in\\s+(?:the\\s+)?${phrase}\\b`,
-      ).test(body)
-    ) {
-      return country;
+interface RemoteRegion {
+  id: string;
+  phrases: readonly string[];
+  places?: readonly string[];
+  within?: readonly string[];
+}
+
+const REMOTE_REGIONS: readonly RemoteRegion[] = [
+  { id: 'india', phrases: ['india'], within: ['asia', 'apac'] },
+  {
+    id: 'us',
+    phrases: ['united states of america', 'united states', 'u.s.a.', 'usa', 'u.s.', 'us'],
+    places: [
+      'austin',
+      'seattle',
+      'chicago',
+      'boston',
+      'denver',
+      'atlanta',
+      'dallas',
+      'houston',
+      'los angeles',
+      'san diego',
+      'portland',
+      'phoenix',
+      'miami',
+      'washington dc',
+    ],
+    within: ['north-america', 'americas'],
+  },
+  {
+    id: 'uk',
+    phrases: [
+      'united kingdom',
+      'great britain',
+      'northern ireland',
+      'britain',
+      'england',
+      'scotland',
+      'wales',
+      'u.k.',
+      'uk',
+    ],
+    places: ['london', 'manchester', 'edinburgh', 'glasgow', 'birmingham', 'leeds', 'bristol'],
+    within: ['europe', 'emea'],
+  },
+  {
+    id: 'canada',
+    phrases: ['canada'],
+    places: [
+      'toronto',
+      'vancouver',
+      'montreal',
+      'calgary',
+      'ottawa',
+      'edmonton',
+      'winnipeg',
+      'waterloo',
+      'kitchener',
+      'halifax',
+    ],
+    within: ['north-america', 'americas'],
+  },
+  {
+    id: 'mexico',
+    phrases: ['mexico'],
+    places: ['mexico city', 'guadalajara', 'monterrey'],
+    within: ['north-america', 'latam', 'americas'],
+  },
+  {
+    id: 'brazil',
+    phrases: ['brazil'],
+    places: ['sao paulo', 'rio de janeiro', 'belo horizonte'],
+    within: ['latam', 'americas'],
+  },
+  {
+    id: 'argentina',
+    phrases: ['argentina'],
+    places: ['buenos aires', 'cordoba'],
+    within: ['latam', 'americas'],
+  },
+  {
+    id: 'colombia',
+    phrases: ['colombia'],
+    places: ['bogota', 'medellin'],
+    within: ['latam', 'americas'],
+  },
+  { id: 'chile', phrases: ['chile'], places: ['santiago'], within: ['latam', 'americas'] },
+  { id: 'peru', phrases: ['peru'], places: ['lima'], within: ['latam', 'americas'] },
+  {
+    id: 'australia',
+    phrases: ['australia'],
+    places: ['sydney', 'melbourne', 'brisbane', 'perth', 'adelaide', 'canberra'],
+    within: ['apac', 'oceania'],
+  },
+  {
+    id: 'new-zealand',
+    phrases: ['new zealand'],
+    places: ['auckland', 'wellington', 'christchurch'],
+    within: ['apac', 'oceania'],
+  },
+  { id: 'singapore', phrases: ['singapore'], within: ['asia', 'apac'] },
+  {
+    id: 'japan',
+    phrases: ['japan'],
+    places: ['tokyo', 'osaka', 'kyoto'],
+    within: ['asia', 'apac'],
+  },
+  {
+    id: 'south-korea',
+    phrases: ['south korea', 'korea'],
+    places: ['seoul'],
+    within: ['asia', 'apac'],
+  },
+  {
+    id: 'china',
+    phrases: ['china'],
+    places: ['beijing', 'shanghai', 'shenzhen'],
+    within: ['asia', 'apac'],
+  },
+  { id: 'taiwan', phrases: ['taiwan'], places: ['taipei'], within: ['asia', 'apac'] },
+  { id: 'hong-kong', phrases: ['hong kong'], within: ['asia', 'apac'] },
+  {
+    id: 'indonesia',
+    phrases: ['indonesia'],
+    places: ['jakarta', 'bandung', 'surabaya'],
+    within: ['asia', 'apac'],
+  },
+  {
+    id: 'vietnam',
+    phrases: ['vietnam'],
+    places: ['ho chi minh', 'hanoi', 'da nang'],
+    within: ['asia', 'apac'],
+  },
+  { id: 'thailand', phrases: ['thailand'], places: ['bangkok'], within: ['asia', 'apac'] },
+  {
+    id: 'malaysia',
+    phrases: ['malaysia'],
+    places: ['kuala lumpur', 'penang'],
+    within: ['asia', 'apac'],
+  },
+  {
+    id: 'philippines',
+    phrases: ['philippines'],
+    places: ['manila', 'cebu'],
+    within: ['asia', 'apac'],
+  },
+  {
+    id: 'pakistan',
+    phrases: ['pakistan'],
+    places: ['karachi', 'lahore', 'islamabad'],
+    within: ['asia', 'apac'],
+  },
+  {
+    id: 'bangladesh',
+    phrases: ['bangladesh'],
+    places: ['dhaka'],
+    within: ['asia', 'apac'],
+  },
+  { id: 'sri-lanka', phrases: ['sri lanka'], places: ['colombo'], within: ['asia', 'apac'] },
+  { id: 'nepal', phrases: ['nepal'], places: ['kathmandu'], within: ['asia', 'apac'] },
+  {
+    id: 'uae',
+    phrases: ['united arab emirates', 'u.a.e.', 'uae', 'dubai', 'abu dhabi'],
+    within: ['asia', 'middle-east', 'emea'],
+  },
+  {
+    id: 'saudi-arabia',
+    phrases: ['saudi arabia'],
+    places: ['riyadh', 'jeddah'],
+    within: ['asia', 'middle-east', 'emea'],
+  },
+  { id: 'qatar', phrases: ['qatar'], places: ['doha'], within: ['asia', 'middle-east', 'emea'] },
+  {
+    id: 'israel',
+    phrases: ['israel'],
+    places: ['tel aviv', 'jerusalem', 'haifa'],
+    within: ['asia', 'middle-east', 'emea'],
+  },
+  {
+    id: 'turkey',
+    phrases: ['turkiye', 'turkey'],
+    places: ['istanbul', 'ankara', 'izmir'],
+    within: ['europe', 'middle-east', 'emea'],
+  },
+  { id: 'egypt', phrases: ['egypt'], places: ['cairo'], within: ['africa', 'emea'] },
+  {
+    id: 'south-africa',
+    phrases: ['south africa'],
+    places: ['cape town', 'johannesburg', 'durban', 'pretoria'],
+    within: ['africa', 'emea'],
+  },
+  { id: 'nigeria', phrases: ['nigeria'], places: ['lagos', 'abuja'], within: ['africa', 'emea'] },
+  { id: 'kenya', phrases: ['kenya'], places: ['nairobi'], within: ['africa', 'emea'] },
+  { id: 'ghana', phrases: ['ghana'], places: ['accra'], within: ['africa', 'emea'] },
+  {
+    id: 'germany',
+    phrases: ['germany'],
+    places: ['berlin', 'munich', 'hamburg', 'cologne', 'frankfurt', 'stuttgart'],
+    within: ['eu', 'europe', 'emea'],
+  },
+  {
+    id: 'france',
+    phrases: ['france'],
+    places: ['paris', 'lyon', 'toulouse', 'nantes', 'bordeaux'],
+    within: ['eu', 'europe', 'emea'],
+  },
+  {
+    id: 'netherlands',
+    phrases: ['netherlands', 'holland'],
+    places: ['amsterdam', 'rotterdam', 'utrecht', 'eindhoven'],
+    within: ['eu', 'europe', 'emea'],
+  },
+  {
+    id: 'ireland',
+    phrases: ['ireland'],
+    places: ['dublin', 'cork', 'galway'],
+    within: ['eu', 'europe', 'emea'],
+  },
+  {
+    id: 'spain',
+    phrases: ['spain'],
+    places: ['madrid', 'barcelona', 'valencia', 'seville'],
+    within: ['eu', 'europe', 'emea'],
+  },
+  {
+    id: 'portugal',
+    phrases: ['portugal'],
+    places: ['lisbon', 'porto'],
+    within: ['eu', 'europe', 'emea'],
+  },
+  {
+    id: 'italy',
+    phrases: ['italy'],
+    places: ['rome', 'milan', 'turin', 'bologna'],
+    within: ['eu', 'europe', 'emea'],
+  },
+  {
+    id: 'poland',
+    phrases: ['poland'],
+    places: ['warsaw', 'krakow', 'wroclaw', 'gdansk', 'poznan'],
+    within: ['eu', 'europe', 'emea'],
+  },
+  {
+    id: 'sweden',
+    phrases: ['sweden'],
+    places: ['stockholm', 'gothenburg', 'malmo'],
+    within: ['eu', 'europe', 'emea'],
+  },
+  {
+    id: 'denmark',
+    phrases: ['denmark'],
+    places: ['copenhagen', 'aarhus'],
+    within: ['eu', 'europe', 'emea'],
+  },
+  { id: 'finland', phrases: ['finland'], places: ['helsinki'], within: ['eu', 'europe', 'emea'] },
+  {
+    id: 'austria',
+    phrases: ['austria'],
+    places: ['vienna', 'graz', 'linz'],
+    within: ['eu', 'europe', 'emea'],
+  },
+  {
+    id: 'belgium',
+    phrases: ['belgium'],
+    places: ['brussels', 'antwerp', 'ghent'],
+    within: ['eu', 'europe', 'emea'],
+  },
+  {
+    id: 'czechia',
+    phrases: ['czech republic', 'czechia'],
+    places: ['prague', 'brno'],
+    within: ['eu', 'europe', 'emea'],
+  },
+  {
+    id: 'romania',
+    phrases: ['romania'],
+    places: ['bucharest', 'cluj'],
+    within: ['eu', 'europe', 'emea'],
+  },
+  { id: 'hungary', phrases: ['hungary'], places: ['budapest'], within: ['eu', 'europe', 'emea'] },
+  {
+    id: 'greece',
+    phrases: ['greece'],
+    places: ['athens', 'thessaloniki'],
+    within: ['eu', 'europe', 'emea'],
+  },
+  { id: 'croatia', phrases: ['croatia'], places: ['zagreb'], within: ['eu', 'europe', 'emea'] },
+  { id: 'bulgaria', phrases: ['bulgaria'], places: ['sofia'], within: ['eu', 'europe', 'emea'] },
+  {
+    id: 'lithuania',
+    phrases: ['lithuania'],
+    places: ['vilnius', 'kaunas'],
+    within: ['eu', 'europe', 'emea'],
+  },
+  { id: 'latvia', phrases: ['latvia'], places: ['riga'], within: ['eu', 'europe', 'emea'] },
+  { id: 'estonia', phrases: ['estonia'], places: ['tallinn'], within: ['eu', 'europe', 'emea'] },
+  {
+    id: 'slovakia',
+    phrases: ['slovakia'],
+    places: ['bratislava'],
+    within: ['eu', 'europe', 'emea'],
+  },
+  {
+    id: 'slovenia',
+    phrases: ['slovenia'],
+    places: ['ljubljana'],
+    within: ['eu', 'europe', 'emea'],
+  },
+  { id: 'luxembourg', phrases: ['luxembourg'], within: ['eu', 'europe', 'emea'] },
+  { id: 'malta', phrases: ['malta'], within: ['eu', 'europe', 'emea'] },
+  { id: 'cyprus', phrases: ['cyprus'], places: ['nicosia'], within: ['eu', 'europe', 'emea'] },
+  {
+    id: 'norway',
+    phrases: ['norway'],
+    places: ['oslo', 'bergen'],
+    within: ['eea', 'europe', 'emea'],
+  },
+  { id: 'iceland', phrases: ['iceland'], places: ['reykjavik'], within: ['eea', 'europe', 'emea'] },
+  {
+    id: 'switzerland',
+    phrases: ['switzerland'],
+    places: ['zurich', 'geneva', 'bern', 'lausanne', 'basel'],
+    within: ['europe', 'emea'],
+  },
+  {
+    id: 'ukraine',
+    phrases: ['ukraine'],
+    places: ['kyiv', 'kiev', 'lviv'],
+    within: ['europe', 'emea'],
+  },
+  { id: 'serbia', phrases: ['serbia'], places: ['belgrade'], within: ['europe', 'emea'] },
+  { id: 'eu', phrases: ['european union', 'eu'], within: ['europe', 'emea'] },
+  { id: 'eea', phrases: ['european economic area', 'eea'], within: ['europe', 'emea'] },
+  { id: 'europe', phrases: ['europe'], within: ['emea'] },
+  { id: 'emea', phrases: ['emea'] },
+  { id: 'apac', phrases: ['asia pacific', 'apac'] },
+  { id: 'asia', phrases: ['asia'], within: ['apac'] },
+  { id: 'oceania', phrases: ['oceania'], within: ['apac'] },
+  { id: 'north-america', phrases: ['north america'], within: ['americas'] },
+  { id: 'latam', phrases: ['latin america', 'latam'], within: ['americas'] },
+  { id: 'americas', phrases: ['americas'] },
+  { id: 'middle-east', phrases: ['middle east'], within: ['emea'] },
+  { id: 'africa', phrases: ['africa'], within: ['emea'] },
+];
+
+const REGION_BY_ID = new Map(REMOTE_REGIONS.map((region) => [region.id, region]));
+
+/** Lowercase, accent-free text, so "Türkiye"/"Malmö" match their phrases. */
+function regionText(value: string): string {
+  return value.normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase();
+}
+
+function phrasePattern(phrase: string): string {
+  return phrase.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/ /g, '[ -]');
+}
+
+/**
+ * One alternation of every region phrase, longest first so "asia pacific"
+ * and "united states" win over the shorter phrases inside them. A
+ * restriction may name several regions ("US or Canada only"); any one of
+ * them satisfies it, so the capture is the whole list.
+ */
+const REGION_PHRASE = REMOTE_REGIONS.flatMap((region) => region.phrases)
+  .sort((a, b) => b.length - a.length)
+  .map(phrasePattern)
+  .join('|');
+const REGION_LIST = `((?:the\\s+)?(?:${REGION_PHRASE})(?:\\s*(?:,|\\/|&|\\bor\\b|\\band\\b)\\s*(?:the\\s+)?(?:${REGION_PHRASE}))*)`;
+const L = REGION_LIST;
+
+/**
+ * Explicit restriction wording only ("Remote (Canada only)", "EU residents
+ * only", "must be based in …", "anywhere in Canada"). A bare country in
+ * the location is where the employer sits, not proof of an eligibility
+ * rule, and stays unrestricted.
+ */
+const HARD_RESTRICTION_RES: readonly RegExp[] = [
+  new RegExp(
+    `\\b${L}\\s+(?:remote\\s+)?(?:only|residents?\\s+only|candidates?\\s+only|applicants?\\s+only)\\b`,
+    'g',
+  ),
+  new RegExp(`\\bonly\\s+(?:in|from|within)\\s+${L}\\b`, 'g'),
+  new RegExp(`\\bonly\\s+to\\s+(?:residents?\\s+of\\s+${L}|${L}\\s+residents?)\\b`, 'g'),
+  new RegExp(`\\bonly\\s+${L}\\s+residents?\\b`, 'g'),
+  new RegExp(`\\bresidents?\\s+of\\s+${L}\\s+only\\b`, 'g'),
+  new RegExp(
+    `\\b(?:must|are required to|is required to|required to|need to|needs to|have to|has to)\\s+(?:currently\\s+)?(?:be\\s+)?(?:based|located|resident|residing|reside|living|live|situated|domiciled)\\s+(?:in|within)\\s+${L}\\b`,
+    'g',
+  ),
+  new RegExp(
+    `\\b(?:candidates?|applicants?)\\s+(?:residing|resident|based|located|living)\\s+(?:in|within)\\s+${L}\\b`,
+    'g',
+  ),
+  new RegExp(`\\bremote(?:ly)?\\s+(?:within|in|from)\\s+${L}\\b`, 'g'),
+  new RegExp(`\\banywhere\\s+(?:in|within)\\s+${L}\\b`, 'g'),
+  new RegExp(`\\bopen\\s+to\\s+(?:residents?\\s+of\\s+${L}|${L}\\s+residents?)\\b`, 'g'),
+  new RegExp(`\\b${L}[- ]based\\s+(?:candidates?|applicants?|remote)\\b`, 'g'),
+  new RegExp(`\\b(?:based|located|residing|living)\\s+(?:in|within)\\s+${L}\\s+only\\b`, 'g'),
+];
+
+/**
+ * Preferred-location wording ("Preferred location: Canada", "preference
+ * given to candidates based in …", "should be based in …") is a soft
+ * restriction: outside it scores partial credit, never unrestricted and
+ * never the hard-restriction floor.
+ */
+const SOFT_RESTRICTION_RES: readonly RegExp[] = [
+  new RegExp(`\\bpreferred\\s+location\\s*[:\\-]?\\s*(?:is\\s+)?${L}\\b`, 'g'),
+  new RegExp(`\\blocation\\s+preference\\s*[:\\-]?\\s*(?:is\\s+)?${L}\\b`, 'g'),
+  new RegExp(
+    `\\bpreference\\s+(?:will\\s+be\\s+)?given\\s+to\\s+(?:candidates?\\s+|applicants?\\s+)?(?:based|located|residing|living)\\s+(?:in|within)\\s+${L}\\b`,
+    'g',
+  ),
+  new RegExp(
+    `\\b(?:candidates?|applicants?)\\s+(?:based|located|residing|living)\\s+(?:in|within)\\s+${L}\\s+(?:are\\s+)?preferred\\b`,
+    'g',
+  ),
+  new RegExp(`\\b${L}[- ]based\\s+(?:candidates?\\s+|applicants?\\s+)?preferred\\b`, 'g'),
+  new RegExp(
+    `\\bideally\\s+(?:you\\s+(?:are|will\\s+be)\\s+)?(?:based|located|residing|living)\\s+(?:in|within)\\s+${L}\\b`,
+    'g',
+  ),
+  new RegExp(
+    `\\bshould\\s+(?:be\\s+)?(?:based|located|resident|residing|reside|living|live)\\s+(?:in|within)\\s+${L}\\b`,
+    'g',
+  ),
+  new RegExp(
+    `\\bprefer(?:red)?\\s+(?:candidates?\\s+|applicants?\\s+)?(?:based|located|residing|living)\\s+(?:in|within)\\s+${L}\\b`,
+    'g',
+  ),
+];
+
+const REGION_PHRASE_RES = new Map(
+  REMOTE_REGIONS.map((region) => [
+    region.id,
+    new RegExp(`\\b(?:${region.phrases.map(phrasePattern).join('|')})\\b`),
+  ]),
+);
+const REGION_PLACE_RES = new Map(
+  REMOTE_REGIONS.map((region) => [
+    region.id,
+    new RegExp(
+      `\\b(?:${[...region.phrases, ...(region.places ?? [])].map(phrasePattern).join('|')})\\b`,
+    ),
+  ]),
+);
+
+/** Every region a captured restriction list names. */
+function regionsNamedIn(list: string): string[] {
+  return REMOTE_REGIONS.filter((region) => REGION_PHRASE_RES.get(region.id)?.test(list)).map(
+    (region) => region.id,
+  );
+}
+
+function collectRestrictions(text: string, patterns: readonly RegExp[]): Set<string> {
+  const found = new Set<string>();
+  for (const pattern of patterns) {
+    pattern.lastIndex = 0;
+    for (const match of text.matchAll(pattern)) {
+      for (const capture of match.slice(1)) {
+        if (capture) for (const id of regionsNamedIn(capture)) found.add(id);
+      }
     }
   }
-  return null;
+  return found;
+}
+
+/**
+ * The regions a remote role is restricted to, split hard/soft. Preference
+ * clauses are removed before the hard scan so "candidates based in Canada
+ * are preferred" is not also read as a hard eligibility rule; an explicit
+ * worldwide statement cancels a soft preference but never a hard rule.
+ */
+function remoteRestriction(job: Job): { hard: Set<string>; soft: Set<string> } {
+  const text = regionText(`${job.location}\n${job.title}\n${job.descriptionText}`);
+  // Cheap superset of every pattern trigger above, so an unrestricted
+  // posting never pays for twenty large-alternation scans of its body.
+  // Keep in step with the pattern lists.
+  if (
+    !/\bonly\b|\bmust\b|\brequired\b|\bneeds? to\b|\bhave to\b|\bbased\b|\bresid\w*\b|\blocated\b|\bliving\b|\banywhere\b|\bopen to\b|\bprefer\w*\b|\bideally\b|\bshould\b|\bremote(?:ly)?\s+(?:within|in|from)\b/.test(
+      text,
+    )
+  ) {
+    return { hard: new Set(), soft: new Set() };
+  }
+  const soft = collectRestrictions(text, SOFT_RESTRICTION_RES);
+  if (
+    /\banywhere in the world\b|\bworldwide\b|\bfrom any country\b|\bremote globally\b|\bglobally remote\b/.test(
+      text,
+    )
+  ) {
+    soft.clear();
+  }
+  const hardText = text
+    .split(/(?<=[.!?])\s+|\n+|;|\|/)
+    .filter((chunk) => !/\bprefer(?:red|ence)?\b|\bideally\b/.test(chunk))
+    .join('\n');
+  return { hard: collectRestrictions(hardText, HARD_RESTRICTION_RES), soft };
+}
+
+/** Containing regions of `id`, transitively (Germany → EU → Europe → EMEA). */
+function regionAncestors(id: string): Set<string> {
+  const out = new Set<string>();
+  const queue = [...(REGION_BY_ID.get(id)?.within ?? [])];
+  while (queue.length > 0) {
+    const next = queue.pop() as string;
+    if (out.has(next)) continue;
+    out.add(next);
+    queue.push(...(REGION_BY_ID.get(next)?.within ?? []));
+  }
+  return out;
+}
+
+/**
+ * Regions the candidate's known places put them in: `direct` as named,
+ * `expanded` with every containing region. Preferred locations count, as
+ * they did for the India/US/UK check this replaces.
+ */
+function candidateRegions(candidate: CandidateContext): {
+  direct: Set<string>;
+  expanded: Set<string>;
+} {
+  const direct = new Set<string>();
+  for (const place of [candidate.homeLocation, ...candidate.locations]) {
+    const known = countryOfPlace(place);
+    if (known) direct.add(known);
+    const text = regionText(place);
+    for (const region of REMOTE_REGIONS) {
+      if (REGION_PLACE_RES.get(region.id)?.test(text)) direct.add(region.id);
+    }
+  }
+  const expanded = new Set(direct);
+  for (const id of direct) for (const ancestor of regionAncestors(id)) expanded.add(ancestor);
+  return { direct, expanded };
 }
 
 /**
@@ -699,25 +1216,43 @@ export function scoreLocation(
   ),
 ): MatchDimensionScore {
   if (workMode === 'remote') {
-    // "Remote - US only" is remote, but not from everywhere: a candidate
-    // whose known places are all in another country cannot take it, and
-    // full credit hid that. An unstated candidate country stays unknown.
-    const restricted = remoteCountryRestriction(job);
-    if (restricted) {
-      const candidateCountries = [candidate.homeLocation, ...candidate.locations]
-        .map((place) => countryOfPlace(place))
-        .filter((country) => country !== null);
-      if (candidateCountries.length > 0 && !candidateCountries.includes(restricted)) {
+    // "Remote (Canada only)" is remote, but not from everywhere: a
+    // candidate whose known places are all outside the allowed region
+    // cannot take it, and full credit hid that. A preferred location is
+    // the same signal softened (partial credit, not the hard floor). An
+    // unstated candidate region — or one broader than the restriction,
+    // like "Europe" against "Germany only" — stays unknown, never a
+    // fabricated mismatch. Reason codes reuse the existing location
+    // templates; no new user-visible copy.
+    const { hard, soft } = remoteRestriction(job);
+    const restriction =
+      hard.size > 0
+        ? { regions: hard, mismatch: 0.2, unknown: 0.5 }
+        : soft.size > 0
+          ? { regions: soft, mismatch: 0.6, unknown: 0.75 }
+          : null;
+    if (restriction) {
+      const { direct, expanded } = candidateRegions(candidate);
+      const allowed = [...restriction.regions];
+      if (!allowed.some((region) => expanded.has(region))) {
+        const possiblyInside = allowed.some((region) =>
+          [...regionAncestors(region)].some((ancestor) => direct.has(ancestor)),
+        );
+        if (direct.size === 0 || possiblyInside) {
+          return dim(
+            'location',
+            restriction.unknown,
+            'Posting does not state a location',
+            'locationUnstated',
+          );
+        }
         return dim(
           'location',
-          0.2,
+          restriction.mismatch,
           `${job.location} is outside your preferred locations`,
           'locationOutside',
           { place: job.location },
         );
-      }
-      if (candidateCountries.length === 0) {
-        return dim('location', 0.5, 'Posting does not state a location', 'locationUnstated');
       }
     }
     return dim('location', 1, 'Remote role', 'locationRemote');

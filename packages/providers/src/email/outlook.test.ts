@@ -64,7 +64,31 @@ describe('Outlook alert parsing', () => {
     expect(parseOutlookMessage(message({ from: undefined, sender: undefined }))).toEqual([]);
   });
 
-  it('never lets an on-behalf sender override an unknown actual sender', () => {
+  it('rejects an on-behalf spoof where the actual sender is not allowlisted', () => {
+    // Graph `sender` is the account that actually sent the message; `from`
+    // is the principal it claims to act for. An attacker sending on behalf
+    // of an allowlisted board must not inherit that board's trust.
+    expect(
+      parseOutlookMessage(
+        message({
+          from: { emailAddress: { address: 'jobs-noreply@linkedin.com' } },
+          sender: { emailAddress: { address: 'attacker@example.com' } },
+        }),
+      ),
+    ).toEqual([]);
+    expect(
+      parseOutlookMessage(
+        message({
+          from: { emailAddress: { address: 'jobs-noreply@linkedin.com' } },
+          sender: { emailAddress: { address: 'alerts@linkedin.com.evil.test' } },
+        }),
+      ),
+    ).toEqual([]);
+  });
+
+  it('bases trust on the actual sender, preserving same-sender and no-sender mail', () => {
+    // The actual sender is allowlisted even though the principal it sent
+    // on behalf of is not: attribution follows who really sent the mail.
     expect(
       parseOutlookMessage(
         message({
@@ -72,8 +96,36 @@ describe('Outlook alert parsing', () => {
           sender: { emailAddress: { address: 'jobs-noreply@linkedin.com' } },
         }),
       ),
+    ).toHaveLength(2);
+    // Same sender and principal: the ordinary legitimate alert.
+    expect(
+      parseOutlookMessage(
+        message({
+          from: { emailAddress: { address: 'jobs-noreply@linkedin.com' } },
+          sender: { emailAddress: { address: 'jobs-noreply@linkedin.com' } },
+        }),
+      ),
+    ).toHaveLength(2);
+    // No sender at all: `from` alone decides, as before.
+    expect(parseOutlookMessage(message({ sender: undefined }))).toHaveLength(2);
+    expect(
+      parseOutlookMessage(
+        message({
+          from: { emailAddress: { address: 'attacker@example.com' } },
+          sender: undefined,
+        }),
+      ),
     ).toEqual([]);
-    // The on-behalf field is only a fallback when `from` has no address.
+    // A sender field with no address is no sender, so `from` decides.
+    expect(
+      parseOutlookMessage(
+        message({
+          from: { emailAddress: { address: 'jobs-noreply@linkedin.com' } },
+          sender: { emailAddress: { name: 'Job alerts' } },
+        }),
+      ),
+    ).toHaveLength(2);
+    // And a principal with no address does not block an allowlisted sender.
     expect(
       parseOutlookMessage(
         message({

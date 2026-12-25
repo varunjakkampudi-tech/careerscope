@@ -7,6 +7,8 @@ import { join } from 'node:path';
 import process from 'node:process';
 import test from 'node:test';
 import {
+  EXPECTED_TOTAL_REQUIREMENTS,
+  MANUAL_GAPS,
   buildFinalReadinessReport,
   renderFinalReadinessReportMarkdown,
 } from './generate-final-readiness-report.mjs';
@@ -71,12 +73,18 @@ const baseInput = () => ({
   traceability: inventory(),
   activeBlockers: parseActiveBlockers(blockersMarkdown),
 });
+const verifiedInventory = (count = EXPECTED_TOTAL_REQUIREMENTS) => ({
+  items: Array.from({ length: count }, (_, index) =>
+    item({ id: `1.${String(index + 1).padStart(2, '0')}`, title: `Item ${index + 1}` }),
+  ),
+});
 const readyInput = () => ({
   ...baseInput(),
   ci: { runId: '1217', runUrl: 'https://github.com/example/repo/actions/runs/1217' },
   artifacts: [artifactRecord()],
-  traceability: { items: [item()] },
+  traceability: verifiedInventory(),
   activeBlockers: parseActiveBlockers(emptyBlockersMarkdown),
+  manualGaps: [],
 });
 
 test('real inventory: 181/328 verified, NOT READY with gated/blocker/artifact/CI reasons', () => {
@@ -117,6 +125,10 @@ test('real inventory: 181/328 verified, NOT READY with gated/blocker/artifact/CI
   );
   assert.ok(report.reasons.includes('no release candidate artifacts retained'));
   assert.ok(report.reasons.includes('no CI run reference supplied'));
+  assert.equal(report.expectedTotal, 328);
+  assert.equal(report.completion.expectedTotal, 328);
+  assert.ok(report.reasons.includes(`${MANUAL_GAPS.length} manual gap(s) remain`));
+  assert.ok(!report.reasons.some((reason) => /expected 328/.test(reason)));
   assert.match(report.conclusion, /NOT READY/);
   assert.match(report.conclusion, /Registration stays closed/);
   assert.ok(report.manualGaps.some((gap) => /no RC tag and no GitHub Release/.test(gap)));
@@ -177,13 +189,16 @@ test('completion percentage is verified/total only, with per-stage percentages',
   assert.equal(partialHeavy.status, 'NOT READY');
 });
 
-test('READY only with all verified, zero blockers, a retained artifact and a CI reference', () => {
+test('READY only with 328/328 verified, zero blockers, artifact, CI and no manual gaps', () => {
   const ready = buildFinalReadinessReport(readyInput());
   assert.equal(ready.status, 'READY');
   assert.equal(ready.releaseReady, true);
   assert.deepEqual(ready.reasons, []);
   assert.equal(ready.registration, 'closed');
   assert.equal(ready.verifiedPercent, 100);
+  assert.equal(ready.total, 328);
+  assert.equal(ready.expectedTotal, 328);
+  assert.deepEqual(ready.manualGaps, []);
   assert.deepEqual(ready.ci, {
     runId: '1217',
     runUrl: 'https://github.com/example/repo/actions/runs/1217',
@@ -191,6 +206,42 @@ test('READY only with all verified, zero blockers, a retained artifact and a CI 
   assert.equal(ready.artifacts.length, 1);
   assert.match(ready.conclusion, /Registration stays closed until separately opened/);
   assert.match(ready.conclusion, /owner approval is still required/);
+  assert.match(ready.conclusion, /328\/328/);
+  assert.match(ready.conclusion, /no manual gaps remain/);
+});
+
+test('open manual gaps alone keep NOT READY, by default and when explicit', () => {
+  assert.equal(EXPECTED_TOTAL_REQUIREMENTS, 328);
+  assert.ok(MANUAL_GAPS.length > 0);
+  const { manualGaps: _closed, ...withoutGapsInput } = readyInput();
+  const byDefault = buildFinalReadinessReport(withoutGapsInput);
+  assert.equal(byDefault.status, 'NOT READY');
+  assert.equal(byDefault.releaseReady, false);
+  assert.deepEqual(byDefault.manualGaps, [...MANUAL_GAPS]);
+  assert.deepEqual(byDefault.reasons, [`${MANUAL_GAPS.length} manual gap(s) remain`]);
+  const explicit = buildFinalReadinessReport({
+    ...readyInput(),
+    manualGaps: ['Release candidate owner acceptance is outstanding.'],
+  });
+  assert.equal(explicit.status, 'NOT READY');
+  assert.equal(explicit.releaseReady, false);
+  assert.deepEqual(explicit.reasons, ['1 manual gap(s) remain']);
+  assert.match(explicit.conclusion, /NOT READY/);
+});
+
+test('total requirements pinned to 328: any other total is flagged NOT READY', () => {
+  for (const count of [1, 327, 329]) {
+    const report = buildFinalReadinessReport({
+      ...readyInput(),
+      traceability: verifiedInventory(count),
+    });
+    assert.equal(report.status, 'NOT READY', `total ${count}`);
+    assert.equal(report.releaseReady, false, `total ${count}`);
+    assert.equal(report.total, count);
+    assert.equal(report.expectedTotal, 328);
+    assert.equal(report.verifiedPercent, 100);
+    assert.deepEqual(report.reasons, [`traceability total is ${count}, expected 328 requirements`]);
+  }
 });
 
 test('each NOT READY reason alone is enough', () => {
@@ -216,6 +267,12 @@ test('each NOT READY reason alone is enough', () => {
     ],
     ['artifacts', { artifacts: [] }, /no release candidate artifacts retained/],
     ['ci', { ci: null }, /no CI run reference supplied/],
+    ['manual-gaps', { manualGaps: ['A gap.'] }, /1 manual gap\(s\) remain/],
+    [
+      'total',
+      { traceability: verifiedInventory(327) },
+      /traceability total is 327, expected 328 requirements/,
+    ],
   ];
   for (const [name, patch, pattern] of cases) {
     const report = buildFinalReadinessReport({ ...readyInput(), ...patch });
@@ -239,6 +296,9 @@ test('each NOT READY reason alone is enough', () => {
   ]);
   assert.deepEqual(buildFinalReadinessReport({ ...readyInput(), ci: null }).reasons, [
     'no CI run reference supplied',
+  ]);
+  assert.deepEqual(buildFinalReadinessReport({ ...readyInput(), manualGaps: ['A gap.'] }).reasons, [
+    '1 manual gap(s) remain',
   ]);
 });
 
@@ -302,6 +362,7 @@ test('markdown renders candidate, completion, stages, artifacts and escapes pipe
   assert.match(ready, /Status: \*\*READY\*\*/);
   assert.match(ready, /\| sbom\.cdx\.json \| [0-9a-f]{64} \| 12 \|/);
   assert.match(ready, /## Active blockers\n\nNone\./);
+  assert.match(ready, /## Manual gaps\n\nNone\./);
   assert.ok(!ready.includes('## Why not ready'));
 });
 
@@ -390,6 +451,18 @@ test('fail-closed on malformed inventory, blockers and explicit inputs', () => {
     () => buildFinalReadinessReport({ ...input, artifacts: 'sbom.cdx.json' }),
     /artifacts must be an array/,
   );
+  assert.throws(
+    () => buildFinalReadinessReport({ ...input, manualGaps: 'none' }),
+    /manualGaps must be an array/,
+  );
+  assert.throws(
+    () => buildFinalReadinessReport({ ...input, manualGaps: [' '] }),
+    /every manual gap must be a non-empty string/,
+  );
+  assert.throws(
+    () => buildFinalReadinessReport({ ...input, manualGaps: ['Gap.', 'Gap.'] }),
+    /duplicate manual gap/,
+  );
 });
 
 test('CLI hashes artifacts, defaults honestly with none, and writes nothing on failure', () => {
@@ -415,6 +488,8 @@ test('CLI hashes artifacts, defaults honestly with none, and writes nothing on f
   assert.deepEqual(parsed.artifacts, []);
   assert.ok(parsed.reasons.includes('no release candidate artifacts retained'));
   assert.ok(parsed.reasons.includes('no CI run reference supplied'));
+  assert.ok(parsed.reasons.includes('traceability total is 4, expected 328 requirements'));
+  assert.ok(parsed.reasons.includes(`${MANUAL_GAPS.length} manual gap(s) remain`));
 
   const withArtifact = run([
     ...explicit,
@@ -439,6 +514,30 @@ test('CLI hashes artifacts, defaults honestly with none, and writes nothing on f
   );
   assert.ok(!written.reasons.includes('no release candidate artifacts retained'));
   assert.ok(!written.reasons.includes('no CI run reference supplied'));
+
+  // Even a fully verified 328-item inventory with artifact and CI stays
+  // NOT READY through the CLI while the declared manual gaps are open:
+  // the CLI offers no way to close them.
+  writeFileSync(source, JSON.stringify(verifiedInventory()));
+  writeFileSync(blockers, emptyBlockersMarkdown);
+  const cliOtherwiseReady = run([
+    ...explicit,
+    '--traceability',
+    source,
+    '--blockers',
+    blockers,
+    '--artifact',
+    artifactPath,
+    '--ci-run-id',
+    '1217',
+  ]);
+  assert.equal(cliOtherwiseReady.status, 0, cliOtherwiseReady.stderr);
+  const cliParsed = JSON.parse(cliOtherwiseReady.stdout);
+  assert.equal(cliParsed.status, 'NOT READY');
+  assert.equal(cliParsed.releaseReady, false);
+  assert.deepEqual(cliParsed.reasons, [`${MANUAL_GAPS.length} manual gap(s) remain`]);
+  writeFileSync(source, JSON.stringify(inventory()));
+  writeFileSync(blockers, blockersMarkdown);
 
   const markdown = run([
     ...explicit,

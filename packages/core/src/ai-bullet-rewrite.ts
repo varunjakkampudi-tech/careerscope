@@ -94,10 +94,76 @@ export function deterministicBulletRewrite(bullet: string): {
 }
 
 /**
+ * Folds compatibility forms, zero-width characters, Cyrillic/Greek
+ * look-alikes and non-ASCII decimal digits so a multiplier or magnitude
+ * claim cannot hide in another alphabet, width or digit set. Applied to
+ * source and candidate alike, so supported claims still pass.
+ */
+function foldForClaimCheck(text: string): string {
+  return text
+    .normalize('NFKC')
+    .replace(/[\u200b-\u200d\ufeff]/g, '')
+    .toLowerCase()
+    .replace(/[\u0430\u03b1]/g, 'a')
+    .replace(/[\u0435\u03b5]/g, 'e')
+    .replace(/[\u043e\u03bf]/g, 'o')
+    .replace(/[\u0440\u03c1]/g, 'p')
+    .replace(/[\u0441\u03c2\u03c3]/g, 'c')
+    .replace(/[\u0445\u03c7]/g, 'x')
+    .replace(/[\u0443]/g, 'y')
+    .replace(/[\u0660-\u0669\u06f0-\u06f9\u0966-\u096f\uff10-\uff19]/g, (char) => {
+      const point = char.codePointAt(0) ?? 0;
+      const zero =
+        point >= 0xff10 ? 0xff10 : point >= 0x0966 ? 0x0966 : point >= 0x06f0 ? 0x06f0 : 0x0660;
+      return String(point - zero);
+    });
+}
+
+/**
+ * Numeric multiplier claims in a bullet, normalised to the multiplied
+ * value: `10x`, `10×`, `10 x`, `×10`, `10-fold` and `10 times` are the
+ * same claim. A bare count is not a multiplier claim, so a source `10`
+ * never supports a candidate `10x`, while a source `10×` supports `10x`.
+ */
+function multiplierValues(text: string): Set<string> {
+  const folded = foldForClaimCheck(text);
+  const values = new Set<string>();
+  const add = (raw: string) => {
+    const numeric = Number(raw.replace(/,/g, ''));
+    if (Number.isFinite(numeric)) values.add(String(numeric));
+  };
+  // Suffix forms. A spaced `x` must stand alone, so `10 x-axis` is not a
+  // claim; an attached `x` may still be hyphenated (`10x-faster`).
+  for (const match of folded.matchAll(
+    /(\d[\d,]*(?:\.\d+)?)(?:[x×](?![a-z])|\s+[x×](?![a-z-])|-?\s*fold\b|\s*times\b)/g,
+  ))
+    add(match[1]!);
+  // Prefix forms (`×10`, `x10`), not the tail of a longer word.
+  for (const match of folded.matchAll(/(?<![a-z0-9])[x×]\s*(\d[\d,]*(?:\.\d+)?)/g)) add(match[1]!);
+  return values;
+}
+
+/**
+ * Plural magnitude words. Each must appear in the source itself: neither
+ * a bare count (`1000`) nor the singular (`a thousand`) supports
+ * `thousands of users`.
+ */
+const PLURAL_MAGNITUDES = ['hundreds', 'thousands', 'millions', 'billions', 'trillions'] as const;
+
+function magnitudeWords(text: string): Set<string> {
+  const folded = foldForClaimCheck(text);
+  return new Set(PLURAL_MAGNITUDES.filter((word) => new RegExp(`\\b${word}\\b`).test(folded)));
+}
+
+/**
  * Accepts AI wording only when the deterministic hallucination evaluation
  * (ai-evaluation.ts) finds no invented number, date, contact detail, link,
  * named entity/technology or unsupported claim — the model may rephrase
- * facts, never add them.
+ * facts, never add them. Multiplier suffixes and plural magnitude words
+ * are checked here as well, fail-closed: the evaluation compares bare
+ * numeric values, so without this a source `10` would pass a candidate
+ * `10x`, and its spelled-number list does not cover `hundreds` or
+ * `thousands`.
  */
 export function isAcceptableAiBullet(original: string, candidate: string): boolean {
   // A missing source supports nothing, and a missing candidate is never
@@ -105,7 +171,13 @@ export function isAcceptableAiBullet(original: string, candidate: string): boole
   if (typeof original !== 'string' || original.trim() === '') return false;
   if (typeof candidate !== 'string') return false;
   if (candidate.trim().length > MAX_SUGGESTION_CHARS) return false;
-  return evaluateAiRewrite(original, candidate).acceptable;
+  if (!evaluateAiRewrite(original, candidate).acceptable) return false;
+  const supportedMultipliers = multiplierValues(original);
+  for (const value of multiplierValues(candidate))
+    if (!supportedMultipliers.has(value)) return false;
+  const supportedMagnitudes = magnitudeWords(original);
+  for (const word of magnitudeWords(candidate)) if (!supportedMagnitudes.has(word)) return false;
+  return true;
 }
 
 const SYSTEM_PROMPT =

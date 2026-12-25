@@ -7,19 +7,24 @@
 // carries the release candidate artifact report, the completion
 // percentage recomputed from the inventory only (verified/total, never
 // partial credit, with per-stage verified/total/percent), and the final
-// release-readiness conclusion: READY only when every item is verified,
-// zero active blockers remain, at least one artifact is retained and a
-// CI run reference is supplied; otherwise NOT READY with every reason
-// listed. With zero artifacts the report honestly says no release
-// candidate artifacts are retained instead of inventing any, and the
-// declared manual gaps stay in the report until the evidence they name
-// exists. Registration stays closed either way. Generating a report
+// release-readiness conclusion: READY only when the inventory total is
+// exactly the pinned 328 requirements, every item is verified, zero
+// active blockers remain, at least one artifact is retained, a CI run
+// reference is supplied and no manual gap remains; otherwise NOT READY
+// with every reason listed. A total other than 328 is flagged as a
+// reason, never silently reported as complete. With zero artifacts the
+// report honestly says no release candidate artifacts are retained
+// instead of inventing any, and the declared manual gaps stay in the
+// report (and keep it NOT READY) until the evidence they name exists;
+// the CLI offers no way to close them. Registration stays closed
+// either way. Generating a report
 // cuts no release candidate, creates no tag, GitHub Release or
 // deployment, embeds no generated timestamp (the date is an explicit
 // input only) and touches no network. Fail-closed: a malformed
 // inventory, duplicate item ids, an unknown status, a malformed
-// blockers document, invalid version/commit/date/CI inputs, or a
-// missing/empty artifact exit non-zero and write nothing.
+// blockers document, malformed manual gaps, invalid
+// version/commit/date/CI inputs, or a missing/empty artifact exit
+// non-zero and write nothing.
 // Usage: node scripts/release/generate-final-readiness-report.mjs
 //          --version <x.y.z> --commit <sha> --date YYYY-MM-DD
 //          [--artifact <path> ...] [--ci-run-id <id>]
@@ -52,6 +57,20 @@ export const MANUAL_GAPS = [
   'Owner approval is required before any tag, GitHub Release or main sync.',
 ];
 
+/** Pinned requirement count: any other inventory total is NOT READY. */
+export const EXPECTED_TOTAL_REQUIREMENTS = 328;
+
+function normalizeManualGaps(manualGaps) {
+  if (!Array.isArray(manualGaps)) throw new Error('manualGaps must be an array');
+  const normalized = manualGaps.map((gap) => {
+    if (typeof gap !== 'string' || !gap.trim())
+      throw new Error('every manual gap must be a non-empty string');
+    return gap.trim();
+  });
+  if (new Set(normalized).size !== normalized.length) throw new Error('duplicate manual gap');
+  return normalized;
+}
+
 function emptyCounts() {
   return Object.fromEntries(STATUSES.map((status) => [status, 0]));
 }
@@ -74,8 +93,10 @@ export function buildFinalReadinessReport({
   artifacts = [],
   traceability,
   activeBlockers,
+  manualGaps = MANUAL_GAPS,
 }) {
   const items = normalizeItems(traceability);
+  const openManualGaps = normalizeManualGaps(manualGaps);
   const blockers = normalizeBlockers(activeBlockers);
   if (!Array.isArray(artifacts)) throw new Error('artifacts must be an array');
   const retainedArtifacts = artifacts.length === 0 ? [] : normalizeArtifacts(artifacts);
@@ -126,6 +147,11 @@ export function buildFinalReadinessReport({
     reasons.push(
       `${blockers.length} active blocker(s) remain: ${blockers.map((entry) => entry.id).join(', ')}`,
     );
+  if (total !== EXPECTED_TOTAL_REQUIREMENTS)
+    reasons.push(
+      `traceability total is ${total}, expected ${EXPECTED_TOTAL_REQUIREMENTS} requirements`,
+    );
+  if (openManualGaps.length > 0) reasons.push(`${openManualGaps.length} manual gap(s) remain`);
   if (retainedArtifacts.length === 0) reasons.push('no release candidate artifacts retained');
   if (!normalizedCi) reasons.push('no CI run reference supplied');
   reasons.sort();
@@ -146,6 +172,7 @@ export function buildFinalReadinessReport({
   };
   const completion = {
     total,
+    expectedTotal: EXPECTED_TOTAL_REQUIREMENTS,
     verified,
     unverified,
     verifiedPercent: percent(verified, total),
@@ -167,6 +194,7 @@ export function buildFinalReadinessReport({
     artifacts: retainedArtifacts,
     completion,
     total,
+    expectedTotal: EXPECTED_TOTAL_REQUIREMENTS,
     verifiedPercent: completion.verifiedPercent,
     countsByStatus,
     countsByStage,
@@ -174,15 +202,19 @@ export function buildFinalReadinessReport({
     activeBlockers: blockers,
     activeBlockerIds: blockers.map((entry) => entry.id),
     reasons,
-    manualGaps: [...MANUAL_GAPS],
+    manualGaps: openManualGaps,
     conclusion: ready
-      ? 'READY: every traceability item is verified, no active blockers remain, at ' +
-        'least one release candidate artifact is retained and a CI run reference is ' +
-        'supplied. Registration stays closed until separately opened, owner approval ' +
-        'is still required before any tag, GitHub Release or main sync, and this ' +
-        'report creates none of them.'
-      : 'NOT READY: unverified or gated items, active blockers, missing retained ' +
-        'artifacts or missing CI evidence remain (see reasons). Registration stays ' +
+      ? `READY: all ${EXPECTED_TOTAL_REQUIREMENTS}/${EXPECTED_TOTAL_REQUIREMENTS} ` +
+        'traceability items are verified, no active blockers remain, no manual ' +
+        'gaps remain, ' +
+        'at least one release candidate artifact is retained and a CI run reference ' +
+        'is supplied. Registration stays closed until separately opened, owner ' +
+        'approval is still required before any tag, GitHub Release or main sync, ' +
+        'and this report creates none of them.'
+      : 'NOT READY: unverified or gated items, a traceability total other than ' +
+        `${EXPECTED_TOTAL_REQUIREMENTS}, active blockers, open manual gaps, missing ` +
+        'retained artifacts or missing CI evidence remain (see reasons). ' +
+        'Registration stays ' +
         'closed pending owner-approved legal text at public URLs, no discovery ' +
         'provider is activated by this report, and generating it does not authorize ' +
         'a tag, release, or deployment.',
@@ -225,7 +257,8 @@ export function renderFinalReadinessReportMarkdown(report) {
     '',
     '## Completion',
     '',
-    `- Verified: ${counts.verified}/${report.total} (${report.verifiedPercent}%)`,
+    `- Verified: ${counts.verified}/${report.total} (${report.verifiedPercent}%)` +
+      ` · Expected total: ${report.expectedTotal} requirements`,
     `- Partial: ${counts.partial} · In progress: ${counts['in-progress']}` +
       ` · Gated: ${counts.gated} · Not started: ${counts['not-started']}`,
     '',
@@ -253,7 +286,8 @@ export function renderFinalReadinessReportMarkdown(report) {
       );
   }
   lines.push('', '## Manual gaps', '');
-  for (const gap of report.manualGaps) lines.push(`- ${gap}`);
+  if (report.manualGaps.length === 0) lines.push('None.');
+  else for (const gap of report.manualGaps) lines.push(`- ${gap}`);
   lines.push('', report.conclusion, '');
   return lines.join('\n');
 }

@@ -353,3 +353,226 @@ test('classifier: multi-action ALTER, literal-hidden statements and upserts cann
     'destructive',
   );
 });
+
+test('prerelease ordering follows SemVer, not lexical string order', () => {
+  // rc.10 is ahead of rc.2 numerically, although "rc.10" < "rc.2" lexically.
+  const rollForward = checkRollbackCompatibility(
+    base({ fromVersion: '3.1.0-rc.2', toVersion: '3.1.0-rc.10' }),
+  );
+  assert.equal(rollForward.status, 'BLOCKED');
+  assert.match(rollForward.reasons.join('\n'), /roll-forward, not a rollback/);
+  const rollback = checkRollbackCompatibility(
+    base({ fromVersion: '3.1.0-rc.10', toVersion: '3.1.0-rc.2' }),
+  );
+  assert.equal(rollback.status, 'COMPATIBLE');
+  // Numeric identifiers compare numerically and rank below alphanumeric ones.
+  assert.equal(
+    checkRollbackCompatibility(base({ fromVersion: '3.1.0-10', toVersion: '3.1.0-2' })).status,
+    'COMPATIBLE',
+  );
+  assert.equal(
+    checkRollbackCompatibility(
+      base({ fromVersion: '3.1.0-alpha.beta', toVersion: '3.1.0-alpha.1' }),
+    ).status,
+    'COMPATIBLE',
+  );
+  assert.equal(
+    checkRollbackCompatibility(
+      base({ fromVersion: '3.1.0-alpha.1', toVersion: '3.1.0-alpha.beta' }),
+    ).status,
+    'BLOCKED',
+  );
+  // A shorter identifier set ranks below a longer one with the same prefix.
+  assert.equal(
+    checkRollbackCompatibility(base({ fromVersion: '3.1.0-alpha.1', toVersion: '3.1.0-alpha' }))
+      .status,
+    'COMPATIBLE',
+  );
+  assert.equal(
+    checkRollbackCompatibility(base({ fromVersion: '3.1.0-alpha', toVersion: '3.1.0-alpha.1' }))
+      .status,
+    'BLOCKED',
+  );
+  // Equal prereleases are neither direction.
+  assert.equal(
+    checkRollbackCompatibility(base({ fromVersion: '3.1.0-rc.10', toVersion: '3.1.0-rc.10' }))
+      .status,
+    'COMPATIBLE',
+  );
+});
+
+test('malformed prerelease identifiers are rejected, never compared loosely', () => {
+  for (const version of ['3.1.0-rc..1', '3.1.0-rc.', '3.1.0-.rc', '3.1.0-rc.01', '3.1.0-01']) {
+    assert.throws(
+      () => checkRollbackCompatibility(base({ fromVersion: version })),
+      /semantic version/,
+      version,
+    );
+  }
+});
+
+test('fresh-table classification is sequential and IF NOT EXISTS is not proof of freshness', () => {
+  // IF NOT EXISTS may be a no-op on a pre-existing table, so later alters
+  // must be classified as alters of an existing table.
+  assert.equal(classifyMigrationSql('CREATE TABLE IF NOT EXISTS "t" ("id" uuid);'), 'additive');
+  assert.equal(
+    classifyMigrationSql(
+      'CREATE TABLE IF NOT EXISTS "users" ("id" uuid); ALTER TABLE "users" DROP COLUMN "email";',
+    ),
+    'destructive',
+  );
+  assert.equal(
+    classifyMigrationSql(
+      'CREATE TABLE IF NOT EXISTS "users" ("id" uuid); ALTER TABLE "users" ADD CONSTRAINT "c" CHECK ("id" IS NOT NULL);',
+    ),
+    'constraint',
+  );
+  assert.equal(
+    classifyMigrationSql(
+      'CREATE TABLE IF NOT EXISTS "users" ("id" uuid); ALTER TABLE "users" ADD COLUMN "note" text;',
+    ),
+    'additive',
+    'a nullable column stays additive even on a possibly pre-existing table',
+  );
+  // An alter that runs before the CREATE touches the pre-existing table,
+  // even when the same migration creates a table of that name afterwards.
+  assert.equal(
+    classifyMigrationSql('ALTER TABLE "t" DROP COLUMN "email"; CREATE TABLE "t" ("id" uuid);'),
+    'destructive',
+  );
+  assert.equal(
+    classifyMigrationSql(
+      'ALTER TABLE "t" ADD CONSTRAINT "c" CHECK ("id" IS NOT NULL); CREATE TABLE "t" ("id" uuid);',
+    ),
+    'constraint',
+  );
+  assert.equal(
+    classifyMigrationSql('DROP TABLE "t"; CREATE TABLE "t" ("id" uuid);'),
+    'destructive',
+    'dropping then recreating is still destructive',
+  );
+  // The legitimate order stays additive, including a redundant IF NOT EXISTS
+  // after a plain CREATE proved the table is fresh.
+  assert.equal(
+    classifyMigrationSql(
+      'CREATE TABLE "t" ("id" uuid); CREATE TABLE IF NOT EXISTS "t" ("id" uuid); ALTER TABLE "t" DROP COLUMN "id";',
+    ),
+    'additive',
+  );
+  // Freshness is proven only for the exact qualified, case-resolved name.
+  assert.equal(
+    classifyMigrationSql(
+      'CREATE TABLE "public"."t" ("id" uuid); ALTER TABLE "other"."t" DROP COLUMN "id";',
+    ),
+    'destructive',
+  );
+  assert.equal(
+    classifyMigrationSql(
+      'CREATE TABLE "t" ("id" uuid); ALTER TABLE "public"."t" DROP COLUMN "id";',
+    ),
+    'destructive',
+    'an unqualified create does not prove a qualified alter hits the same table',
+  );
+  assert.equal(
+    classifyMigrationSql('CREATE TABLE "T" ("id" uuid); ALTER TABLE t DROP COLUMN "id";'),
+    'destructive',
+    'a quoted mixed-case name is a different table from the folded unquoted name',
+  );
+  assert.equal(
+    classifyMigrationSql('CREATE TABLE "t" ("id" uuid); ALTER TABLE t DROP COLUMN "id";'),
+    'additive',
+    'a quoted lower-case name matches the folded unquoted name',
+  );
+  // Renaming a fresh table moves freshness to the new name only.
+  assert.equal(
+    classifyMigrationSql(
+      'CREATE TABLE "t" ("id" uuid); ALTER TABLE "t" RENAME TO "u"; ALTER TABLE "u" DROP COLUMN "id";',
+    ),
+    'additive',
+  );
+  assert.equal(
+    classifyMigrationSql(
+      'CREATE TABLE "t" ("id" uuid); ALTER TABLE "t" RENAME TO "u"; ALTER TABLE "t" DROP COLUMN "id";',
+    ),
+    'destructive',
+  );
+  // A second plain CREATE of the same table cannot have applied cleanly.
+  assert.equal(
+    classifyMigrationSql('CREATE TABLE "t" ("id" uuid); CREATE TABLE "t" ("id" uuid);'),
+    'unknown',
+  );
+  assert.equal(
+    classifyMigrationSql(
+      'CREATE TABLE IF NOT EXISTS "t" ("id" uuid); CREATE TABLE "t" ("id" uuid);',
+    ),
+    'unknown',
+  );
+  // Attaching a new table to an existing one is not plain additive creation.
+  assert.equal(
+    classifyMigrationSql('CREATE TABLE "t" PARTITION OF "parent" FOR VALUES IN (1);'),
+    'unknown',
+  );
+  assert.equal(
+    classifyMigrationSql('CREATE TABLE "t" ("id" uuid) INHERITS ("parent");'),
+    'unknown',
+  );
+  // RENAME cannot be combined with other ALTER actions, and ALTER TABLE
+  // IF EXISTS is not a form this classifier can prove anything about.
+  assert.equal(
+    classifyMigrationSql(
+      'CREATE TABLE "t" ("id" uuid); ALTER TABLE "t" ADD COLUMN "a" int, RENAME TO "u";',
+    ),
+    'unknown',
+  );
+  assert.equal(classifyMigrationSql('ALTER TABLE IF EXISTS "t" DROP COLUMN "id";'), 'unknown');
+});
+
+test('CLI: duplicate singleton flags and positional arguments are rejected', () => {
+  const script = new URL('./check-rollback-compatibility.mjs', import.meta.url).pathname;
+  const run = (args) => spawnSync(process.execPath, [script, ...args], { encoding: 'utf8' });
+  const args = [
+    '--from-version',
+    '3.1.0',
+    '--to-version',
+    '3.0.0',
+    '--from-migration',
+    '0028',
+    '--to-migration',
+    '0028',
+  ];
+  assert.equal(run(args).status, 0);
+  // A repeated --migration-class stays legitimate (it is the repeatable flag).
+  assert.equal(
+    run([
+      '--from-version',
+      '3.1.0',
+      '--to-version',
+      '3.0.0',
+      '--from-migration',
+      '0028',
+      '--to-migration',
+      '0026',
+      '--migration-class',
+      '0027=additive',
+      '--migration-class',
+      '0028=additive',
+    ]).status,
+    0,
+  );
+  for (const extra of [
+    ['--from-version', '9.9.9'],
+    ['--to-version', '9.9.9'],
+    ['--from-migration', '1'],
+    ['--to-migration', '1'],
+    ['--format', 'json', '--format', 'markdown'],
+    ['--migrations-dir', 'a', '--migrations-dir', 'b'],
+    ['positional'],
+    ['--'],
+    ['-x'],
+  ]) {
+    const result = run([...args, ...extra]);
+    assert.equal(result.status, 1, extra.join(' '));
+    assert.match(result.stderr, /FAIL /, extra.join(' '));
+    assert.equal(result.stdout, '', extra.join(' '));
+  }
+});

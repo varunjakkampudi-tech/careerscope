@@ -114,6 +114,76 @@ test('AI output that invents numbers or contact details is rejected', async () =
   assert.equal(isAcceptableAiBullet('built dashboard', undefined as never), false);
 });
 
+test('AI output that invents a multiplier or magnitude is rejected', async () => {
+  // A bare source count does not support a multiplier claim on that count,
+  // in any spelling of the suffix.
+  for (const candidate of [
+    'Improved report speed 10x',
+    'Improved report speed 10×',
+    'Improved report speed 10X',
+    'Improved report speed 10 x',
+    'Improved report speed ×10',
+    'Improved report speed 10-fold',
+    'Improved report speed 10 times',
+    // Look-alike / zero-width spellings must not hide the suffix.
+    'Improved report speed 10х',
+    'Improved report speed 10\u200bx',
+  ]) {
+    assert.equal(isAcceptableAiBullet('improved report speed for 10 reports', candidate), false);
+  }
+  // A multiplier on a different number in the source supports nothing here.
+  assert.equal(
+    isAcceptableAiBullet(
+      'improved report speed 5x across 10 reports',
+      'Improved report speed 10x across 10 reports',
+    ),
+    false,
+  );
+  // Plural magnitude words must appear in the source themselves: neither a
+  // bare count nor the singular form supports them.
+  for (const [original, candidate] of [
+    ['supported users', 'Supported thousands of users'],
+    ['supported users', 'Supported hundreds of users'],
+    ['supported 1000 users', 'Supported thousands of users'],
+    ['supported a thousand users', 'Supported thousands of users'],
+    ['supported hundreds of users', 'Supported thousands of users'],
+    ['supported users', 'Supported thou\u200bsands of users'],
+  ] as const) {
+    assert.equal(isAcceptableAiBullet(original, candidate), false);
+  }
+  // The gateway path falls back to deterministic wording, not the invention.
+  const result = await suggestBulletRewrite(
+    'improved report speed for 10 reports',
+    enabledGateway('Improved report speed 10x'),
+  );
+  assert.equal(result.source, 'deterministic');
+  assert.equal(result.fallbackReason, 'ai-output-rejected');
+});
+
+test('multiplier and magnitude already in the source are preserved', () => {
+  assert.equal(
+    isAcceptableAiBullet('improved report speed 10x', 'Improved report speed 10x'),
+    true,
+  );
+  // The x and × spellings of the same supported multiplier are equivalent.
+  assert.equal(
+    isAcceptableAiBullet('improved report speed 10×', 'Improved report speed 10x'),
+    true,
+  );
+  assert.equal(
+    isAcceptableAiBullet('improved report speed 10x', 'Improved report speed 10 times'),
+    true,
+  );
+  assert.equal(
+    isAcceptableAiBullet('supported thousands of users', 'Supported thousands of users'),
+    true,
+  );
+  assert.equal(
+    isAcceptableAiBullet('supported hundreds of users', 'Supported hundreds of users'),
+    true,
+  );
+});
+
 test('provider failure falls back to deterministic wording', async () => {
   const result = await suggestBulletRewrite(
     'responsible for designing the search index',

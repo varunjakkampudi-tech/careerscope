@@ -934,6 +934,171 @@ describe('stage 7 dimension regressions', () => {
     ).toBe(1);
   });
 
+  it('detects remote restrictions beyond India/US/UK (7.05)', () => {
+    const india = candidate({ homeLocation: 'Hyderabad, India', locations: ['Hyderabad'] });
+    // Headline country restriction the old India/US/UK table never saw.
+    const canadaOnly = scoreLocation(
+      job({ isRemote: true, location: 'Remote (Canada only)' }),
+      india,
+    );
+    expect(canadaOnly.score).toBe(0.2);
+    expect(canadaOnly.reasonCode).toBe('locationOutside');
+    // Matching region keeps full credit, by country name or by known city.
+    expect(
+      scoreLocation(
+        job({ isRemote: true, location: 'Remote (Canada only)' }),
+        candidate({ homeLocation: 'Toronto, Canada', locations: [] }),
+      ).score,
+    ).toBe(1);
+    expect(
+      scoreLocation(
+        job({ isRemote: true, location: 'Remote (Canada only)' }),
+        candidate({ homeLocation: 'Toronto', locations: [] }),
+      ).score,
+    ).toBe(1);
+    // A preferred location inside the allowed region also satisfies it.
+    expect(
+      scoreLocation(
+        job({ isRemote: true, location: 'Remote (Canada only)' }),
+        candidate({ homeLocation: 'Hyderabad, India', locations: ['Canada'] }),
+      ).score,
+    ).toBe(1);
+    // Unknown candidate country stays unknown, never a fabricated mismatch.
+    const unknown = scoreLocation(
+      job({ isRemote: true, location: 'Remote (Canada only)' }),
+      candidate({ homeLocation: 'Springfield', locations: [] }),
+    );
+    expect(unknown.score).toBe(0.5);
+    expect(unknown.reasonCode).toBe('locationUnstated');
+  });
+
+  it('detects region restrictions stated in the description (7.05)', () => {
+    const india = candidate({ homeLocation: 'Hyderabad, India', locations: ['Hyderabad'] });
+    const euOnly = job({
+      isRemote: true,
+      location: 'Remote',
+      descriptionText: 'Fully remote role. EU residents only.',
+    });
+    expect(scoreLocation(euOnly, india).score).toBe(0.2);
+    expect(
+      scoreLocation(euOnly, candidate({ homeLocation: 'Berlin, Germany', locations: [] })).score,
+    ).toBe(1);
+    expect(scoreLocation(euOnly, candidate({ homeLocation: 'Berlin', locations: [] })).score).toBe(
+      1,
+    );
+    // The UK is in Europe but not in the EU.
+    expect(
+      scoreLocation(euOnly, candidate({ homeLocation: 'London, UK', locations: [] })).score,
+    ).toBe(0.2);
+    // A generic European candidate may or may not be inside a Germany-only
+    // restriction: unknown, not a mismatch.
+    const germanyOnly = job({
+      isRemote: true,
+      location: 'Remote (Germany only)',
+    });
+    expect(
+      scoreLocation(germanyOnly, candidate({ homeLocation: 'Europe', locations: [] })).score,
+    ).toBe(0.5);
+  });
+
+  it('detects must-be-based and anywhere-within restrictions (7.05)', () => {
+    const india = candidate({ homeLocation: 'Hyderabad, India', locations: ['Hyderabad'] });
+    for (const descriptionText of [
+      'Fully remote. You must be based in Canada.',
+      'Fully remote. Candidates must reside in Canada.',
+      'Fully remote. Applicants are required to be located in Canada.',
+      'Work from anywhere in Canada.',
+      'Fully remote, open only to residents of Canada.',
+    ]) {
+      const out = scoreLocation(
+        job({ isRemote: true, location: 'Remote', descriptionText }),
+        india,
+      );
+      expect(out.score, descriptionText).toBe(0.2);
+    }
+    expect(
+      scoreLocation(job({ isRemote: true, location: 'Remote within Canada' }), india).score,
+    ).toBe(0.2);
+    expect(
+      scoreLocation(
+        job({
+          isRemote: true,
+          location: 'Remote',
+          descriptionText: 'Fully remote. You must be based in Canada.',
+        }),
+        candidate({ homeLocation: 'Vancouver, Canada', locations: [] }),
+      ).score,
+    ).toBe(1);
+  });
+
+  it('allows any one of several named regions (7.05)', () => {
+    const posting = job({ isRemote: true, location: 'Remote (US or Canada only)' });
+    expect(
+      scoreLocation(posting, candidate({ homeLocation: 'Toronto, Canada', locations: [] })).score,
+    ).toBe(1);
+    expect(
+      scoreLocation(posting, candidate({ homeLocation: 'New York, US', locations: [] })).score,
+    ).toBe(1);
+    expect(
+      scoreLocation(posting, candidate({ homeLocation: 'Hyderabad, India', locations: [] })).score,
+    ).toBe(0.2);
+  });
+
+  it('a preferred remote location is a soft restriction, not unrestricted (7.05)', () => {
+    const india = candidate({ homeLocation: 'Hyderabad, India', locations: ['Hyderabad'] });
+    for (const descriptionText of [
+      'Fully remote. Preferred location: Canada.',
+      'Fully remote. Preference will be given to candidates based in Canada.',
+      'Fully remote. Candidates based in Canada are preferred.',
+    ]) {
+      const out = scoreLocation(
+        job({ isRemote: true, location: 'Remote', descriptionText }),
+        india,
+      );
+      expect(out.score, descriptionText).toBeGreaterThan(0.2);
+      expect(out.score, descriptionText).toBeLessThan(1);
+    }
+    expect(
+      scoreLocation(
+        job({
+          isRemote: true,
+          location: 'Remote',
+          descriptionText: 'Fully remote. Preferred location: Canada.',
+        }),
+        candidate({ homeLocation: 'Toronto, Canada', locations: [] }),
+      ).score,
+    ).toBe(1);
+  });
+
+  it('unrestricted remote and a bare employer country stay full credit (7.05)', () => {
+    const india = candidate({ homeLocation: 'Hyderabad, India', locations: ['Hyderabad'] });
+    expect(
+      scoreLocation(
+        job({
+          isRemote: true,
+          location: 'Remote',
+          descriptionText: 'Fully remote. Work from anywhere in the world.',
+        }),
+        india,
+      ).score,
+    ).toBe(1);
+    // A bare country is where the employer sits, not an eligibility rule.
+    expect(scoreLocation(job({ isRemote: true, location: 'Remote - Canada' }), india).score).toBe(
+      1,
+    );
+    expect(
+      scoreLocation(
+        job({
+          isRemote: true,
+          location: 'Remote',
+          descriptionText:
+            'We are a company based in Canada. Fully remote, work from anywhere in the world.',
+        }),
+        india,
+      ).score,
+    ).toBe(1);
+  });
+
   it('uses a one-sided component total instead of discarding it', () => {
     const floorOnly = {
       raw: null,
