@@ -6034,6 +6034,13 @@ try {
           savedJob.getByRole('link', { name: 'Open Posting', exact: true }),
           `${engine} 8.11 card posting link`,
           width,
+          { minHeight: 44 },
+        );
+        await assertMobileElement(
+          savedJob.locator('.job-links a').first(),
+          `${engine} 8.11 card source link`,
+          width,
+          { minHeight: 44 },
         );
       }
       await page.setViewportSize({ width: 320, height: 900 });
