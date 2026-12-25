@@ -6526,10 +6526,18 @@
       "title": "Expired posting handling",
       "sourceStatus": "New",
       "currentStatus": "partial",
-      "evidence": ["docs/PROGRESS.md", "packages/providers/src/registry.ts"],
-      "tests": ["packages/providers/src/registry.test.ts"],
+      "evidence": [
+        "docs/PROGRESS.md",
+        "packages/providers/src/registry.ts",
+        "apps/web/src/lib/posting-freshness.ts",
+        "apps/web/src/components/job-search-view.tsx"
+      ],
+      "tests": [
+        "packages/providers/src/registry.test.ts",
+        "apps/web/src/lib/posting-freshness.test.ts"
+      ],
       "externalEvidence": [],
-      "gap": "Provider-declared expiry filtering exists in discovery (see item 5.12) and registry tests passed 17/17. Public expired-posting handling (410/redirect/notice on public pages) does not exist because there are no public job pages. Batch 112 (local only, exact-head CI pending) shows a possibly-closed notice on search results not observed for over 45 days, en/te/hi, without claiming closure or hiding the result; there are still no public job pages.",
+      "gap": "Provider-declared expiry filtering exists in discovery (see item 5.12) and registry tests passed 17/17. Public expired-posting handling (410/redirect/notice on public pages) does not exist because there are no public job pages. Batch 112 (local only, exact-head CI pending) shows a possibly-closed notice on search results not observed for over 45 days, en/te/hi, without claiming closure or hiding the result; there are still no public job pages. 2026-12-25 audit: evidence mapping corrected to the freshness module and test above; the notice renders on search results only — saved leads carry no lastSeenAt in their payload, so a stale saved posting shows no notice. That saved-lead surface and the absence of public job pages keep 18.13 partial; no closure is inferred or claimed.",
       "scopeDisposition": "in-scope"
     },
     {
