@@ -1,6 +1,16 @@
-# Operations — Hostinger Host
+# Operations — Hostinger Host (historical)
 
-The single machine that serves `https://careerscope.tech`.
+> Superseded host record. The Hostinger VPS described below expired and no
+> longer serves CareerScope. The current deployment runs in isolation on the
+> shared Oracle VM behind Caddy and was live-verified 2026-12-22 on an
+> earlier revision (apex HTTPS 200, `/api/health` ok, www redirects to apex,
+> registration closed). Blocker B-05 in [BLOCKERS.md](../BLOCKERS.md) gates
+> deploying the exact current candidate with live proofs. Do not use the
+> identity, resources or access details below as current production facts;
+> they are kept only as the former host's record and for the generic
+> hardening procedure.
+
+The single machine that formerly served `https://careerscope.tech`.
 
 ## Identity
 

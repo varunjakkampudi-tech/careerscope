@@ -75,6 +75,16 @@ const UNSUPPORTED_CLAIMS = [
   'org-wide',
   'enterprise-wide',
   'led',
+  'managed',
+  'supervised',
+  'directed',
+  'headed',
+  'oversaw',
+  'award',
+  'patent',
+  'twice',
+  'thrice',
+  'decade',
   'spearheaded',
   'owned',
   'drove',
@@ -110,6 +120,7 @@ const UNSUPPORTED_CLAIMS = [
   'hundredfold',
 ];
 const SPELLED_NUMBERS = [
+  'zero',
   'one',
   'two',
   'three',
@@ -122,6 +133,13 @@ const SPELLED_NUMBERS = [
   'ten',
   'eleven',
   'twelve',
+  'thirteen',
+  'fourteen',
+  'fifteen',
+  'sixteen',
+  'seventeen',
+  'eighteen',
+  'nineteen',
   'twenty',
   'thirty',
   'forty',
@@ -133,6 +151,9 @@ const SPELLED_NUMBERS = [
   'hundred',
   'thousand',
   'million',
+  'millions',
+  'billion',
+  'billions',
   'half',
   'double',
   'triple',
@@ -238,6 +259,25 @@ const KNOWN_TECH = [
   'haskell',
   'solidity',
   'blockchain',
+  // Fused/lowercase spellings of the same stacks, plus common enterprise
+  // tools whose lowercase form is not a capitalised entity.
+  'nextjs',
+  'nodejs',
+  'reactjs',
+  'vuejs',
+  'angularjs',
+  'ruby',
+  'rails',
+  'powerbi',
+  'power bi',
+  'oracle',
+  'sap',
+  'c++',
+  'c#',
+  'dotnet',
+  'objective-c',
+  'perl',
+  'matlab',
 ];
 
 /**
@@ -264,6 +304,7 @@ function normalizeNumber(value: string): string {
 }
 
 const SPELLED_NUMBER_VALUES: Record<string, number> = {
+  zero: 0,
   one: 1,
   two: 2,
   three: 3,
@@ -276,6 +317,13 @@ const SPELLED_NUMBER_VALUES: Record<string, number> = {
   ten: 10,
   eleven: 11,
   twelve: 12,
+  thirteen: 13,
+  fourteen: 14,
+  fifteen: 15,
+  sixteen: 16,
+  seventeen: 17,
+  eighteen: 18,
+  nineteen: 19,
   twenty: 20,
   thirty: 30,
   forty: 40,
@@ -291,7 +339,11 @@ function wordsIn(text: string): string[] {
 }
 
 function containsPhrase(text: string, phrase: string): boolean {
-  return new RegExp(`\\b${phrase.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'i').test(text);
+  // Trailing lookahead instead of \b so symbol-ending names (c++, c#)
+  // still match before a space, while 'led' never matches 'ledger'.
+  return new RegExp(`\\b${phrase.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![a-z0-9])`, 'i').test(
+    text,
+  );
 }
 
 /** Ordinary resume-bullet openers: capitalisation here is grammar, not a fact. */

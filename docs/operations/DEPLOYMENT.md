@@ -50,10 +50,13 @@ All under [infra](../../infra), in `host/` (run on or against the host) and `che
 
 ## Normal deployment
 
-Deployment is a **manual, operator-run procedure**. No deploy workflow exists:
-`.github/workflows/ci.yml` is the only workflow, it runs tests and builds, it
-has no deployment credentials, and no push, merge, tag or schedule deploys
-anything. See [CI-CD.md](CI-CD.md).
+Production deployment is a **manual, operator-run procedure**. No production
+deploy workflow exists: `.github/workflows/ci.yml` runs tests and builds with
+no deployment credentials, and no push, merge, tag or schedule deploys the
+production stack. The separate `.github/workflows/pages.yml` workflow publishes
+only the static frontend preview to GitHub Pages on `develop` pushes; it is
+not the production site and carries no secrets or backend. See
+[CI-CD.md](CI-CD.md) and [PREVIEW.md](../PREVIEW.md).
 
 Placeholders used below: `<DEPLOY_HOST>` is the host address or name,
 `<DEPLOY_USER>` is the dedicated **non-root** deploy account, and

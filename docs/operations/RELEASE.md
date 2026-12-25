@@ -315,7 +315,7 @@ deterministic report (JSON by default, Markdown with
 `--format markdown`) carries each step's item id, title, stage and
 status, counts by status, the verified percentage and the unverified
 steps as blockers. A journey states NOT READY while any step is
-unverified or gated — currently candidate 6/16 verified (37.5%) with
+unverified or gated — currently candidate 7/16 verified (43.8%) with
 4 gated steps and admin 7/13 verified (53.8%) — and READY only when
 every selected step is verified; registration stays closed either
 way. A malformed inventory, duplicate item ids, an unknown status or
@@ -399,8 +399,8 @@ blocking. The deterministic report (JSON by default, Markdown with
 status and mapped code/test evidence paths, counts by status, the
 verified percentage, the unverified controls as blockers and the
 declared manual gaps. A report states NOT READY while any control is
-unverified or any manual gap remains — currently performance 4/7
-verified (57.1%) and CI 10/12 verified (83.3%), each with 4 manual
+unverified or any manual gap remains — currently performance 5/7
+verified (71.4%) and CI 10/12 verified (83.3%), each with 4 manual
 gaps — and READY only when every selected control is verified and no
 manual gap is declared; registration stays closed either way. A
 malformed inventory, duplicate item ids, an unknown status or a
@@ -485,14 +485,14 @@ report (JSON by default, Markdown with `--format markdown`) carries
 each report's ordered review areas mapped to exactly one traceability
 item with its status and code/test evidence paths (14 final-engineering
 areas, currently 9/14 verified; 12 independent-quality areas,
-currently 0/12 verified), plus the whole-inventory summary: counts by
+currently 2/12 verified), plus the whole-inventory summary: counts by
 status, verified percentage with no partial credit, per-stage
 verified/total/percentage, complete and incomplete stages, gated and
 not-started item ids, and code/test evidence coverage with the items
 lacking each kind listed explicitly. On the current inventory it
 reports 179/328 verified (54.6%), partial 136, gated 12, not-started
 1, complete stages 1 and 3, code evidence 328/328 and test evidence
-315/328, so NOT READY. A report is READY only when every review area
+316/328, so NOT READY. A report is READY only when every review area
 and every inventory item is verified, the evidence mapping is
 complete and no manual gap is declared; otherwise NOT READY with
 every reason listed and sorted, and registration closed stated either

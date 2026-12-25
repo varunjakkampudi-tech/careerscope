@@ -79,3 +79,18 @@ test('dictation appends final segments only, capped at the answer limit (11.11)'
   );
   assert.equal(appendDictation('abcd', event, 6), 'abcd f');
 });
+
+test('dictation joins separate final segments with a space (11.11)', () => {
+  const event = {
+    resultIndex: 0,
+    results: [
+      { isFinal: true, 0: { transcript: 'first part' } },
+      { isFinal: true, 0: { transcript: 'second part' } },
+    ],
+  };
+  assert.equal(appendDictation('', event), 'first part second part');
+  assert.equal(appendDictation('Typed.', event), 'Typed. first part second part');
+  // A nonsensical cap never truncates from the end or throws.
+  assert.equal(appendDictation('Typed.', event, -1), '');
+  assert.equal(appendDictation('', { resultIndex: 99, results: event.results }), '');
+});

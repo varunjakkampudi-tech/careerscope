@@ -916,7 +916,8 @@ h3 {
   align-items: center;
   gap: 6px;
   font-size: 13px;
-  min-height: 32px;
+  /* 8.11: standalone card actions keep the 44px mobile touch target. */
+  min-height: 44px;
 }
 .description {
   white-space: pre-wrap;

@@ -117,7 +117,7 @@ The live ruleset state was read from GitHub on 2026-11-02. Ruleset 26263919,
 the two status checks below, requires linear history, and blocks branch deletion
 and non-fast-forward updates. Repository administrators can bypass it. The
 development branch has no ruleset or required status checks; CI still runs on
-every push to `dev`.
+every push to `develop` (and legacy `dev`).
 
 | Required check name                         | Runs on      | What it proves                                                                                                                                                                    |
 | ------------------------------------------- | ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

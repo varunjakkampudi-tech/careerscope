@@ -82,22 +82,75 @@ const SYNONYMS: Readonly<Record<string, string>> = Object.freeze({
   'ci/cd': 'ci-cd',
   ml: 'machine-learning',
   ai: 'artificial-intelligence',
+  restful: 'rest',
+  golang: 'go',
+  vuejs: 'vue',
+  'vue.js': 'vue',
+  expressjs: 'express',
+  'express.js': 'express',
 });
+
+/**
+ * Spelled-out forms of the compound synonyms above. Without this step the
+ * map only matched the abbreviated spelling: "ML engineer" and "machine
+ * learning engineer" shared no content term, so the synonym map claimed a
+ * semantic bridge it did not actually provide. Each phrase collapses to
+ * the same canonical token as its abbreviation/hyphenated spelling.
+ */
+const PHRASES: ReadonlyArray<readonly [RegExp, string]> = [
+  [/\bfront[ -]end\b/g, 'front-end'],
+  [/\bback[ -]end\b/g, 'back-end'],
+  [/\bfull[ -]stack\b/g, 'full-stack'],
+  [/\bmachine[ -]learning\b/g, 'machine-learning'],
+  [/\bartificial[ -]intelligence\b/g, 'artificial-intelligence'],
+  [/\bci[ /-]cd\b/g, 'ci-cd'],
+  [/\bnode\.?js\b/g, 'node'],
+  [/\breact\.?js\b/g, 'react'],
+  [/\bnext\.?js\b/g, 'next'],
+  [/\bvue\.?js\b/g, 'vue'],
+  [/\bexpress\.?js\b/g, 'express'],
+  // ".NET" tokenizes to "net" (network-adjacent noise); pin it to the
+  // spelling candidates and postings also write out. The lookbehind keeps
+  // "asp.net"/"example.net" from collapsing into a glued token.
+  [/(?<![\p{L}\p{N}])\.net\b/gu, 'dotnet'],
+  [/\bdot[ -]net\b/g, 'dotnet'],
+];
+
+const CANONICAL_COMPOUNDS = new Set(Object.values(SYNONYMS));
 
 /** Normalize text into deterministic content tokens. Unknown words stay as-is. */
 export function tokenizeForSimilarity(text: string): string[] {
-  const normalized = text
-    .normalize('NFKC')
-    .toLowerCase()
-    .replace(/[’']/g, '')
-    .replace(/node\.js|react\.js|next\.js|ci\/cd/g, (match) => SYNONYMS[match] ?? match);
+  let normalized = text.normalize('NFKC').toLowerCase().replace(/[’']/g, '');
+  for (const [pattern, canonical] of PHRASES) {
+    normalized = normalized.replace(pattern, canonical);
+  }
   const raw = normalized.match(/[\p{L}\p{N}][\p{L}\p{N}+#.-]*/gu) ?? [];
   const tokens: string[] = [];
-  for (const token of raw) {
+  const push = (token: string): void => {
     const cleaned = token.replace(/^[.-]+|[.-]+$/g, '');
-    if (cleaned.length < 2 || STOP_WORDS.has(cleaned)) continue;
-    tokens.push(SYNONYMS[cleaned] ?? cleaned);
-  }
+    if (cleaned.length < 2 || STOP_WORDS.has(cleaned)) return;
+    const synonym = SYNONYMS[cleaned];
+    if (synonym !== undefined) {
+      tokens.push(synonym);
+      return;
+    }
+    // Canonical compound tokens produced by PHRASES (machine-learning,
+    // artificial-intelligence, ci-cd) stay joined; they are synonym values,
+    // not keys, so the lookup above does not catch them.
+    if (CANONICAL_COMPOUNDS.has(cleaned)) {
+      tokens.push(cleaned);
+      return;
+    }
+    // A hyphenated compound that is not a canonical synonym ("data-engineer")
+    // must match its spaced spelling ("data engineer"), so split it into
+    // parts instead of keeping an opaque joined token.
+    if (cleaned.includes('-')) {
+      for (const part of cleaned.split('-')) push(part);
+      return;
+    }
+    tokens.push(cleaned);
+  };
+  for (const token of raw) push(token);
   return tokens;
 }
 

@@ -705,7 +705,11 @@ export const searchRequestSchema = z.object({
   /** Override the profile's titles for this run only. */
   titles: z.array(z.string()).optional(),
   locations: z.array(z.string()).optional(),
-  /** Run the Claude semantic pass on the top candidates. Requires an API key. */
+  /**
+   * Reserved for a future model-based rerank. No rerank is implemented:
+   * the flag is accepted for request compatibility and has no effect;
+   * ordering stays the deterministic hybrid ranking (7.15).
+   */
   useLlmRerank: z.boolean().default(false),
 });
 export type SearchRequest = z.infer<typeof searchRequestSchema>;

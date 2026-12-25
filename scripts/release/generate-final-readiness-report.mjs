@@ -48,7 +48,7 @@ import { STATUSES, normalizeItems } from './generate-feature-matrix.mjs';
 export const MANUAL_GAPS = [
   'No release candidate has been cut: no RC tag and no GitHub Release exist.',
   'No release candidate has been cut; CI on a non-release-candidate head is not release evidence, and release-candidate owner acceptance is outstanding.',
-  'Legal gate B-03, provider gate B-06 and server gate B-05 remain open.',
+  'Legal gate B-03, provider gate B-06 and exact-candidate deployment gate B-05 (current head not deployed with live proofs) remain open.',
   'Owner approval is required before any tag, GitHub Release or main sync.',
 ];
 

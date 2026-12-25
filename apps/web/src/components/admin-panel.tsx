@@ -1542,9 +1542,9 @@ export default function AdminPanel() {
             </li>
           </ul>
           {aiUsage.data.settlementReconciliation?.alerts.map((alert) => (
-            <p key={alert.code} className={styles.muted} role="alert">
+            <NoticeState key={alert.code} tone="alert" className={styles.muted}>
               {alert.severity}: {alert.message}
-            </p>
+            </NoticeState>
           ))}
           <p className={styles.muted}>{aiUsage.data.billing.note}</p>
           <ul>

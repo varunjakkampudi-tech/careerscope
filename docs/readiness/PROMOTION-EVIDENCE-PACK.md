@@ -8,7 +8,11 @@ labelled synthetic-corpus honest limit recorded as for verified 7.08.
 strings is outstanding. Counts are now **179/328 verified (54.6%), 136 partial, 12 gated, 1 not-started; Stages 1–4 50/57**. The tables below are the Batch 166
 preparation record. Registration stays closed, no provider is
 activated, recruiter/referral surfaces stay flagged off, and no
-release candidate has been cut.
+release candidate has been cut. The candidate tables and promotion
+arithmetic below are that Batch 166 record, not a current candidate list:
+18.01, 20.12 and 20.05 have since been promoted (see the update above and
+[SCREENSHOT-COVERAGE-AND-NEXT-PROMOTABLE](SCREENSHOT-COVERAGE-AND-NEXT-PROMOTABLE.md)),
+so their rows and the 175/328–176/328 figures are historical.
 
 Method: every partial item was re-audited against its recorded gap in
 [OWNER-ROADMAP-TRACEABILITY.json](../requirements/OWNER-ROADMAP-TRACEABILITY.json),

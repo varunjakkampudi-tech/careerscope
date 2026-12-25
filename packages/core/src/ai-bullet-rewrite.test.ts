@@ -107,6 +107,11 @@ test('AI output that invents numbers or contact details is rejected', async () =
   }
   assert.equal(isAcceptableAiBullet('served 3 services', 'Served 3 services'), true);
   assert.equal(isAcceptableAiBullet('served services', 'Served 3 services'), false);
+  // A missing source or candidate is never acceptable and never throws.
+  assert.equal(isAcceptableAiBullet('', 'Built dashboard'), false);
+  assert.equal(isAcceptableAiBullet(null as never, 'Built dashboard'), false);
+  assert.equal(isAcceptableAiBullet('built dashboard', null as never), false);
+  assert.equal(isAcceptableAiBullet('built dashboard', undefined as never), false);
 });
 
 test('provider failure falls back to deterministic wording', async () => {

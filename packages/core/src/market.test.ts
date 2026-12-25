@@ -464,6 +464,41 @@ test('a future posted date is never classified as recently posted', async () => 
   assert.deepEqual(evidence?.signals, ['first_sighting']);
 });
 
+test('follow-up queue is due exactly at each threshold, not before (9.10)', () => {
+  const atThreshold = planApplicationFollowUps(
+    [
+      { id: 'saved-7', status: 'saved', statusChangedAt: daysAgo(7), acknowledged: false },
+      { id: 'offer-3', status: 'offer', statusChangedAt: daysAgo(3), acknowledged: false },
+    ],
+    NOW,
+  );
+  assert.deepEqual(
+    atThreshold.items.map((item) => [item.leadId, item.daysOverdue]),
+    [
+      ['offer-3', 0],
+      ['saved-7', 0],
+    ],
+  );
+  const justBefore = planApplicationFollowUps(
+    [
+      {
+        id: 'saved-7',
+        status: 'saved',
+        statusChangedAt: new Date(NOW - 7 * 86_400_000 + 1),
+        acknowledged: false,
+      },
+      {
+        id: 'offer-3',
+        status: 'offer',
+        statusChangedAt: new Date(NOW - 3 * 86_400_000 + 1),
+        acknowledged: false,
+      },
+    ],
+    NOW,
+  );
+  assert.equal(justBefore.totalDue, 0);
+});
+
 test('follow-up planner refuses a non-finite clock instead of dating items NaN', () => {
   assert.throws(
     () =>
