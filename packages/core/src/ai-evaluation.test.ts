@@ -194,3 +194,123 @@ test('spelled teens, zero, multipliers and fused lowercase stacks are invented f
   ] as const)
     assert.equal(evaluateAiRewrite(original, candidate).acceptable, true, candidate);
 });
+
+test('a bare count does not support an invented multiplier in any spelling', () => {
+  for (const candidate of [
+    'Improved report speed 10x',
+    'Improved report speed 10×',
+    'Improved report speed 10X',
+    'Improved report speed 10 x',
+    'Improved report speed ×10',
+    'Improved report speed x10',
+    'Improved report speed 10-fold',
+    'Improved report speed 10 times',
+    'Improved report speed ten times',
+    'Improved report speed tenfold',
+    'Improved report speed ten-fold',
+    'Improved report speed 10х', // Cyrillic х
+    'Improved report speed 10\u200bx', // zero-width joiner
+    'Improved report speed, doubling throughput',
+  ])
+    assert.equal(
+      evaluateAiRewrite('improved report speed for 10 reports', candidate).acceptable,
+      false,
+      candidate,
+    );
+  // A multiplier on a different number in the source supports nothing here.
+  assert.equal(
+    evaluateAiRewrite(
+      'improved report speed 5x across 10 reports',
+      'Improved report speed 10x across 10 reports',
+    ).acceptable,
+    false,
+  );
+  // The same multiplier restated in an equivalent form stays acceptable,
+  // and a spaced x that starts a compound word is not a multiplier.
+  for (const [original, candidate] of [
+    ['improved report speed 10x', 'Improved report speed 10 times'],
+    ['improved report speed 10 times', 'Improved report speed 10x'],
+    ['improved report speed tenfold', 'Improved report speed 10x'],
+    ['improved report speed 10x', 'Improved report speed tenfold'],
+    ['improved report speed 10x', 'Improved report speed ten times'],
+    ['improved report speed twice', 'Improved report speed 2x'],
+    ['improved report speed 2x', 'Improved report speed twice'],
+    ['improved report speed for 10 reports', 'Improved report speed for 10 x-axis reports'],
+  ] as const)
+    assert.equal(evaluateAiRewrite(original, candidate).acceptable, true, candidate);
+});
+
+test('abbreviated and spelled magnitudes need that exact quantity in the source', () => {
+  for (const candidate of [
+    'Served 10k users',
+    'Served 10K users',
+    'Served 10m users',
+    'Served 10M users',
+    'Saved $10k yearly',
+    'Served 10 thousand users',
+    'Served ten thousand users',
+    'Served a thousand users',
+    'Served 1k users',
+    'Served 10 lakh users',
+    'Served 10 million users',
+    'Served 2.5k users',
+    'Served 1e6 users',
+  ])
+    assert.equal(evaluateAiRewrite('served 10 users', candidate).acceptable, false, candidate);
+  // Plural magnitudes are vague claims: neither a bare count nor the
+  // singular form supports them.
+  for (const [original, candidate] of [
+    ['supported 1000 users', 'Supported thousands of users'],
+    ['supported a thousand users', 'Supported thousands of users'],
+    ['supported users', 'Supported hundreds of users'],
+    ['supported users', 'Supported trillions of users'],
+    ['supported 20 services and 5 teams', 'Supported twenty five services'],
+    // A supported phrase cannot smuggle a second invented count.
+    ['supported 10000 users', 'Supported ten thousand users across ten services'],
+  ] as const)
+    assert.equal(evaluateAiRewrite(original, candidate).acceptable, false, candidate);
+  // The same quantity in an equivalent form stays acceptable.
+  for (const [original, candidate] of [
+    ['served 10,000 users', 'Served 10k users'],
+    ['served 10k users', 'Served 10000 users'],
+    ['served 10,000 users', 'Served ten thousand users'],
+    ['served ten thousand users', 'Served 10k users'],
+    ['served 1000 users', 'Served a thousand users'],
+    ['served a thousand users', 'Served 1k users'],
+    ['served 1,000,000 users', 'Served 1m users'],
+    ['saved $10,000 yearly', 'Saved $10k yearly'],
+    ['saved $10k yearly', 'Saved $10,000 yearly'],
+    ['served 25 services', 'Served twenty five services'],
+    ['served twenty five services', 'Served 25 services'],
+    ['served thousands of users', 'Served thousands of users'],
+    ['served 100 users', 'Served a hundred users'],
+    ['served 2500 users', 'Served 2.5k users'],
+    ['served 1000000 users', 'Served ten lakh users'],
+    ['served 10 lakh users', 'Served 1m users'],
+    ['reduced latency to 10ms', 'Reduced latency to 10ms'],
+  ] as const)
+    assert.equal(evaluateAiRewrite(original, candidate).acceptable, true, candidate);
+});
+
+test('ordinal and bound claims need the same claim in the source', () => {
+  for (const [original, candidate] of [
+    ['ranked 10 in class', 'Ranked 10th in class'],
+    ['ranked 21 in class', 'Ranked twenty-first in class'],
+    ['served 10 users', 'Served more than 10 users'],
+    ['served 10 users', 'Served 10+ users'],
+    ['served 10 users', 'Served nearly 10 users'],
+    ['cut errors', 'Cut errors by 1/2'],
+  ] as const)
+    assert.equal(evaluateAiRewrite(original, candidate).acceptable, false, candidate);
+  for (const [original, candidate] of [
+    ['ranked tenth in class', 'Ranked 10th in class'],
+    ['ranked 10th in class', 'Ranked tenth in class'],
+    ['ranked twenty-first in class', 'Ranked 21st in class'],
+    ['served more than 10 users', 'Served over 10 users'],
+    ['served at least 10 users', 'Served 10+ users'],
+    ['served 10+ users', 'Served at least 10 users'],
+    ['served about 10 users', 'Served around 10 users'],
+    ['cut errors by half', 'Cut errors by 1/2'],
+  ] as const)
+    assert.equal(evaluateAiRewrite(original, candidate).acceptable, true, candidate);
+});

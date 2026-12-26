@@ -1,5 +1,8 @@
 // Release-candidate validation and evidence manifest (Stage 21).
 // Fail-closed: any inconsistency exits non-zero and no manifest is written.
+// releaseReady is pinned to the exact 328-requirement inventory, mirroring
+// the final readiness report: a fully verified inventory of any other
+// total is a different inventory, never a ready release.
 // Usage: node scripts/release/release-candidate.mjs [--tag v3.0.0-rc.1]
 //        [--artifact <path> ...] [--out <manifest.json>]
 import { createHash } from 'node:crypto';
@@ -7,6 +10,9 @@ import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { existsSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+
+/** Pinned requirement count: any other inventory total is never ready. */
+export const EXPECTED_TOTAL_REQUIREMENTS = 328;
 
 export function parseTag(tag) {
   const match = /^v(\d+\.\d+\.\d+)(?:-rc\.(\d+))?$/.exec(tag ?? '');
@@ -82,7 +88,8 @@ export function buildManifest(root, { tag = null, artifacts = [] } = {}) {
     readFileSync(join(root, 'docs/requirements/OWNER-ROADMAP-TRACEABILITY.json'), 'utf8'),
   );
   const counts = completionCounts(traceability.items);
-  if (counts.total !== 328) problems.push(`traceability total is ${counts.total}, expected 328`);
+  if (counts.total !== EXPECTED_TOTAL_REQUIREMENTS)
+    problems.push(`traceability total is ${counts.total}, expected ${EXPECTED_TOTAL_REQUIREMENTS}`);
   const seenArtifacts = new Set();
   const artifactRecords = artifacts.map((path) => {
     if (seenArtifacts.has(path)) problems.push(`duplicate artifact: ${path}`);
@@ -100,8 +107,14 @@ export function buildManifest(root, { tag = null, artifacts = [] } = {}) {
       sha256: stat?.isFile() && stat.size > 0 ? sha256(readFileSync(path)) : null,
     };
   });
-  // A release candidate is never claimed while gated items remain.
-  const releaseReady = counts.gated === 0 && counts.verified === counts.total;
+  // A release candidate is never claimed while gated items remain, and
+  // never for an inventory other than the pinned 328 requirements: the
+  // total is part of readiness itself, not only a separate problem, so
+  // a fully verified 327- or 329-item inventory cannot read as ready.
+  const releaseReady =
+    counts.total === EXPECTED_TOTAL_REQUIREMENTS &&
+    counts.gated === 0 &&
+    counts.verified === counts.total;
   return {
     problems,
     manifest: {
@@ -111,8 +124,8 @@ export function buildManifest(root, { tag = null, artifacts = [] } = {}) {
       completion: counts,
       releaseReady,
       conclusion: releaseReady
-        ? 'READY: all 328 items verified, no gated items.'
-        : 'NOT READY: gated/unverified items remain; see docs/FINAL-AUDIT.md and docs/BLOCKERS.md.',
+        ? `READY: all ${EXPECTED_TOTAL_REQUIREMENTS} items verified, no gated items.`
+        : `NOT READY: traceability total is not ${EXPECTED_TOTAL_REQUIREMENTS}, or gated/unverified items remain; see docs/FINAL-AUDIT.md and docs/BLOCKERS.md.`,
       artifacts: artifactRecords,
     },
   };

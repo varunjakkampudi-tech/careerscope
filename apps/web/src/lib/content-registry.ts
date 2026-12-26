@@ -116,3 +116,79 @@ export function contentAdminSummary(
     problems: validateContentEntry(guide),
   }));
 }
+
+/** One editable section in the database-backed content editor (16.11). */
+export interface ContentEditorSectionDraft {
+  heading: string;
+  body: string;
+}
+
+/** The full in-progress state of the content editor form (16.11). */
+export interface ContentEditorFormDraft {
+  slug: string;
+  title: string;
+  summary: string;
+  metaTitle: string;
+  metaDescription: string;
+  sections: ContentEditorSectionDraft[];
+}
+
+/**
+ * Unsaved editor forms keyed by target: an entry id for an existing
+ * guide, or {@link NEW_CONTENT_DRAFT_KEY} for a guide being composed.
+ * Switching targets stashes the form being left instead of discarding
+ * it, so selecting another guide never wipes in-progress edits.
+ */
+export type ContentEditorDrafts = Readonly<Record<string, ContentEditorFormDraft>>;
+
+/** Draft key for the not-yet-created guide; entry ids are never empty. */
+export const NEW_CONTENT_DRAFT_KEY = '';
+
+export function emptyContentEditorForm(): ContentEditorFormDraft {
+  return {
+    slug: '',
+    title: '',
+    summary: '',
+    metaTitle: '',
+    metaDescription: '',
+    sections: [{ heading: '', body: '' }],
+  };
+}
+
+function cloneContentEditorForm(form: ContentEditorFormDraft): ContentEditorFormDraft {
+  return { ...form, sections: form.sections.map((section) => ({ ...section })) };
+}
+
+/**
+ * Move the editor from one target to another without losing work.
+ * The current form is stashed under its key (unless `stashCurrent` is
+ * false, for an explicit cancel or a confirmed save, which discards
+ * it), and the next form is the stashed draft for the next key when
+ * one exists, otherwise `nextForm` (the stored entry, or a blank
+ * form). Re-selecting the current target keeps the form untouched.
+ */
+export function switchContentEditorForm(args: {
+  drafts: ContentEditorDrafts;
+  currentKey: string;
+  currentForm: ContentEditorFormDraft;
+  nextKey: string;
+  nextForm: ContentEditorFormDraft;
+  stashCurrent?: boolean;
+}): { drafts: ContentEditorDrafts; form: ContentEditorFormDraft } {
+  const { drafts, currentKey, currentForm, nextKey, nextForm } = args;
+  if (nextKey === currentKey) {
+    if (args.stashCurrent !== false) return { drafts, form: currentForm };
+    const next: Record<string, ContentEditorFormDraft> = { ...drafts };
+    delete next[currentKey];
+    return { drafts: next, form: cloneContentEditorForm(nextForm) };
+  }
+  const next: Record<string, ContentEditorFormDraft> = { ...drafts };
+  if (args.stashCurrent === false) delete next[currentKey];
+  else next[currentKey] = cloneContentEditorForm(currentForm);
+  const restored = next[nextKey];
+  if (restored) {
+    delete next[nextKey];
+    return { drafts: next, form: cloneContentEditorForm(restored) };
+  }
+  return { drafts: next, form: cloneContentEditorForm(nextForm) };
+}

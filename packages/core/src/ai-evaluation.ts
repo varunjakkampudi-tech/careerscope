@@ -118,6 +118,8 @@ const UNSUPPORTED_CLAIMS = [
   'fivefold',
   'tenfold',
   'hundredfold',
+  'order of magnitude',
+  'orders of magnitude',
 ];
 const SPELLED_NUMBERS = [
   'zero',
@@ -149,12 +151,21 @@ const SPELLED_NUMBERS = [
   'eighty',
   'ninety',
   'hundred',
+  'hundreds',
   'thousand',
+  'thousands',
+  'lakh',
+  'lakhs',
   'million',
   'millions',
+  'crore',
+  'crores',
   'billion',
   'billions',
+  'trillion',
+  'trillions',
   'half',
+  'quarter',
   'double',
   'triple',
   'percent',
@@ -346,6 +357,521 @@ function containsPhrase(text: string, phrase: string): boolean {
   );
 }
 
+/**
+ * Quantity-claim analysis. Comparing bare numeric values alone lets a
+ * source `10` pass a candidate `10x`, `10k`, `ten times` or `a thousand`:
+ * the suffix/words multiply the count while the digits stay supported.
+ * So every quantity phrase is judged by its expanded value and claim
+ * kind against the same kind in the source — a multiplier needs a
+ * multiplier, an abbreviated/spelled magnitude needs that exact quantity
+ * (in any equivalent form: `10,000`, `10k` and `ten thousand` support
+ * each other), an ordinal needs an ordinal, and a bound (`more than 10`,
+ * `10+`, `nearly 10`) needs the same bound. Plural magnitudes
+ * (`thousands of users`) stay vague claims judged by the spelled-number
+ * list: neither a bare count nor the singular supports them.
+ */
+const MAGNITUDE_SCALES: Record<string, number> = {
+  hundred: 100,
+  thousand: 1_000,
+  lakh: 100_000,
+  lac: 100_000,
+  million: 1_000_000,
+  crore: 10_000_000,
+  billion: 1_000_000_000,
+  trillion: 1_000_000_000_000,
+};
+/** Attached abbreviations only: `10k`, `10M`, `$10m`, `5bn`, `10cr`. */
+const ABBREVIATED_SCALES: Record<string, number> = {
+  k: 1_000,
+  m: 1_000_000,
+  mn: 1_000_000,
+  b: 1_000_000_000,
+  bn: 1_000_000_000,
+  cr: 10_000_000,
+};
+const MULTIPLIER_WORDS: Record<string, number> = {
+  twice: 2,
+  thrice: 3,
+  doubled: 2,
+  doubling: 2,
+  tripled: 3,
+  tripling: 3,
+  quadrupled: 4,
+  quadrupling: 4,
+  halved: 0.5,
+  halving: 0.5,
+};
+const ORDINAL_WORDS: Record<string, number> = {
+  first: 1,
+  second: 2,
+  third: 3,
+  fourth: 4,
+  fifth: 5,
+  sixth: 6,
+  seventh: 7,
+  eighth: 8,
+  ninth: 9,
+  tenth: 10,
+  eleventh: 11,
+  twelfth: 12,
+  thirteenth: 13,
+  fourteenth: 14,
+  fifteenth: 15,
+  sixteenth: 16,
+  seventeenth: 17,
+  eighteenth: 18,
+  nineteenth: 19,
+  twentieth: 20,
+  thirtieth: 30,
+  fortieth: 40,
+  fiftieth: 50,
+  sixtieth: 60,
+  seventieth: 70,
+  eightieth: 80,
+  ninetieth: 90,
+  hundredth: 100,
+  thousandth: 1_000,
+};
+const BOUND_PREFIXES: ReadonlyArray<readonly [readonly string[], string]> = [
+  [['more', 'than'], 'more-than'],
+  [['fewer', 'than'], 'less-than'],
+  [['less', 'than'], 'less-than'],
+  [['at', 'least'], 'at-least'],
+  [['minimum', 'of'], 'at-least'],
+  [['up', 'to'], 'up-to'],
+  [['maximum', 'of'], 'up-to'],
+  [['nearly'], 'approx'],
+  [['almost'], 'approx'],
+  [['approximately'], 'approx'],
+  [['approx'], 'approx'],
+  [['about'], 'approx'],
+  [['around'], 'approx'],
+  [['over'], 'more-than'],
+  [['above'], 'more-than'],
+  [['exceeding'], 'more-than'],
+  [['under'], 'less-than'],
+  [['below'], 'less-than'],
+];
+
+type QuantityToken = { text: string; start: number; end: number; numeric: boolean };
+type QuantityPhrase = {
+  kind: 'quantity' | 'multiplier' | 'ordinal' | 'bound';
+  /** Expanded value; bounds encode `group:value`. */
+  value: string;
+  start: number;
+  end: number;
+  detail: string;
+};
+type QuantityAnalysis = {
+  /** Every exact quantity present, in expanded form. */
+  quantities: Set<string>;
+  multipliers: Set<string>;
+  ordinals: Set<string>;
+  bounds: Set<string>;
+  /** Phrases that must be supported by the same claim kind in the source. */
+  phrases: QuantityPhrase[];
+};
+type ParsedQuantity = {
+  value: number;
+  /** Index of the first token after the quantity. */
+  next: number;
+  start: number;
+  end: number;
+  /** True when the form itself multiplies a bare count (10k, ten thousand…). */
+  scaled: boolean;
+  numeric: boolean;
+};
+
+function quantityTokens(folded: string): QuantityToken[] {
+  const tokens: QuantityToken[] = [];
+  for (const match of folded.matchAll(/[a-z]+|\d[\d,]*(?:\.\d+)?|×/g))
+    tokens.push({
+      text: match[0],
+      start: match.index,
+      end: match.index + match[0].length,
+      numeric: /\d/.test(match[0][0]!),
+    });
+  return tokens;
+}
+
+function parseSpelledQuantity(tokens: QuantityToken[], index: number): ParsedQuantity | null {
+  let cursor = index;
+  let current = 0;
+  let total = 0;
+  let words = 0;
+  let scaled = false;
+  // `a thousand` / `a hundred` carry an implicit one; a bare `a` does not.
+  if (
+    (tokens[cursor]?.text === 'a' || tokens[cursor]?.text === 'an') &&
+    tokens[cursor + 1] !== undefined &&
+    MAGNITUDE_SCALES[tokens[cursor + 1]!.text] !== undefined
+  ) {
+    current = 1;
+    words += 1;
+    cursor += 1;
+  }
+  while (cursor < tokens.length) {
+    const word = tokens[cursor]!.text;
+    if (word === 'and' && words > 0) {
+      const after = tokens[cursor + 1]?.text;
+      if (
+        after !== undefined &&
+        (SPELLED_NUMBER_VALUES[after] !== undefined || MAGNITUDE_SCALES[after] !== undefined)
+      ) {
+        cursor += 1;
+        continue;
+      }
+      break;
+    }
+    const spelled = SPELLED_NUMBER_VALUES[word];
+    const scale = MAGNITUDE_SCALES[word];
+    if (spelled !== undefined) current += spelled;
+    else if (scale === 100) {
+      current = (current || 1) * 100;
+      scaled = true;
+    } else if (scale !== undefined) {
+      total += (current || 1) * scale;
+      current = 0;
+      scaled = true;
+    } else break;
+    words += 1;
+    cursor += 1;
+  }
+  if (words === 0) return null;
+  return {
+    value: total + current,
+    next: cursor,
+    start: tokens[index]!.start,
+    end: tokens[cursor - 1]!.end,
+    // A compound (`twenty five`) is a quantity of its own: the source
+    // supporting `twenty` and `five` separately does not support 25.
+    scaled: scaled || words > 1,
+    numeric: false,
+  };
+}
+
+function parseNumericQuantity(
+  folded: string,
+  tokens: QuantityToken[],
+  index: number,
+): ParsedQuantity | null {
+  const token = tokens[index]!;
+  if (!token.numeric) return null;
+  let value = Number(token.text.replace(/,/g, ''));
+  if (!Number.isFinite(value)) return null;
+  let cursor = index + 1;
+  let end = token.end;
+  let scaled = false;
+  const attached = (next: QuantityToken | undefined) => next !== undefined && next.start === end;
+  // Scientific notation (`1e6`) and fractions (`1/2`) are single quantities,
+  // not the bare counts either side of the symbol.
+  if (
+    tokens[cursor]?.text === 'e' &&
+    attached(tokens[cursor]) &&
+    tokens[cursor + 1]?.numeric &&
+    tokens[cursor + 1]!.start === tokens[cursor]!.end &&
+    /^\d+$/.test(tokens[cursor + 1]!.text)
+  ) {
+    value *= 10 ** Number(tokens[cursor + 1]!.text);
+    end = tokens[cursor + 1]!.end;
+    cursor += 2;
+    scaled = true;
+  } else if (
+    tokens[cursor]?.numeric &&
+    folded.slice(end, tokens[cursor]!.start).trim() === '/' &&
+    Number(tokens[cursor]!.text.replace(/,/g, '')) !== 0
+  ) {
+    value /= Number(tokens[cursor]!.text.replace(/,/g, ''));
+    end = tokens[cursor]!.end;
+    cursor += 1;
+    scaled = true;
+  } else if (
+    tokens[cursor] !== undefined &&
+    ABBREVIATED_SCALES[tokens[cursor]!.text] !== undefined &&
+    attached(tokens[cursor])
+  ) {
+    // Attached only, and the abbreviation token must stand alone, so
+    // `10ms`, `10min` and `10kb` are units, not magnitudes.
+    value *= ABBREVIATED_SCALES[tokens[cursor]!.text]!;
+    end = tokens[cursor]!.end;
+    cursor += 1;
+    scaled = true;
+  } else {
+    // `10 thousand`, `2.5 million`, `10-thousand`, `10 hundred thousand`.
+    while (
+      tokens[cursor] !== undefined &&
+      MAGNITUDE_SCALES[tokens[cursor]!.text] !== undefined &&
+      /^[\s-]*$/.test(folded.slice(end, tokens[cursor]!.start))
+    ) {
+      value *= MAGNITUDE_SCALES[tokens[cursor]!.text]!;
+      end = tokens[cursor]!.end;
+      cursor += 1;
+      scaled = true;
+    }
+  }
+  return { value, next: cursor, start: token.start, end, scaled, numeric: true };
+}
+
+function parseQuantity(
+  folded: string,
+  tokens: QuantityToken[],
+  index: number,
+): ParsedQuantity | null {
+  return tokens[index]?.numeric
+    ? parseNumericQuantity(folded, tokens, index)
+    : parseSpelledQuantity(tokens, index);
+}
+
+/**
+ * A multiplier marker directly after a quantity: `10x`, `10 x`, `10×`,
+ * `10-fold`, `ten times`. A spaced `x` must stand alone, so `10 x-axis`
+ * is not a claim; an attached `x` may be hyphenated (`10x-faster`).
+ */
+function multiplierMarkerEnd(
+  folded: string,
+  tokens: QuantityToken[],
+  quantity: ParsedQuantity,
+): number | null {
+  const marker = tokens[quantity.next];
+  if (marker === undefined) return null;
+  const gap = folded.slice(quantity.end, marker.start);
+  if (marker.text === 'times' || marker.text === 'fold')
+    return /^[\s-]*$/.test(gap) ? marker.end : null;
+  if (marker.text === '×')
+    return /^\s*$/.test(gap) && folded[marker.end] !== '-' ? marker.end : null;
+  if (marker.text === 'x') {
+    if (gap === '') return marker.end;
+    return /^\s+$/.test(gap) && folded[marker.end] !== '-' ? marker.end : null;
+  }
+  return null;
+}
+
+function analyzeQuantities(text: string): QuantityAnalysis {
+  const folded = foldDigits(text).toLowerCase();
+  const tokens = quantityTokens(folded);
+  const analysis: QuantityAnalysis = {
+    quantities: new Set(numbersIn(text).map(normalizeNumber)),
+    multipliers: new Set(),
+    ordinals: new Set(),
+    bounds: new Set(),
+    phrases: [],
+  };
+  // A spelled count supports its digit form (`three` in the source, `3`
+  // in the candidate) and vice versa through the phrase values below.
+  const present = new Set(tokens.map((token) => token.text));
+  for (const [word, value] of Object.entries(SPELLED_NUMBER_VALUES))
+    if (present.has(word)) analysis.quantities.add(String(value));
+  if (present.has('half')) analysis.quantities.add('0.5');
+  if (present.has('quarter')) analysis.quantities.add('0.25');
+
+  const record = (phrase: QuantityPhrase) => {
+    analysis.phrases.push(phrase);
+    if (phrase.kind === 'multiplier') analysis.multipliers.add(phrase.value);
+    else if (phrase.kind === 'ordinal') analysis.ordinals.add(phrase.value);
+    else if (phrase.kind === 'bound') analysis.bounds.add(phrase.value);
+  };
+
+  let index = 0;
+  while (index < tokens.length) {
+    const token = tokens[index]!;
+
+    // Bound prefix (`more than ten thousand`, `nearly 10k`): the bound
+    // and its expanded quantity are one claim.
+    const bound = BOUND_PREFIXES.find(
+      ([words]) =>
+        words.every((word, offset) => tokens[index + offset]?.text === word) &&
+        parseQuantity(folded, tokens, index + words.length) !== null,
+    );
+    if (bound !== undefined) {
+      const quantity = parseQuantity(folded, tokens, index + bound[0].length)!;
+      analysis.quantities.add(String(quantity.value));
+      const markerEnd = multiplierMarkerEnd(folded, tokens, quantity);
+      const end = markerEnd ?? quantity.end;
+      if (markerEnd !== null)
+        record({
+          kind: 'multiplier',
+          value: String(quantity.value),
+          start: quantity.start,
+          end,
+          detail: folded.slice(quantity.start, end),
+        });
+      record({
+        kind: 'bound',
+        value: `${bound[1]}:${quantity.value}`,
+        start: token.start,
+        end,
+        detail: folded.slice(token.start, end),
+      });
+      index = markerEnd !== null ? quantity.next + 1 : quantity.next;
+      continue;
+    }
+
+    const multiplierWord = MULTIPLIER_WORDS[token.text];
+    if (multiplierWord !== undefined) {
+      record({
+        kind: 'multiplier',
+        value: String(multiplierWord),
+        start: token.start,
+        end: token.end,
+        detail: token.text,
+      });
+      index += 1;
+      continue;
+    }
+    // Fused fold forms (`tenfold`, `hundredfold`, `thousandfold`); an
+    // ordinary word ending in -fold (`scaffold`, `manifold`) has no
+    // number prefix and is not a claim.
+    const fusedFold = /^([a-z]+)fold$/.exec(token.text);
+    const fusedValue =
+      fusedFold === null
+        ? undefined
+        : (SPELLED_NUMBER_VALUES[fusedFold[1]!] ?? MAGNITUDE_SCALES[fusedFold[1]!]);
+    if (fusedValue !== undefined) {
+      record({
+        kind: 'multiplier',
+        value: String(fusedValue),
+        start: token.start,
+        end: token.end,
+        detail: token.text,
+      });
+      index += 1;
+      continue;
+    }
+
+    // Compound ordinals (`twenty-first`) before the spelled quantity
+    // parser can claim the tens word on its own.
+    const ordinalUnit = tokens[index + 1] ? ORDINAL_WORDS[tokens[index + 1]!.text] : undefined;
+    if (
+      SPELLED_NUMBER_VALUES[token.text] !== undefined &&
+      SPELLED_NUMBER_VALUES[token.text]! >= 20 &&
+      ordinalUnit !== undefined &&
+      ordinalUnit < 10 &&
+      /^[\s-]*$/.test(folded.slice(token.end, tokens[index + 1]!.start))
+    ) {
+      const end = tokens[index + 1]!.end;
+      record({
+        kind: 'ordinal',
+        value: String(SPELLED_NUMBER_VALUES[token.text]! + ordinalUnit),
+        start: token.start,
+        end,
+        detail: folded.slice(token.start, end),
+      });
+      index += 2;
+      continue;
+    }
+    const ordinalWord = ORDINAL_WORDS[token.text];
+    if (ordinalWord !== undefined) {
+      record({
+        kind: 'ordinal',
+        value: String(ordinalWord),
+        start: token.start,
+        end: token.end,
+        detail: token.text,
+      });
+      index += 1;
+      continue;
+    }
+
+    // Prefix multiplier (`×10`, `x10`, `× ten thousand`).
+    if ((token.text === 'x' || token.text === '×') && tokens[index + 1] !== undefined) {
+      const quantity = parseQuantity(folded, tokens, index + 1);
+      if (
+        quantity !== null &&
+        /^\s*$/.test(folded.slice(token.end, quantity.start)) &&
+        (index === 0 || !/[a-z0-9.]/.test(folded[token.start - 1] ?? ''))
+      ) {
+        analysis.quantities.add(String(quantity.value));
+        record({
+          kind: 'multiplier',
+          value: String(quantity.value),
+          start: token.start,
+          end: quantity.end,
+          detail: folded.slice(token.start, quantity.end),
+        });
+        index = quantity.next;
+        continue;
+      }
+    }
+
+    const quantity = parseQuantity(folded, tokens, index);
+    if (quantity === null) {
+      index += 1;
+      continue;
+    }
+    analysis.quantities.add(String(quantity.value));
+
+    const markerEnd = multiplierMarkerEnd(folded, tokens, quantity);
+    if (markerEnd !== null) {
+      record({
+        kind: 'multiplier',
+        value: String(quantity.value),
+        start: quantity.start,
+        end: markerEnd,
+        detail: folded.slice(quantity.start, markerEnd),
+      });
+      index = quantity.next + 1;
+      continue;
+    }
+    // Numeric ordinal (`10th`): a ranking claim, not a bare count.
+    const suffix = tokens[quantity.next];
+    if (
+      quantity.numeric &&
+      !quantity.scaled &&
+      suffix !== undefined &&
+      ['st', 'nd', 'rd', 'th'].includes(suffix.text) &&
+      suffix.start === quantity.end
+    ) {
+      record({
+        kind: 'ordinal',
+        value: String(quantity.value),
+        start: quantity.start,
+        end: suffix.end,
+        detail: folded.slice(quantity.start, suffix.end),
+      });
+      index = quantity.next + 1;
+      continue;
+    }
+    // Symbol bounds (`10+`, `~10`, `>10`, `≤10`).
+    const before = folded.slice(Math.max(0, quantity.start - 2), quantity.start);
+    const symbolBound =
+      folded[quantity.end] === '+'
+        ? 'at-least'
+        : /[~≈]\s*$/.test(before)
+          ? 'approx'
+          : />\s*$/.test(before)
+            ? 'more-than'
+            : /≥\s*$/.test(before)
+              ? 'more-than'
+              : /<\s*$/.test(before)
+                ? 'less-than'
+                : /≤\s*$/.test(before)
+                  ? 'up-to'
+                  : null;
+    if (symbolBound !== null) {
+      const end = folded[quantity.end] === '+' ? quantity.end + 1 : quantity.end;
+      record({
+        kind: 'bound',
+        value: `${symbolBound}:${quantity.value}`,
+        start: quantity.start,
+        end,
+        detail: folded.slice(quantity.start, end),
+      });
+      index = quantity.next;
+      continue;
+    }
+    if (quantity.scaled)
+      record({
+        kind: 'quantity',
+        value: String(quantity.value),
+        start: quantity.start,
+        end: quantity.end,
+        detail: folded.slice(quantity.start, quantity.end),
+      });
+    index = quantity.next;
+  }
+  return analysis;
+}
+
 /** Ordinary resume-bullet openers: capitalisation here is grammar, not a fact. */
 const OPENER_VERBS = new Set(
   (
@@ -439,12 +965,42 @@ export function evaluateAiRewrite(original: string, candidate: string): AiRewrit
     });
   if (/[\r\n]/.test(text)) findings.push({ code: 'multiline', detail: 'candidate spans lines' });
 
-  const originalNumbers = new Set(numbersIn(original).map(normalizeNumber));
-  for (const [word, value] of Object.entries(SPELLED_NUMBER_VALUES))
-    if (containsPhrase(original, word)) originalNumbers.add(String(value));
-  for (const number of numbersIn(text)) {
-    if (!originalNumbers.has(normalizeNumber(number)))
-      findings.push({ code: 'invented-number', detail: number });
+  const originalQuantities = analyzeQuantities(original);
+  const candidateQuantities = analyzeQuantities(text);
+  const originalNumbers = originalQuantities.quantities;
+  // Each quantity phrase is judged by claim kind: an expanded magnitude
+  // against the source quantities, a multiplier/ordinal/bound against
+  // the same claim in the source. Spans of supported phrases also cover
+  // their component words/digits below, so `ten thousand` for a source
+  // `10,000` is one supported fact, not two invented ones.
+  const supportedSpans: Array<readonly [number, number]> = [];
+  for (const phrase of candidateQuantities.phrases) {
+    const supported =
+      phrase.kind === 'quantity'
+        ? originalQuantities.quantities.has(phrase.value)
+        : phrase.kind === 'multiplier'
+          ? originalQuantities.multipliers.has(phrase.value)
+          : phrase.kind === 'ordinal'
+            ? originalQuantities.ordinals.has(phrase.value)
+            : originalQuantities.bounds.has(phrase.value);
+    if (supported) supportedSpans.push([phrase.start, phrase.end]);
+    else
+      findings.push({
+        code: phrase.kind === 'quantity' ? 'invented-number' : 'unsupported-claim',
+        detail: phrase.detail,
+      });
+  }
+  const inSpan = (start: number, spans: ReadonlyArray<readonly [number, number]>) =>
+    spans.some(([from, to]) => start >= from && start < to);
+  const phraseSpans = candidateQuantities.phrases.map(
+    (phrase) => [phrase.start, phrase.end] as const,
+  );
+  // Bare digits inside a quantity phrase were judged with the phrase
+  // (`10` in `10k`/`10x`/`more than 10`); the rest must be supported.
+  for (const match of foldDigits(text).matchAll(/\d[\d,]*(?:\.\d+)?%?/g)) {
+    if (inSpan(match.index, phraseSpans)) continue;
+    if (!originalNumbers.has(normalizeNumber(match[0])))
+      findings.push({ code: 'invented-number', detail: match[0] });
   }
   // A percent sign is a claim of its own: supported only by a percent
   // sign or the word in the source, not by a bare count.
@@ -500,6 +1056,7 @@ export function evaluateAiRewrite(original: string, candidate: string): AiRewrit
   }
   for (const entity of inventedEntities(original, text))
     findings.push({ code: 'invented-entity', detail: entity });
+  const foldedText = foldDigits(text).toLowerCase();
   for (const word of [...SPELLED_NUMBERS, ...RELATIVE_TIME, ...KNOWN_TECH]) {
     if (!containsPhrase(text, word) || containsPhrase(original, word)) continue;
     // "three" for a source "3" (and "percent" for a source "%") restates
@@ -507,11 +1064,40 @@ export function evaluateAiRewrite(original: string, candidate: string): AiRewrit
     const spelledValue = SPELLED_NUMBER_VALUES[word];
     if (spelledValue !== undefined && originalNumbers.has(String(spelledValue))) continue;
     if ((word === 'percent' || word === 'percentage') && /%/.test(original)) continue;
+    // `double`/`triple`/`half` restate a supported multiplier claim.
+    if (word === 'double' && originalQuantities.multipliers.has('2')) continue;
+    if (word === 'triple' && originalQuantities.multipliers.has('3')) continue;
+    if (
+      word === 'half' &&
+      (originalQuantities.multipliers.has('0.5') || originalNumbers.has('0.5'))
+    )
+      continue;
+    if (word === 'quarter' && originalNumbers.has('0.25')) continue;
+    // A spelled word inside a supported quantity phrase (`ten` and
+    // `thousand` in `ten thousand` for a source `10k`) is covered by
+    // that phrase; an occurrence outside one is judged on its own, so
+    // a supported phrase cannot smuggle a second invented count.
+    if (SPELLED_NUMBERS.includes(word)) {
+      const occurrences = foldedText.matchAll(
+        new RegExp(`\\b${word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![a-z0-9])`, 'g'),
+      );
+      if ([...occurrences].every((match) => inSpan(match.index, supportedSpans))) continue;
+    }
     findings.push({ code: 'unsupported-claim', detail: word });
   }
   for (const claim of UNSUPPORTED_CLAIMS) {
-    if (containsPhrase(text, claim) && !containsPhrase(original, claim))
-      findings.push({ code: 'unsupported-claim', detail: claim });
+    if (!containsPhrase(text, claim) || containsPhrase(original, claim)) continue;
+    // Multiplier and ordinal claims were already judged by value above
+    // (`tenfold` for a source `10x`, `first` for a source `1st`).
+    if (MULTIPLIER_WORDS[claim] !== undefined || ORDINAL_WORDS[claim] !== undefined) continue;
+    const fusedFold = /^([a-z]+)fold$/.exec(claim);
+    if (
+      fusedFold !== null &&
+      (SPELLED_NUMBER_VALUES[fusedFold[1]!] !== undefined ||
+        MAGNITUDE_SCALES[fusedFold[1]!] !== undefined)
+    )
+      continue;
+    findings.push({ code: 'unsupported-claim', detail: claim });
   }
 
   return { acceptable: findings.length === 0, findings };

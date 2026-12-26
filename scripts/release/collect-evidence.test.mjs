@@ -53,14 +53,16 @@ test('manifest is deterministic, sorted, and NOT READY while gated items remain'
   assert.match(manifest.conclusion, /does not authorize a tag, release, or deployment/);
 });
 
-test('READY only when every item is verified; CI reference is recorded when given', () => {
+test('READY only when all 328 items are verified; CI reference is recorded when given', () => {
   const manifest = buildEvidenceManifest({
     ...baseInput(),
     version: 'v3.1.0-rc.1',
     ci: { runId: '1207', runUrl: 'https://github.com/example/repo/actions/runs/1207' },
-    traceability: traceability(['verified', 'verified']),
+    traceability: traceability(Array(328).fill('verified')),
   });
   assert.equal(manifest.version, '3.1.0-rc.1');
+  assert.equal(manifest.traceability.total, 328);
+  assert.equal(manifest.traceability.verified, 328);
   assert.equal(manifest.status, 'READY');
   assert.equal(manifest.releaseReady, true);
   assert.deepEqual(manifest.ci, {
@@ -68,6 +70,25 @@ test('READY only when every item is verified; CI reference is recorded when give
     runUrl: 'https://github.com/example/repo/actions/runs/1207',
   });
   assert.equal(manifest.registration, 'closed');
+});
+
+test('a fully verified inventory of 327 or 329 items is never READY', () => {
+  // The total is pinned to the 328-requirement inventory, mirroring the
+  // release candidate gate: all-verified at any other total is a
+  // different inventory, not a ready release.
+  for (const total of [327, 329]) {
+    const manifest = buildEvidenceManifest({
+      ...baseInput(),
+      traceability: traceability(Array(total).fill('verified')),
+    });
+    assert.equal(manifest.traceability.total, total);
+    assert.equal(manifest.traceability.verified, total);
+    assert.equal(manifest.traceability.gated, 0);
+    assert.equal(manifest.status, 'NOT READY', `${total} items`);
+    assert.equal(manifest.releaseReady, false, `${total} items`);
+    assert.equal(manifest.registration, 'closed');
+    assert.match(manifest.conclusion, /NOT READY: traceability total is not 328/);
+  }
 });
 
 test('collectArtifacts hashes real files with SHA-256 and size', () => {

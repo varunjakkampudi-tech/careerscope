@@ -53,7 +53,8 @@ type FakeOptions = {
     status: string;
     pipelineStage: string;
   } | null;
-  posting?: { status?: string; submittedBy?: string | null };
+  posting?: { status?: string; submittedBy?: string | null; expiresAt?: string | null };
+  dashboardPostings?: Array<{ status: string; expiresAt: string | null }>;
   members?: Array<{ userId: string; teamRole: string }>;
   teamInvitations?: Array<{
     id: string;
@@ -134,7 +135,7 @@ function fakeDatabase(options: FakeOptions = {}) {
     submittedBy:
       options.posting && 'submittedBy' in options.posting ? options.posting.submittedBy! : otherId,
     approvedBy: null,
-    expiresAt: null,
+    expiresAt: options.posting?.expiresAt ?? null,
   };
   let teamInvitations = (options.teamInvitations ?? []).map((entry) => ({ ...entry }));
   let postingActionCount = 0;
@@ -272,7 +273,44 @@ function fakeDatabase(options: FakeOptions = {}) {
         rowCount: 1,
       };
     }
-    if (sql.includes('LEFT JOIN employer_postings'))
+    if (sql.includes('LEFT JOIN employer_postings')) {
+      // Seeded postings are counted the way the declared SQL counts them:
+      // the expiry reclassification applies only when the query itself
+      // carries the expires_at <= now() rule for live-ish statuses.
+      const counts = {
+        totalPostings: 6,
+        draft: 1,
+        pendingApproval: 1,
+        published: 2,
+        paused: 1,
+        expired: 1,
+        rejected: 0,
+      };
+      if (options.dashboardPostings) {
+        const buckets: Record<string, number> = {
+          draft: 0,
+          pending_approval: 0,
+          published: 0,
+          paused: 0,
+          expired: 0,
+          rejected: 0,
+        };
+        for (const seeded of options.dashboardPostings) {
+          const pastExpiry =
+            sql.includes('expires_at <= now()') &&
+            ['pending_approval', 'published', 'paused'].includes(seeded.status) &&
+            seeded.expiresAt !== null &&
+            new Date(seeded.expiresAt).getTime() <= Date.now();
+          buckets[pastExpiry ? 'expired' : seeded.status]! += 1;
+        }
+        counts.totalPostings = options.dashboardPostings.length;
+        counts.draft = buckets.draft!;
+        counts.pendingApproval = buckets.pending_approval!;
+        counts.published = buckets.published!;
+        counts.paused = buckets.paused!;
+        counts.expired = buckets.expired!;
+        counts.rejected = buckets.rejected!;
+      }
       return {
         rows: [
           {
@@ -281,17 +319,12 @@ function fakeDatabase(options: FakeOptions = {}) {
             domain: 'example.com',
             verificationStatus: 'verified',
             teamRole: 'admin',
-            totalPostings: 6,
-            draft: 1,
-            pendingApproval: 1,
-            published: 2,
-            paused: 1,
-            expired: 1,
-            rejected: 0,
+            ...counts,
           },
         ],
         rowCount: 1,
       };
+    }
     if (sql.includes('WHERE i.candidate_id = $1')) {
       // Simulate the own-only scoping the SQL declares: rows addressed
       // to anyone else never leave the database.
@@ -1644,6 +1677,174 @@ test('posting field editing refuses live states, viewers, outsiders and bad inpu
       assert.equal(response.statusCode, 400, JSON.stringify(payload));
     }
     assert.deepEqual(writes, []);
+  } finally {
+    await app.close();
+  }
+});
+
+test('past-expiry postings cannot be approved, paused, resumed or edited back to draft', async () => {
+  const past = new Date(Date.now() - 86_400_000).toISOString();
+  const future = new Date(Date.now() + 30 * 86_400_000).toISOString();
+  // The caller is a second approver (submittedBy is someone else) on a
+  // verified employer, so only expiry can refuse these moves.
+  for (const [status, action] of [
+    ['pending_approval', 'approve'],
+    ['pending_approval', 'reject'],
+    ['published', 'pause'],
+    ['paused', 'resume'],
+    ['paused', 'edit'],
+    ['draft', 'submit'],
+  ] as const) {
+    const { app, writes, headers } = await harness({
+      recruiterPortalEnabled: true,
+      posting: { status, submittedBy: otherId, expiresAt: past },
+    });
+    try {
+      const response = await app.inject({
+        method: 'POST',
+        url: `/api/recruiter/postings/${postingId}/action`,
+        headers,
+        payload: { action },
+      });
+      assert.equal(response.statusCode, 409, `${status} + ${action} past expiry`);
+      assert.deepEqual(writes, [], `${status} + ${action} past expiry writes nothing`);
+    } finally {
+      await app.close();
+    }
+  }
+  // Field editing cannot revive a past-expiry paused posting either, even
+  // when the edit itself tries to move the expiry into the future.
+  const paused = await harness({
+    recruiterPortalEnabled: true,
+    posting: { status: 'paused', submittedBy: otherId, expiresAt: past },
+  });
+  try {
+    const response = await paused.app.inject({
+      method: 'PATCH',
+      url: `/api/recruiter/postings/${postingId}`,
+      headers: paused.headers,
+      payload: { title: 'Revived role', expiresAt: future },
+    });
+    assert.equal(response.statusCode, 409);
+    assert.deepEqual(paused.writes, []);
+  } finally {
+    await paused.app.close();
+  }
+  // Expiring is the one move a past-expiry live-ish posting still allows.
+  for (const status of ['pending_approval', 'published', 'paused']) {
+    const { app, headers } = await harness({
+      recruiterPortalEnabled: true,
+      posting: { status, submittedBy: otherId, expiresAt: past },
+    });
+    try {
+      const response = await app.inject({
+        method: 'POST',
+        url: `/api/recruiter/postings/${postingId}/action`,
+        headers,
+        payload: { action: 'expire' },
+      });
+      assert.deepEqual(response.json(), { id: postingId, status: 'expired' }, status);
+    } finally {
+      await app.close();
+    }
+  }
+  // A draft or rejected posting past its expiry may still be edited, so
+  // its expiry can be fixed; it then submits and approves normally.
+  for (const status of ['draft', 'rejected']) {
+    const { app, headers } = await harness({
+      recruiterPortalEnabled: true,
+      posting: { status, submittedBy: otherId, expiresAt: past },
+    });
+    try {
+      const edited = await app.inject({
+        method: 'PATCH',
+        url: `/api/recruiter/postings/${postingId}`,
+        headers,
+        payload: { expiresAt: future },
+      });
+      assert.equal(edited.statusCode, 200, status);
+      assert.equal(edited.json().status, 'draft');
+      assert.equal(edited.json().expiresAt, future);
+    } finally {
+      await app.close();
+    }
+  }
+});
+
+test('posting list and dashboard counts show past-expiry live postings as expired', async () => {
+  const past = new Date(Date.now() - 86_400_000).toISOString();
+  const future = new Date(Date.now() + 30 * 86_400_000).toISOString();
+  for (const [status, expiresAt, expected] of [
+    ['pending_approval', past, 'expired'],
+    ['published', past, 'expired'],
+    ['paused', past, 'expired'],
+    ['published', future, 'published'],
+    ['published', null, 'published'],
+    ['draft', past, 'draft'],
+    ['rejected', past, 'rejected'],
+  ] as const) {
+    const { app, headers } = await harness({
+      recruiterPortalEnabled: true,
+      posting: { status, submittedBy: otherId, expiresAt },
+    });
+    try {
+      const list = await app.inject({
+        method: 'GET',
+        url: `/api/recruiter/employers/${employerId}/postings`,
+        headers,
+      });
+      assert.equal(list.statusCode, 200, status);
+      assert.equal(list.json().items[0].status, expected, `${status} expiresAt=${expiresAt}`);
+      assert.equal(list.json().items[0].expiresAt, expiresAt);
+    } finally {
+      await app.close();
+    }
+  }
+  const { app, queries, headers } = await harness({
+    recruiterPortalEnabled: true,
+    dashboardPostings: [
+      { status: 'draft', expiresAt: past },
+      { status: 'pending_approval', expiresAt: past },
+      { status: 'pending_approval', expiresAt: future },
+      { status: 'published', expiresAt: past },
+      { status: 'published', expiresAt: null },
+      { status: 'paused', expiresAt: past },
+      { status: 'paused', expiresAt: future },
+      { status: 'expired', expiresAt: past },
+      { status: 'rejected', expiresAt: past },
+    ],
+  });
+  try {
+    const response = await app.inject({ method: 'GET', url: '/api/recruiter/dashboard', headers });
+    assert.equal(response.statusCode, 200);
+    assert.equal(response.json().employers[0].totalPostings, 9);
+    assert.deepEqual(response.json().employers[0].postingsByStatus, {
+      draft: 1,
+      pendingApproval: 1,
+      published: 1,
+      paused: 1,
+      expired: 4,
+      rejected: 1,
+    });
+    // The fake database cannot execute SQL, so the count rule is also
+    // pinned on the query text: live-ish buckets exclude past-expiry
+    // rows and the expired bucket collects them.
+    const dashboardQuery = queries.find((entry) =>
+      entry.sql.includes('LEFT JOIN employer_postings'),
+    );
+    assert.ok(dashboardQuery);
+    for (const status of ['pending_approval', 'published', 'paused'])
+      assert.match(
+        dashboardQuery.sql,
+        new RegExp(
+          `p\\.status = '${status}'\\s+AND \\(p\\.expires_at IS NULL OR p\\.expires_at > now\\(\\)\\)`,
+        ),
+        status,
+      );
+    assert.match(
+      dashboardQuery.sql,
+      /p\.status IN \('pending_approval', 'published', 'paused'\)\s+AND p\.expires_at <= now\(\)/,
+    );
   } finally {
     await app.close();
   }

@@ -49,7 +49,14 @@ import {
   parseReleaseStatus,
   parseSystemHealth,
 } from '@/lib/api-schemas';
-import { contentAdminSummary } from '@/lib/content-registry';
+import {
+  contentAdminSummary,
+  emptyContentEditorForm,
+  NEW_CONTENT_DRAFT_KEY,
+  switchContentEditorForm,
+  type ContentEditorDrafts,
+  type ContentEditorFormDraft,
+} from '@/lib/content-registry';
 import { localizedText, localizedValue, useInterfaceLocale } from '@/lib/locale';
 import { ownerKey, useOwner } from '@/lib/session';
 import { ErrorState, LoadingState, NoticeState } from './ui-states';
@@ -251,8 +258,9 @@ function ContentEditor({
 }: {
   entries: AdminContentEntry[];
   pending: boolean;
-  onCreate: (payload: unknown) => void;
-  onSave: (id: string, payload: unknown) => void;
+  /** Resolve true only when the server confirms, so a failed save keeps the form. */
+  onCreate: (payload: unknown) => Promise<boolean>;
+  onSave: (id: string, payload: unknown) => Promise<boolean>;
   onTransition: (id: string, to: AdminContentStatus, publishAt?: string) => void;
 }) {
   const locale = useInterfaceLocale();
@@ -266,25 +274,56 @@ function ContentEditor({
   const [sections, setSections] = useState<ContentSectionDraft[]>([{ heading: '', body: '' }]);
   const [scheduleAt, setScheduleAt] = useState<Record<string, string>>({});
   const [scheduleReady, setScheduleReady] = useState<Record<string, boolean>>({});
+  // Unsaved forms for targets the editor has switched away from, so
+  // selecting another guide never discards in-progress edits.
+  const [drafts, setDrafts] = useState<ContentEditorDrafts>({});
 
-  const reset = () => {
-    setEditingId(null);
-    setSlug('');
-    setTitle('');
-    setSummary('');
-    setMetaTitle('');
-    setMetaDescription('');
-    setSections([{ heading: '', body: '' }]);
+  const currentForm = (): ContentEditorFormDraft => ({
+    slug,
+    title,
+    summary,
+    metaTitle,
+    metaDescription,
+    sections,
+  });
+  const applyForm = (form: ContentEditorFormDraft) => {
+    setSlug(form.slug);
+    setTitle(form.title);
+    setSummary(form.summary);
+    setMetaTitle(form.metaTitle);
+    setMetaDescription(form.metaDescription);
+    setSections(form.sections);
   };
-  const startEdit = (entry: AdminContentEntry) => {
-    setEditingId(entry.id);
-    setSlug(entry.slug);
-    setTitle(entry.title);
-    setSummary(entry.summary);
-    setMetaTitle(entry.metaTitle);
-    setMetaDescription(entry.metaDescription);
-    setSections(contentSectionDrafts(entry));
+  // Leave the current target for `nextKey`, stashing the current form
+  // unless it is being discarded (explicit cancel or confirmed save);
+  // a stashed draft for the next target wins over `nextForm`.
+  const leaveFor = (nextKey: string, nextForm: ContentEditorFormDraft, stashCurrent: boolean) => {
+    const switched = switchContentEditorForm({
+      drafts,
+      currentKey: editingId ?? NEW_CONTENT_DRAFT_KEY,
+      currentForm: currentForm(),
+      nextKey,
+      nextForm,
+      stashCurrent,
+    });
+    setDrafts(switched.drafts);
+    setEditingId(nextKey === NEW_CONTENT_DRAFT_KEY ? null : nextKey);
+    applyForm(switched.form);
   };
+  const reset = () => leaveFor(NEW_CONTENT_DRAFT_KEY, emptyContentEditorForm(), false);
+  const startEdit = (entry: AdminContentEntry) =>
+    leaveFor(
+      entry.id,
+      {
+        slug: entry.slug,
+        title: entry.title,
+        summary: entry.summary,
+        metaTitle: entry.metaTitle,
+        metaDescription: entry.metaDescription,
+        sections: contentSectionDrafts(entry),
+      },
+      true,
+    );
   const payload = {
     title: title.trim(),
     summary: summary.trim(),
@@ -518,9 +557,14 @@ function ContentEditor({
           type="button"
           disabled={pending || !formReady}
           onClick={() => {
-            if (editingId) onSave(editingId, payload);
-            else onCreate({ slug: slug.trim(), ...payload });
-            reset();
+            // Clear the form only after the server confirms; a failed
+            // save must leave every field intact so it can be retried.
+            void (async () => {
+              const saved = editingId
+                ? await onSave(editingId, payload)
+                : await onCreate({ slug: slug.trim(), ...payload });
+              if (saved) reset();
+            })();
           }}
         >
           <Save size={16} aria-hidden="true" />{' '}
@@ -1595,14 +1639,24 @@ export default function AdminPanel() {
               entries={content.data.entries}
               pending={contentWrite.isPending}
               onCreate={(payload) =>
-                contentWrite.mutate({ path: '/admin/content', method: 'POST', body: payload })
+                contentWrite
+                  .mutateAsync({ path: '/admin/content', method: 'POST', body: payload })
+                  .then(
+                    () => true,
+                    () => false,
+                  )
               }
               onSave={(id, payload) =>
-                contentWrite.mutate({
-                  path: `/admin/content/${id}`,
-                  method: 'PATCH',
-                  body: payload,
-                })
+                contentWrite
+                  .mutateAsync({
+                    path: `/admin/content/${id}`,
+                    method: 'PATCH',
+                    body: payload,
+                  })
+                  .then(
+                    () => true,
+                    () => false,
+                  )
               }
               onTransition={(id, to, publishAt) =>
                 contentWrite.mutate({

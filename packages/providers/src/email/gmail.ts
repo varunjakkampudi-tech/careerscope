@@ -53,13 +53,61 @@ function bodies(part: MessagePart | undefined, mimeType: string): string[] {
 }
 
 /**
- * Extracts job cards from one alert email. The `From` address domain must be a
- * known alert sender; mail from anywhere else yields no jobs.
+ * One identity header (`From` or `Sender`) reduced to a single address.
+ * `absent` means no header carried a value, `address` means every value
+ * named the same single mailbox, and `conflicting` means the values
+ * disagree, name several mailboxes, or cannot be read as an address at
+ * all, so no identity can be trusted from them.
+ */
+type HeaderIdentity =
+  { kind: 'absent' } | { kind: 'address'; value: string } | { kind: 'conflicting' };
+
+function headerIdentity(
+  headers: { name: string; value: string }[] | undefined,
+  name: string,
+): HeaderIdentity {
+  const values = (headers ?? [])
+    .filter((header) => header.name.trim().toLowerCase() === name)
+    .map((header) => header.value.trim())
+    .filter(Boolean);
+  if (values.length === 0) return { kind: 'absent' };
+  const addresses = new Set<string>();
+  for (const value of values) {
+    // Every address-shaped token counts, including one in a display name:
+    // a display name carrying one mailbox while the angle address carries
+    // another names two mailboxes, and picking either one would let the
+    // other borrow or hide trust.
+    const found = value.match(/[^\s<>,;"]+@[^\s<>,;"]+/g) ?? [];
+    if (found.length === 0) return { kind: 'conflicting' };
+    for (const address of found) addresses.add(address.toLowerCase().replace(/\.+$/, ''));
+  }
+  // Duplicate headers naming the same mailbox are one identity; duplicates
+  // naming different mailboxes are ambiguous whichever one came first, so
+  // neither may pass as the allowlisted identity.
+  if (addresses.size !== 1) return { kind: 'conflicting' };
+  return { kind: 'address', value: values[0] ?? '' };
+}
+
+/**
+ * Extracts job cards from one alert email. The trusted address domain must
+ * be a known alert sender; mail from anywhere else yields no jobs.
  */
 export function parseGmailMessage(message: GmailMessage): RawJob[] {
-  const from =
-    message.payload?.headers?.find((header) => header.name.toLowerCase() === 'from')?.value ?? '';
-  if (!isAlertSender(from)) return [];
+  const headers = message.payload?.headers;
+  const from = headerIdentity(headers, 'from');
+  const sender = headerIdentity(headers, 'sender');
+  // A conflicting `From` or `Sender` is ambiguous mail and fails closed,
+  // even when one of the named mailboxes is allowlisted.
+  if (from.kind === 'conflicting' || sender.kind === 'conflicting') return [];
+  // `Sender` is the account that actually sent the message and wins
+  // outright; `From` is the principal it may have sent on behalf of, so it
+  // is only a fallback when no `Sender` header is present. Trusting `From`
+  // first would let an unknown actual sender borrow an allowlisted
+  // on-behalf identity, so a present-but-untrusted `Sender` fails closed
+  // rather than falling back.
+  const trusted =
+    sender.kind === 'address' ? sender.value : from.kind === 'address' ? from.value : '';
+  if (!isAlertSender(trusted)) return [];
   return parseAlertHtml(bodies(message.payload, 'text/html'), 'gmail');
 }
 

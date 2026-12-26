@@ -54,6 +54,102 @@ describe('Gmail alert parsing', () => {
     expect(parseGmailMessage(message(html, 'LinkedIn <attacker@example.com>'))).toEqual([]);
   });
 
+  it('rejects an on-behalf spoof where the actual sender is not allowlisted', () => {
+    const withHeaders = (headers: { name: string; value: string }[]): GmailMessage => {
+      const base = message();
+      return { ...base, payload: { ...base.payload, headers } };
+    };
+    const from = { name: 'From', value: 'Job alerts <jobs-noreply@linkedin.com>' };
+    // The `Sender` header is the account that actually sent the message;
+    // `From` is the principal it claims to act for. An attacker sending on
+    // behalf of an allowlisted board must not inherit that board's trust.
+    expect(
+      parseGmailMessage(withHeaders([from, { name: 'Sender', value: 'attacker@example.com' }])),
+    ).toEqual([]);
+    expect(
+      parseGmailMessage(
+        withHeaders([from, { name: 'sender', value: 'alerts@linkedin.com.evil.test' }]),
+      ),
+    ).toEqual([]);
+    // A present `Sender` that names no readable address fails closed too,
+    // rather than falling back to the allowlisted `From`.
+    expect(parseGmailMessage(withHeaders([from, { name: 'Sender', value: 'Job alerts' }]))).toEqual(
+      [],
+    );
+    // Conflicting duplicate `Sender` headers are ambiguous in either order.
+    expect(
+      parseGmailMessage(
+        withHeaders([
+          from,
+          { name: 'Sender', value: 'jobs-noreply@linkedin.com' },
+          { name: 'Sender', value: 'attacker@example.com' },
+        ]),
+      ),
+    ).toEqual([]);
+    expect(
+      parseGmailMessage(
+        withHeaders([
+          from,
+          { name: 'Sender', value: 'attacker@example.com' },
+          { name: 'Sender', value: 'jobs-noreply@linkedin.com' },
+        ]),
+      ),
+    ).toEqual([]);
+  });
+
+  it('rejects duplicate conflicting From headers in either order', () => {
+    const withHeaders = (headers: { name: string; value: string }[]): GmailMessage => {
+      const base = message();
+      return { ...base, payload: { ...base.payload, headers } };
+    };
+    const allowlisted = { name: 'From', value: 'Job alerts <jobs-noreply@linkedin.com>' };
+    const attacker = { name: 'from', value: 'attacker@example.com' };
+    // Neither first-wins nor last-wins: a second conflicting `From` must
+    // not let the message pass as the allowlisted identity.
+    expect(parseGmailMessage(withHeaders([allowlisted, attacker]))).toEqual([]);
+    expect(parseGmailMessage(withHeaders([attacker, allowlisted]))).toEqual([]);
+    // Two different mailboxes on allowlisted domains still conflict.
+    expect(
+      parseGmailMessage(withHeaders([allowlisted, { name: 'From', value: 'alerts@linkedin.com' }])),
+    ).toEqual([]);
+    // One header naming two mailboxes is the same ambiguity in one line.
+    expect(
+      parseGmailMessage(
+        withHeaders([{ name: 'From', value: 'jobs-noreply@linkedin.com <attacker@example.com>' }]),
+      ),
+    ).toEqual([]);
+  });
+
+  it('bases trust on the actual sender, preserving ordinary legitimate alerts', () => {
+    const withHeaders = (headers: { name: string; value: string }[]): GmailMessage => {
+      const base = message();
+      return { ...base, payload: { ...base.payload, headers } };
+    };
+    const from = { name: 'From', value: 'Job alerts <jobs-noreply@linkedin.com>' };
+    // A normal single allowlisted `From` with no `Sender` still passes.
+    expect(parseGmailMessage(withHeaders([from]))).toHaveLength(2);
+    // A legitimate `Sender` naming the same mailbox as `From` still passes.
+    expect(
+      parseGmailMessage(
+        withHeaders([from, { name: 'Sender', value: 'jobs-noreply@linkedin.com' }]),
+      ),
+    ).toHaveLength(2);
+    // Duplicate `From` headers naming the same mailbox are one identity.
+    expect(
+      parseGmailMessage(withHeaders([from, { name: 'From', value: 'JOBS-NOREPLY@linkedin.com' }])),
+    ).toHaveLength(2);
+    // The actual sender is allowlisted even though the principal it sent
+    // on behalf of is not: attribution follows who really sent the mail.
+    expect(
+      parseGmailMessage(
+        withHeaders([
+          { name: 'From', value: 'attacker@example.com' },
+          { name: 'Sender', value: 'Job alerts <jobs-noreply@linkedin.com>' },
+        ]),
+      ),
+    ).toHaveLength(2);
+  });
+
   it('ignores attachments and unsafe or unrelated links', () => {
     const attached = message();
     attached.payload!.parts![0]!.filename = 'private.html';

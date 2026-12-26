@@ -11,7 +11,9 @@
  *   photos are never exposed to recruiters, and contact details stay hidden until the
  *   candidate accepts an invitation;
  * - postings move through draft -> pending approval -> published, and can be paused or
- *   expired but never silently edited back into a published state;
+ *   expired but never silently edited back into a published state; a posting whose
+ *   expiry has passed is treated as expired wherever it is listed, shown to
+ *   candidates, or acted on, even before its stored status is rewritten;
  * - every employer action is auditable through the Stage 16 audit log.
  */
 
@@ -123,26 +125,106 @@ const postingTransitions: Record<PostingStatus, Partial<Record<PostingAction, Po
   rejected: { edit: 'draft' },
 };
 
+/**
+ * A posting's stored expiry, evaluated against a caller-supplied clock. A
+ * null expiry means the posting does not expire. The boundary instant itself
+ * is already expired, matching the team-invitation rule below.
+ */
+export interface PostingExpiry {
+  expiresAt: Date | null;
+  now: Date;
+}
+
+export function postingIsExpired(expiresAt: Date | null, now: Date): boolean {
+  // No expiry set: never expires, whatever the clock says.
+  if (expiresAt === null) return false;
+  // An unreadable expiry or clock is expired, never live: comparing against
+  // NaN would otherwise read as not yet expired.
+  return (
+    !(expiresAt instanceof Date) ||
+    !(now instanceof Date) ||
+    !Number.isFinite(expiresAt.getTime()) ||
+    !Number.isFinite(now.getTime()) ||
+    expiresAt.getTime() <= now.getTime()
+  );
+}
+
+/**
+ * The status a posting is treated as having right now. A pending, published
+ * or paused posting whose expiry has passed is expired, even if the stored
+ * status has not been rewritten yet; listings and counts must use this, not
+ * the stored value. Draft and rejected postings were never live, so they
+ * keep their status (their expiry is enforced when they try to move towards
+ * publication). An unknown stored status yields null, never a live state.
+ */
+export function effectivePostingStatus(
+  status: PostingStatus,
+  expiresAt: Date | null,
+  now: Date,
+): PostingStatus | null {
+  if (!postingStatuses.includes(status)) return null;
+  if (
+    (status === 'pending_approval' || status === 'published' || status === 'paused') &&
+    postingIsExpired(expiresAt, now)
+  )
+    return 'expired';
+  return status;
+}
+
+/** Candidates only ever see a posting that is effectively published now. */
+export function postingVisibleToCandidates(
+  status: PostingStatus,
+  expiresAt: Date | null,
+  now: Date,
+): boolean {
+  return effectivePostingStatus(status, expiresAt, now) === 'published';
+}
+
+/**
+ * Lifecycle transition, expiry-aware when the caller supplies the posting's
+ * stored expiry and the current time; every caller holding an expiry must
+ * pass it. Once the expiry has passed, a pending, published or paused
+ * posting can only be expired: it cannot be approved, paused, resumed,
+ * rejected back into an editable state, or edited. A draft or rejected
+ * posting may still be edited (so its expiry can be fixed or cleared), but
+ * a draft cannot be submitted until its expiry is in the future or cleared.
+ */
 export function postingTransition(
   from: PostingStatus,
   action: PostingAction,
+  expiry?: PostingExpiry,
 ): PostingStatus | null {
   if (!postingStatuses.includes(from) || !postingActions.includes(action)) return null;
+  if (expiry !== undefined && postingIsExpired(expiry?.expiresAt, expiry?.now)) {
+    if (
+      action === 'expire' &&
+      (from === 'pending_approval' || from === 'published' || from === 'paused')
+    )
+      return 'expired';
+    if (action === 'edit' && (from === 'draft' || from === 'rejected')) return 'draft';
+    return null;
+  }
   return postingTransitions[from][action] ?? null;
 }
 
 /**
  * Publishing requires a verified employer and a team role allowed to publish. Approval
  * of a posting by the same person who submitted it is refused (four-eyes principle).
+ * When the caller supplies the posting's stored expiry, a posting whose
+ * expiry has passed can never be approved or resumed into a published state.
  */
 export function canPublishPosting(input: {
   verification: EmployerVerificationStatus;
   role: EmployerTeamRole;
   submittedBy: string;
   approverId: string;
+  expiresAt?: Date | null;
+  now?: Date;
 }): boolean {
   // Fail closed: a missing submitter (legacy/partial row) is not a second
-  // pair of eyes, and neither is an empty approver.
+  // pair of eyes, and neither is an empty approver. An expiry supplied
+  // without a readable clock, or an unreadable expiry, also refuses.
+  const expirySupplied = input.expiresAt !== undefined || input.now !== undefined;
   return (
     input.verification === 'verified' &&
     employerCan(input.role, 'postings:publish') &&
@@ -150,7 +232,8 @@ export function canPublishPosting(input: {
     typeof input.approverId === 'string' &&
     input.submittedBy.trim() !== '' &&
     input.approverId.trim() !== '' &&
-    input.submittedBy.trim() !== input.approverId.trim()
+    input.submittedBy.trim() !== input.approverId.trim() &&
+    (!expirySupplied || !postingIsExpired(input.expiresAt as Date | null, input.now as Date))
   );
 }
 

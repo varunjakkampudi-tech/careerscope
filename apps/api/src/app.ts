@@ -239,6 +239,7 @@ import {
   pipelineTransition,
   postingActions,
   rankConsentingCandidates,
+  effectivePostingStatus,
   postingTransition,
   recruitingAnalytics,
   referralOutcomeTransition,
@@ -8101,8 +8102,10 @@ export async function createApp(
   app.get('/api/recruiter/dashboard', async (request) => {
     requireRecruiterPortal();
     // Membership-scoped summary only (13.04): employers the caller belongs to,
-    // with posting counts by the schema's actual statuses. No candidate,
-    // contact or photo data is selected here.
+    // with posting counts by effective status: a pending, published or paused
+    // posting whose expiry has passed counts as expired, never as live, while
+    // draft and rejected postings keep their status. No candidate, contact or
+    // photo data is selected here.
     if (!(await consumeRateLimit(request, `recruiter-dashboard:${request.ownerId!}`, 60, 60)))
       throw new HttpError(429, 'Too many requests');
     const result = await database.pool.query<{
@@ -8124,10 +8127,15 @@ export async function createApp(
               m.team_role AS "teamRole",
               count(p.id)::int AS "totalPostings",
               count(p.id) FILTER (WHERE p.status = 'draft')::int AS draft,
-              count(p.id) FILTER (WHERE p.status = 'pending_approval')::int AS "pendingApproval",
-              count(p.id) FILTER (WHERE p.status = 'published')::int AS published,
-              count(p.id) FILTER (WHERE p.status = 'paused')::int AS paused,
-              count(p.id) FILTER (WHERE p.status = 'expired')::int AS expired,
+              count(p.id) FILTER (WHERE p.status = 'pending_approval'
+                AND (p.expires_at IS NULL OR p.expires_at > now()))::int AS "pendingApproval",
+              count(p.id) FILTER (WHERE p.status = 'published'
+                AND (p.expires_at IS NULL OR p.expires_at > now()))::int AS published,
+              count(p.id) FILTER (WHERE p.status = 'paused'
+                AND (p.expires_at IS NULL OR p.expires_at > now()))::int AS paused,
+              count(p.id) FILTER (WHERE p.status = 'expired'
+                OR (p.status IN ('pending_approval', 'published', 'paused')
+                  AND p.expires_at <= now()))::int AS expired,
               count(p.id) FILTER (WHERE p.status = 'rejected')::int AS rejected
        FROM employer_members m
        JOIN employers e ON e.id = m.employer_id
@@ -8570,7 +8578,9 @@ export async function createApp(
     // creation and approval screens. Only this employer's postings are
     // selected, with no candidate, contact or photo data; the submitter
     // is exposed only as whether it was the caller, so the approval
-    // screen can explain the four-eyes rule without naming anyone.
+    // screen can explain the four-eyes rule without naming anyone. The
+    // returned status is the effective status: a pending, published or
+    // paused posting past its expiry reads as expired, not live.
     // While the portal flag is off the 403 above fires before any
     // database query.
     const { id } = identifier.parse(request.params);
@@ -8599,7 +8609,20 @@ export async function createApp(
        LIMIT 100`,
       [id, request.ownerId!],
     );
-    return { employerId: id, items: result.rows };
+    const now = new Date();
+    return {
+      employerId: id,
+      items: result.rows.map((row) => {
+        const status = effectivePostingStatus(
+          row.status,
+          row.expiresAt === null ? null : new Date(row.expiresAt),
+          now,
+        );
+        // An unrecognised stored status is never presented as live.
+        if (status === null) throw new HttpError(409, 'Posting data is not recognised');
+        return { ...row, status };
+      }),
+    };
   });
   app.post('/api/recruiter/employers/:id/postings', async (request, reply) => {
     requireRecruiterPortal();
@@ -8660,8 +8683,9 @@ export async function createApp(
         employerId: string;
         status: PostingStatus;
         submittedBy: string | null;
+        expiresAt: Date | null;
       }>(
-        'SELECT employer_id AS "employerId", status, submitted_by AS "submittedBy" FROM employer_postings WHERE id = $1 FOR UPDATE',
+        'SELECT employer_id AS "employerId", status, submitted_by AS "submittedBy", expires_at AS "expiresAt" FROM employer_postings WHERE id = $1 FOR UPDATE',
         [id],
       );
       const posting = found.rows[0];
@@ -8669,7 +8693,12 @@ export async function createApp(
       const membership = await employerMembership(posting.employerId, request.ownerId!, client);
       if (!membership || !employerCan(membership.teamRole, 'postings:write'))
         throw new HttpError(403, 'You do not have permission to do this');
-      const next = postingTransition(posting.status, input.action);
+      // Expiry is enforced on every move: a pending, published or paused
+      // posting past its expiry can only be expired — never approved,
+      // paused, resumed, rejected or edited back towards live.
+      const now = new Date();
+      const expiresAt = posting.expiresAt === null ? null : new Date(posting.expiresAt);
+      const next = postingTransition(posting.status, input.action, { expiresAt, now });
       if (!next) throw new HttpError(409, 'This posting cannot move to that state');
       nextStatus = next;
       // Resume is publishing again: it needs the same verified employer,
@@ -8682,6 +8711,8 @@ export async function createApp(
           role: membership.teamRole,
           submittedBy: posting.submittedBy ?? '',
           approverId: request.ownerId!,
+          expiresAt,
+          now,
         })
       )
         throw new HttpError(403, 'Publishing needs a verified employer and a second approver');
@@ -8765,6 +8796,9 @@ export async function createApp(
     // postings are editable, per the lifecycle transition table; editing
     // a rejected or paused posting returns it to draft and clears the
     // submitter/approver so approval starts fresh (four-eyes included).
+    // A paused posting past its expiry is effectively expired and cannot
+    // be edited back to draft, while a draft or rejected posting past its
+    // expiry may still be edited so the expiry can be fixed or cleared.
     // Published, pending-approval and expired postings are 409, so a
     // live posting can never be silently changed. While the portal flag
     // is off the 403 above fires before any database query. The audit
@@ -8795,7 +8829,10 @@ export async function createApp(
       const membership = await employerMembership(posting.employerId, request.ownerId!, client);
       if (!membership || !employerCan(membership.teamRole, 'postings:write'))
         throw new HttpError(403, 'You do not have permission to do this');
-      const next = postingTransition(posting.status, 'edit');
+      const next = postingTransition(posting.status, 'edit', {
+        expiresAt: posting.expiresAt === null ? null : new Date(posting.expiresAt),
+        now: new Date(),
+      });
       if (!next) throw new HttpError(409, 'This posting cannot be edited in its current state');
       const title = input.title ?? posting.title;
       const description = input.description ?? posting.description;

@@ -1,8 +1,9 @@
 // Release evidence retention manifest (Stage 21, item 21.13).
 // Builds one deterministic JSON manifest from explicit inputs only: version, commit SHA,
 // date, optional CI run reference, artifact files (SHA-256 + size each) and the
-// traceability verification counts. While gated or unverified items remain the manifest
-// says NOT READY and that registration stays closed. Collecting evidence never creates a
+// traceability verification counts. While gated or unverified items remain — or the
+// inventory total is not the pinned 328 requirements — the manifest says NOT READY and
+// that registration stays closed. Collecting evidence never creates a
 // tag or GitHub Release, never deploys, and never touches the network. Fail-closed: a
 // missing/invalid version, SHA or date, no artifacts, or a missing/empty artifact file
 // exits non-zero and writes nothing.
@@ -14,7 +15,7 @@ import { readFileSync, statSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
-import { completionCounts, sha256 } from './release-candidate.mjs';
+import { EXPECTED_TOTAL_REQUIREMENTS, completionCounts, sha256 } from './release-candidate.mjs';
 
 export function normalizeVersion(version) {
   const text = String(version ?? '')
@@ -111,7 +112,8 @@ export function collectArtifacts(paths) {
 /**
  * Builds the deterministic evidence manifest object. Same inputs, same manifest:
  * no wall-clock timestamp is embedded, artifacts are sorted by path, and the status
- * is NOT READY while any gated or unverified traceability item remains.
+ * is NOT READY while any gated or unverified traceability item remains, or
+ * the inventory total is not the pinned 328 requirements.
  */
 export function buildEvidenceManifest({
   version,
@@ -123,7 +125,13 @@ export function buildEvidenceManifest({
 }) {
   const counts = completionCounts(traceability?.items ?? []);
   if (!counts.total) throw new Error('traceability inventory has no items');
-  const releaseReady = counts.gated === 0 && counts.verified === counts.total;
+  // Pinned to the exact 328-requirement inventory, mirroring the release
+  // candidate gate: a fully verified inventory of any other total (327 or
+  // 329 items) is a different inventory, never a ready release.
+  const releaseReady =
+    counts.total === EXPECTED_TOTAL_REQUIREMENTS &&
+    counts.gated === 0 &&
+    counts.verified === counts.total;
   return {
     schemaVersion: 1,
     kind: 'release-evidence',
@@ -137,10 +145,11 @@ export function buildEvidenceManifest({
     releaseReady,
     registration: 'closed',
     conclusion: releaseReady
-      ? 'READY: all traceability items verified, no gated items. Registration stays ' +
-        'closed until separately opened; this manifest creates no tag, GitHub Release ' +
-        'or deployment.'
-      : 'NOT READY: gated/unverified items remain. Registration stays closed pending ' +
+      ? `READY: all ${EXPECTED_TOTAL_REQUIREMENTS} traceability items verified, no gated ` +
+        'items. Registration stays closed until separately opened; this manifest ' +
+        'creates no tag, GitHub Release or deployment.'
+      : `NOT READY: traceability total is not ${EXPECTED_TOTAL_REQUIREMENTS}, or ` +
+        'gated/unverified items remain. Registration stays closed pending ' +
         'owner-approved legal text at public URLs, no discovery provider is activated ' +
         'by this manifest, and collecting evidence does not authorize a tag, release, ' +
         'or deployment.',

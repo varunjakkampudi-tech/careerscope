@@ -1,6 +1,6 @@
 # Program progress
 
-Current status (2026-12-25): the
+Current status (2026-12-26): the
 [owner roadmap](requirements/OWNER-ROADMAP-TRACEABILITY.json) records
 **181/328 verified (55.2%), 134 partial, 12 gated, 1 not-started**
 (5.06 Workday, de-scoped). **Stages 1–4 are 50/57**; the seven remaining
@@ -34,7 +34,7 @@ no longer launders a fee/bank/chat demand (6.08), provider title
 pre-filter folds Front-End/Full Stack/Machine Learning compounds so
 matching jobs are not silently dropped (8.01), and a completed referral
 thread no longer offers a send form the API always rejects (14.06).
-Exact-head CI on the 20:52 head is the next gate before main sync.
+Exact-head CI on the 20:52 head `2eb45b97` (run 51809788196) and on the 2026-12-26 00:52 head `b6a48fa1` (run 51838273776) is green (Quality gates and Services/integration/browser suites success, Production image build skipped). Main sync remains blocked: PR #226 is dirty because main squash `2de212db` is not an ancestor of develop; resolution needs an owner/browser git push of the merge record or an approved chunked snapshot. The 2026-12-26 04:52 batch fixed reproduced defects without promotion: recruiter posting expires_at enforcement in core and API routes (13.06/13.07), Gmail Sender/duplicate-From trust (12.12), durable anti-invention in ai-evaluation (10.07), scheduled-checks env narrowing plus release total pins at 328 (19.18/22.15 sibling), and CMS editor form preservation (16.11).
 7.03 experience matching and 7.04 education
 eligibility are promoted under delegated acceptance (labelled synthetic
 corpus limit recorded, as for 7.08). 7.06 industry fit stays partial:

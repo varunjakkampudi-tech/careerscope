@@ -4,8 +4,12 @@ import {
   contentAdminSummary,
   contentRegistry,
   contentTransition,
+  emptyContentEditorForm,
+  NEW_CONTENT_DRAFT_KEY,
   publishedGuides,
+  switchContentEditorForm,
   validateContentEntry,
+  type ContentEditorFormDraft,
 } from './content-registry';
 import { resourceGuides, type ResourceGuide } from './resource-guides';
 
@@ -79,5 +83,106 @@ describe('content registry (16.11)', () => {
       () => contentRegistry([{ ...bad, slug: 'bad-guide' }]),
       /Published content bad-guide is invalid/,
     );
+  });
+});
+
+describe('content editor form drafts (16.11)', () => {
+  const form = (title: string): ContentEditorFormDraft => ({
+    ...emptyContentEditorForm(),
+    slug: title.toLowerCase().replaceAll(' ', '-'),
+    title,
+    sections: [{ heading: 'Start', body: `Body of ${title}` }],
+  });
+
+  it('selecting another guide stashes in-progress edits and restores them on return', () => {
+    const composing = form('New Guide');
+    const toEntry = switchContentEditorForm({
+      drafts: {},
+      currentKey: NEW_CONTENT_DRAFT_KEY,
+      currentForm: composing,
+      nextKey: 'entry-1',
+      nextForm: form('Stored Guide'),
+    });
+    assert.equal(toEntry.form.title, 'Stored Guide');
+    // Editing the entry, then cancelling back, restores the new guide intact.
+    const edited = { ...toEntry.form, title: 'Stored Guide Edited' };
+    const back = switchContentEditorForm({
+      drafts: toEntry.drafts,
+      currentKey: 'entry-1',
+      currentForm: edited,
+      nextKey: NEW_CONTENT_DRAFT_KEY,
+      nextForm: emptyContentEditorForm(),
+      stashCurrent: false,
+    });
+    assert.deepEqual(back.form, composing);
+    assert.deepEqual(back.drafts, {});
+  });
+
+  it('switching between guides keeps each unsaved draft separate', () => {
+    const first = switchContentEditorForm({
+      drafts: {},
+      currentKey: 'entry-1',
+      currentForm: form('First Edited'),
+      nextKey: 'entry-2',
+      nextForm: form('Second Stored'),
+    });
+    const second = switchContentEditorForm({
+      drafts: first.drafts,
+      currentKey: 'entry-2',
+      currentForm: form('Second Edited'),
+      nextKey: 'entry-1',
+      nextForm: form('First Stored'),
+    });
+    assert.equal(second.form.title, 'First Edited');
+    assert.equal(second.drafts['entry-2']!.title, 'Second Edited');
+  });
+
+  it('re-selecting the guide being edited does not reload over its edits', () => {
+    const editing = form('Edited Title');
+    const again = switchContentEditorForm({
+      drafts: {},
+      currentKey: 'entry-1',
+      currentForm: editing,
+      nextKey: 'entry-1',
+      nextForm: form('Stored Title'),
+    });
+    assert.deepEqual(again.form, editing);
+  });
+
+  it('a confirmed save or create clears the form; discarding never resurrects it', () => {
+    // Save of an edited entry returns to a blank new-guide form.
+    const saved = switchContentEditorForm({
+      drafts: {},
+      currentKey: 'entry-1',
+      currentForm: form('Saved Guide'),
+      nextKey: NEW_CONTENT_DRAFT_KEY,
+      nextForm: emptyContentEditorForm(),
+      stashCurrent: false,
+    });
+    assert.deepEqual(saved.form, emptyContentEditorForm());
+    assert.deepEqual(saved.drafts, {});
+    // Create clears the composing form even though the key is unchanged.
+    const created = switchContentEditorForm({
+      drafts: {},
+      currentKey: NEW_CONTENT_DRAFT_KEY,
+      currentForm: form('Created Guide'),
+      nextKey: NEW_CONTENT_DRAFT_KEY,
+      nextForm: emptyContentEditorForm(),
+      stashCurrent: false,
+    });
+    assert.deepEqual(created.form, emptyContentEditorForm());
+  });
+
+  it('stashed drafts are copies, not aliases of the live form', () => {
+    const live = form('Live Guide');
+    const switched = switchContentEditorForm({
+      drafts: {},
+      currentKey: NEW_CONTENT_DRAFT_KEY,
+      currentForm: live,
+      nextKey: 'entry-1',
+      nextForm: form('Stored Guide'),
+    });
+    live.sections[0]!.body = 'mutated after stashing';
+    assert.equal(switched.drafts[NEW_CONTENT_DRAFT_KEY]!.sections[0]!.body, 'Body of Live Guide');
   });
 });
