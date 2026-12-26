@@ -49,7 +49,21 @@ scoring version deterministic-v6/weights-v6 with weights unchanged
 value swaps, HR/MS/5G/M/Mb case conflations, preceding-noun
 laundering and pound weight versus GBP (10.07); and the referral
 directory renders loading and error states in en/te/hi instead of a
-silent blank section (14.04).
+silent blank section (14.04). Exact-head CI on the 16:52 head
+`43a5a6dd` is green (run 51960036689: Quality gates and
+Services/integration/browser suites success, Production image build
+skipped; Pages build/deploy run 51960036697 success). The
+2026-12-26 20:52 batch fixed further reproduced defects without
+promotion: multiplier and ordinal rewrite claims now bind to their
+subject and occurrence, so swapped, transferred and duplicated
+claims reject while same-subject restatement stays acceptable
+(10.07); a known home state/province narrows timezone eligibility
+to that subdivision's offset range with city precedence, and a bare
+state/province name resolves its country, scoring version
+deterministic-v7/weights-v7 with weights unchanged (7.05); and
+referral directory, profile and thread load errors carry a retry
+control, with a visible updating indicator and refresh-error
+labelling over previous directory results in en/te/hi (14.04).
 7.03 experience matching and 7.04 education
 eligibility are promoted under delegated acceptance (labelled synthetic
 corpus limit recorded, as for 7.08). 7.06 industry fit stays partial:
