@@ -174,6 +174,15 @@ test('multiplier and magnitude already in the source are preserved', () => {
     isAcceptableAiBullet('improved report speed 10x', 'Improved report speed 10 times'),
     true,
   );
+  // A supported multiplier swapped onto another subject still rejects:
+  // subject binding lives in the evaluation, this path inherits it.
+  assert.equal(
+    isAcceptableAiBullet(
+      'improved API speed 2x, improved dashboard speed 3x',
+      'Improved API speed 3x, improved dashboard speed 2x',
+    ),
+    false,
+  );
   assert.equal(
     isAcceptableAiBullet('supported thousands of users', 'Supported thousands of users'),
     true,

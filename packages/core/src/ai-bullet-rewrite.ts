@@ -160,10 +160,10 @@ function magnitudeWords(text: string): Set<string> {
  * (ai-evaluation.ts) finds no invented number, date, contact detail, link,
  * named entity/technology or unsupported claim — the model may rephrase
  * facts, never add them. Multiplier suffixes and plural magnitude words
- * are checked here as well, fail-closed: the evaluation compares bare
- * numeric values, so without this a source `10` would pass a candidate
- * `10x`, and its spelled-number list does not cover `hundreds` or
- * `thousands`.
+ * are checked here as well, fail-closed, as a second numeric-form
+ * check behind the evaluation's claim-kind, subject and multiplicity
+ * binding, and because its spelled-number list does not cover
+ * `hundreds` or `thousands`.
  */
 export function isAcceptableAiBullet(original: string, candidate: string): boolean {
   // A missing source supports nothing, and a missing candidate is never

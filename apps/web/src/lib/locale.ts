@@ -441,6 +441,9 @@ const messages = {
     referralsDirectoryEmpty: 'No available referrers match right now.',
     referralsDirectoryUse: 'Use this referrer',
     referralsDirectoryLoadError: 'Available referrers could not be loaded. Try again.',
+    referralsDirectoryRefreshError:
+      'Available referrers could not be refreshed. Showing the previous results.',
+    referralsDirectoryUpdating: 'Updating available referrers…',
     referralsIntro:
       'Requests you sent and requests sent to you. The other person is not identified here — only the company name on a request you sent.',
     referralsUnavailableTitle: 'Referrals are not available',
@@ -3031,6 +3034,9 @@ const messages = {
     referralsDirectoryEmpty: 'ప్రస్తుతం సరిపోలే రెఫరర్లు లేరు.',
     referralsDirectoryUse: 'ఈ రెఫరర్‌ను ఉపయోగించండి',
     referralsDirectoryLoadError: 'అందుబాటులో ఉన్న రెఫరర్లు లోడ్ కాలేదు. మళ్లీ ప్రయత్నించండి.',
+    referralsDirectoryRefreshError:
+      'అందుబాటులో ఉన్న రెఫరర్లను నవీకరించలేకపోయాము. మునుపటి ఫలితాలు చూపబడుతున్నాయి.',
+    referralsDirectoryUpdating: 'అందుబాటులో ఉన్న రెఫరర్లు నవీకరించబడుతున్నారు…',
     referralsIntro:
       'మీరు పంపిన అభ్యర్థనలు మరియు మీకు వచ్చిన అభ్యర్థనలు. ఇక్కడ మరో వ్యక్తి గుర్తింపు చూపబడదు — మీరు పంపిన అభ్యర్థనపై కంపెనీ పేరు మాత్రమే.',
     referralsUnavailableTitle: 'రెఫరల్స్ అందుబాటులో లేవు',
@@ -5646,6 +5652,9 @@ const messages = {
     referralsDirectoryEmpty: 'अभी कोई उपलब्ध रेफरर मेल नहीं खाता।',
     referralsDirectoryUse: 'इस रेफरर का उपयोग करें',
     referralsDirectoryLoadError: 'उपलब्ध रेफरर लोड नहीं हो सके। फिर कोशिश करें।',
+    referralsDirectoryRefreshError:
+      'उपलब्ध रेफरर रीफ़्रेश नहीं हो सके। पिछले परिणाम दिखाए जा रहे हैं।',
+    referralsDirectoryUpdating: 'उपलब्ध रेफरर अपडेट हो रहे हैं…',
     referralsIntro:
       'आपके भेजे गए अनुरोध और आपको आए अनुरोध। यहाँ दूसरे व्यक्ति की पहचान नहीं दिखाई जाती — आपके भेजे अनुरोध पर केवल कंपनी का नाम।',
     referralsUnavailableTitle: 'रेफरल उपलब्ध नहीं हैं',

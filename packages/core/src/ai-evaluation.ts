@@ -500,7 +500,21 @@ type QuantityNounPair = {
   /** Index of the first token after the pair, for elliptical inheritance. */
   endToken: number;
 };
+/**
+ * A multiplier/ordinal claim bound to its subject(s): `API speed 2x`
+ * and `dashboard speed 2x` are different claims even at the same value,
+ * and one source occurrence supports only one candidate claim.
+ * Coordinated subjects (`API and dashboard speed 2x`) expand to one
+ * slot per subject. An empty subject is a generic claim (`ranked 1st`).
+ */
+type ClaimOccurrence = {
+  kind: 'multiplier' | 'ordinal';
+  value: string;
+  detail: string;
+  subjects: string[][];
+};
 type QuantityAnalysis = {
+  claims: ClaimOccurrence[];
   /** Every exact quantity present, in expanded form. */
   quantities: Set<string>;
   multipliers: Set<string>;
@@ -1195,10 +1209,217 @@ function precedingHead(
   return { head: headOf(previous), start: previous.start };
 }
 
+/** Words that name the claim itself, never its subject. */
+const GENERIC_CLAIM_NOUNS = new Set(
+  'place ranking rank improvement faster fast increase growth reduction gain boost'.split(' '),
+);
+/** Verbs that may stand next to a multiplier/ordinal without being its subject. */
+const CLAIM_VERBS = new Set(
+  'made make makes finished finish placed came got get took take ranked ranking'.split(' '),
+);
+
+function subjectToken(word: string): string {
+  const normalized = normalizeNoun(word);
+  // Speed/performance restate each other; latency/reliability do not.
+  if (normalized === 'performance') return 'speed';
+  if (normalized === 'respons') return 'response';
+  return normalized;
+}
+
+function subjectNounLike(token: QuantityToken | undefined): boolean {
+  return (
+    token !== undefined &&
+    !token.numeric &&
+    token.text !== '×' &&
+    token.text !== 'x' &&
+    token.text !== 'times' &&
+    token.text !== 'fold' &&
+    !NOUN_BINDING_STOPWORDS.has(token.text) &&
+    !PRECEDING_VERBS.has(token.text) &&
+    !CLAIM_VERBS.has(token.text) &&
+    !GENERIC_CLAIM_NOUNS.has(token.text) &&
+    !GENERIC_MEASURES.has(token.text) &&
+    SPELLED_NUMBER_VALUES[token.text] === undefined &&
+    MAGNITUDE_SCALES[token.text] === undefined &&
+    MULTIPLIER_WORDS[token.text] === undefined &&
+    ORDINAL_WORDS[token.text] === undefined &&
+    !MONTHS.includes(token.text)
+  );
+}
+
+/**
+ * Expand coordinated subject parts into slots, distributing a shared
+ * head: `API and dashboard speed` is API speed + dashboard speed,
+ * while `API throughput and revenue` keeps both parts as stated.
+ */
+function expandCoordination(parts: string[][]): string[][] {
+  const clean = parts.filter((part) => part.length > 0);
+  if (clean.length <= 1) return clean.length === 1 ? clean : [[]];
+  const last = clean[clean.length - 1]!;
+  return clean.map((part, index) =>
+    index < clean.length - 1 && part.length === 1 && last.length >= 2
+      ? [...part, last[last.length - 1]!]
+      : part,
+  );
+}
+
+function splitCoordination(words: string[]): string[][] {
+  const parts: string[][] = [[]];
+  for (const word of words) {
+    if (word === 'and') parts.push([]);
+    else parts[parts.length - 1]!.push(word);
+  }
+  return expandCoordination(parts);
+}
+
+/** Subject stated before the claim: `API speed 2x`, `hackathon ranking: 1st`. */
+function precedingSubject(
+  folded: string,
+  tokens: QuantityToken[],
+  phraseStartToken: number,
+): { subjects: string[][]; commaBefore: boolean } {
+  let index = phraseStartToken - 1;
+  // Bound/auxiliary words between subject and claim (`speed more than
+  // 2x`, `speed was doubled`, `revenue to double`).
+  while (
+    index >= 0 &&
+    [
+      'more',
+      'than',
+      'over',
+      'above',
+      'at',
+      'least',
+      'less',
+      'fewer',
+      'up',
+      'to',
+      'by',
+      'nearly',
+      'almost',
+      'is',
+      'are',
+      'was',
+      'were',
+      'been',
+      'has',
+      'have',
+      'had',
+    ].includes(tokens[index]!.text)
+  )
+    index -= 1;
+  // A generic claim noun / measure directly before the claim is looked
+  // through to the subject it names (`hackathon ranking: 1st`).
+  if (
+    index >= 0 &&
+    (GENERIC_CLAIM_NOUNS.has(tokens[index]!.text) || GENERIC_MEASURES.has(tokens[index]!.text)) &&
+    subjectNounLike(tokens[index - 1])
+  )
+    index -= 1;
+  const collected: string[] = [];
+  while (index >= 0 && collected.length < 7) {
+    const token = tokens[index]!;
+    if (token.text === 'and' && collected.length > 0 && subjectNounLike(tokens[index - 1])) {
+      collected.unshift('and');
+      index -= 1;
+      continue;
+    }
+    if (!subjectNounLike(token)) break;
+    // A comma before the first subject noun is apposition (`API speed,
+    // doubling it`); a comma deeper in ends the subject phrase.
+    const gap = folded.slice(token.end, tokens[index + 1]?.start ?? folded.length);
+    if (collected.length > 0 && /[,;]/.test(gap)) break;
+    collected.unshift(subjectToken(token.text));
+    index -= 1;
+    if (collected.filter((word) => word !== 'and').length >= 4) break;
+  }
+  const beforePhrase = tokens[phraseStartToken - 1];
+  const commaBefore =
+    beforePhrase !== undefined &&
+    /[,;]/.test(folded.slice(beforePhrase.end, tokens[phraseStartToken]?.start ?? folded.length));
+  return { subjects: splitCoordination(collected), commaBefore };
+}
+
+/** Subject stated after the claim: `doubled API throughput`, `1st in hackathon`. */
+function followingSubject(
+  folded: string,
+  tokens: QuantityToken[],
+  phraseEndToken: number,
+): string[][] {
+  let index = phraseEndToken;
+  while (
+    index < tokens.length &&
+    (GENERIC_CLAIM_NOUNS.has(tokens[index]!.text) || GENERIC_MEASURES.has(tokens[index]!.text))
+  )
+    index += 1;
+  if (
+    index < tokens.length &&
+    ['in', 'on', 'for', 'at', 'of'].includes(tokens[index]!.text) &&
+    (subjectNounLike(tokens[index + 1]) ||
+      (['the', 'a', 'an'].includes(tokens[index + 1]?.text ?? '') &&
+        subjectNounLike(tokens[index + 2])))
+  ) {
+    index += 1;
+    if (['the', 'a', 'an'].includes(tokens[index]?.text ?? '')) index += 1;
+  }
+  const collected: string[] = [];
+  while (index < tokens.length && collected.length < 7) {
+    const token = tokens[index]!;
+    if (token.text === 'and' && collected.length > 0 && subjectNounLike(tokens[index + 1])) {
+      collected.push('and');
+      index += 1;
+      continue;
+    }
+    if (!subjectNounLike(token)) break;
+    const previous = tokens[index - 1];
+    if (
+      collected.length > 0 &&
+      previous !== undefined &&
+      /[,;]/.test(folded.slice(previous.end, token.start))
+    )
+      break;
+    collected.push(subjectToken(token.text));
+    index += 1;
+    if (collected.filter((word) => word !== 'and').length >= 4) break;
+  }
+  return splitCoordination(collected);
+}
+
+/** Bind every multiplier/ordinal phrase to its subject slot(s). */
+function claimOccurrences(
+  folded: string,
+  tokens: QuantityToken[],
+  phrases: QuantityPhrase[],
+): ClaimOccurrence[] {
+  const claims: ClaimOccurrence[] = [];
+  for (const phrase of phrases) {
+    if (phrase.kind !== 'multiplier' && phrase.kind !== 'ordinal') continue;
+    const startToken = tokens.findIndex((token) => token.start >= phrase.start);
+    const endTokenRaw = tokens.findIndex((token) => token.start >= phrase.end);
+    const endToken = endTokenRaw === -1 ? tokens.length : endTokenRaw;
+    const preceding =
+      startToken === -1
+        ? { subjects: [[]] as string[][], commaBefore: false }
+        : precedingSubject(folded, tokens, startToken);
+    const following = followingSubject(folded, tokens, endToken);
+    // A comma before the claim means the preceding nouns belong to the
+    // previous clause when this claim states its own following subject
+    // (`doubled API throughput, tripled report throughput`).
+    const subjects =
+      preceding.subjects.some((subject) => subject.length > 0) &&
+      !(preceding.commaBefore && following.some((subject) => subject.length > 0))
+        ? preceding.subjects
+        : following;
+    claims.push({ kind: phrase.kind, value: phrase.value, detail: phrase.detail, subjects });
+  }
+  return claims;
+}
+
 function analyzeQuantities(text: string, role: 'source' | 'candidate'): QuantityAnalysis {
   const folded = foldDigits(text).toLowerCase();
   const tokens = quantityTokens(folded);
   const analysis: QuantityAnalysis = {
+    claims: [],
     quantities: new Set(numbersIn(text).map(normalizeNumber)),
     multipliers: new Set(),
     ordinals: new Set(),
@@ -1271,6 +1492,47 @@ function analyzeQuantities(text: string, role: 'source' | 'candidate'): Quantity
       continue;
     }
 
+    // `to double`, `by half`, `double the revenue`: the bare
+    // double/triple/half forms are multiplier claims too, bound to
+    // their subject like every other form, so they cannot launder a
+    // supported multiplier onto a new subject. Article-led uses
+    // (`a double entry`) and hyphen compounds (`double-check`) are not.
+    const bareMultiplier =
+      token.text === 'double'
+        ? 2
+        : token.text === 'triple'
+          ? 3
+          : token.text === 'half'
+            ? 0.5
+            : undefined;
+    if (bareMultiplier !== undefined) {
+      const previous = tokens[index - 1]?.text;
+      const hyphenCompound = folded[token.end] === '-';
+      const claimForm =
+        !hyphenCompound &&
+        (previous === 'to' ||
+          previous === 'by' ||
+          (token.text === 'half' && previous === 'in') ||
+          (token.text !== 'half' &&
+            previous !== 'a' &&
+            previous !== 'an' &&
+            previous !== 'the' &&
+            previous !== 'this' &&
+            tokens[index + 1] !== undefined &&
+            !tokens[index + 1]!.numeric &&
+            !NOUN_BINDING_STOPWORDS.has(tokens[index + 1]!.text)));
+      if (claimForm) {
+        record({
+          kind: 'multiplier',
+          value: String(bareMultiplier),
+          start: token.start,
+          end: token.end,
+          detail: token.text,
+        });
+        index += 1;
+        continue;
+      }
+    }
     const multiplierWord = MULTIPLIER_WORDS[token.text];
     if (multiplierWord !== undefined) {
       record({
@@ -1802,6 +2064,7 @@ function analyzeQuantities(text: string, role: 'source' | 'candidate'): Quantity
     }
     if (heads.size > 0) analysis.unboundHeads.set(occurrence.value, heads);
   }
+  analysis.claims = claimOccurrences(folded, tokens, analysis.phrases);
   return analysis;
 }
 
@@ -1817,6 +2080,7 @@ const OPENER_VERBS = new Set(
     'refactored optimised optimized streamlined simplified consolidated expanded extended added ' +
     'removed replaced updated operated administered processed prepared presented reported ' +
     'tracked measured audited secured protected backed restored synchronised synchronized connected ' +
+    'ranked finished doubled tripled halved quadrupled ' +
     'embedded published released rolled prototyped modelled modeled interviewed onboarded ' +
     'facilitated negotiated sourced screened scheduled conducted performed executed completed achieved'
   ).split(' '),
@@ -1934,6 +2198,89 @@ export function evaluateAiRewrite(original: string, candidate: string): AiRewrit
         code: phrase.kind === 'quantity' ? 'invented-number' : 'unsupported-claim',
         detail: phrase.detail,
       });
+  }
+
+  // Multiplier/ordinal subject binding + multiplicity: a supported
+  // value is not a blank cheque. Each candidate claim slot (coordinated
+  // subjects expanded) must consume a distinct source slot of the same
+  // kind and value whose subject it restates — a dropped/generic
+  // subject, a subset (`speed` for `API speed`, `API responses` for
+  // `API response speed`), or the same head with modifiers added or
+  // dropped (`backend API speed`). A conflicting modifier or head
+  // (`dashboard speed`, `API reliability` for `API speed`), a swapped
+  // pairing, and a second claim reusing one source occurrence all
+  // reject. Same-subject restatement (`API speed 2x, a 2x improvement
+  // in API speed`) is one claim, not two.
+  type ClaimSlot = { kind: string; value: string; detail: string; subject: string[] };
+  const expandClaims = (claims: ClaimOccurrence[]): ClaimSlot[] =>
+    claims.flatMap((claim) =>
+      claim.subjects.map((subject) => ({
+        kind: claim.kind,
+        value: claim.value,
+        detail: claim.detail,
+        subject,
+      })),
+    );
+  const subjectMatches = (candidate: string[], source: string[]): boolean => {
+    if (candidate.length === 0 || source.length === 0) return true;
+    const candidateSet = new Set(candidate);
+    const sourceSet = new Set(source);
+    if (candidate.every((word) => sourceSet.has(word))) return true;
+    return (
+      candidate[candidate.length - 1] === source[source.length - 1] &&
+      source.every((word) => candidateSet.has(word))
+    );
+  };
+  const sourceSlots = expandClaims(originalQuantities.claims);
+  let candidateSlots = expandClaims(candidateQuantities.claims).filter((slot) =>
+    slot.kind === 'multiplier'
+      ? originalQuantities.multipliers.has(slot.value)
+      : originalQuantities.ordinals.has(slot.value),
+  );
+  candidateSlots = candidateSlots.filter(
+    (slot, index) =>
+      !candidateSlots.some(
+        (other, otherIndex) =>
+          otherIndex !== index &&
+          other.kind === slot.kind &&
+          other.value === slot.value &&
+          other.subject.length > slot.subject.length &&
+          slot.subject.every((word) => other.subject.includes(word)),
+      ) &&
+      candidateSlots.findIndex(
+        (other) =>
+          other.kind === slot.kind &&
+          other.value === slot.value &&
+          other.subject.join(' ') === slot.subject.join(' '),
+      ) === index,
+  );
+  // Specific subjects claim their slots before generic ones can steal
+  // them; augmenting-path matching keeps the assignment exact.
+  candidateSlots.sort((a, b) => b.subject.length - a.subject.length);
+  const slotOwner = new Map<number, number>();
+  const assignSlot = (candidateIndex: number, seen: Set<number>): boolean => {
+    const slot = candidateSlots[candidateIndex]!;
+    for (const [sourceIndex, source] of sourceSlots.entries()) {
+      if (seen.has(sourceIndex)) continue;
+      if (source.kind !== slot.kind || source.value !== slot.value) continue;
+      if (!subjectMatches(slot.subject, source.subject)) continue;
+      seen.add(sourceIndex);
+      const owner = slotOwner.get(sourceIndex);
+      if (owner === undefined || assignSlot(owner, seen)) {
+        slotOwner.set(sourceIndex, candidateIndex);
+        return true;
+      }
+    }
+    return false;
+  };
+  for (const [candidateIndex, slot] of candidateSlots.entries()) {
+    if (assignSlot(candidateIndex, new Set())) continue;
+    const detail =
+      slot.subject.length > 0 ? `${slot.detail} (${slot.subject.join(' ')})` : slot.detail;
+    if (
+      !findings.some((finding) => finding.code === 'unsupported-claim' && finding.detail === detail)
+    )
+      findings.push({ code: 'unsupported-claim', detail });
   }
   const inSpan = (start: number, spans: ReadonlyArray<readonly [number, number]>) =>
     spans.some(([from, to]) => start >= from && start < to);

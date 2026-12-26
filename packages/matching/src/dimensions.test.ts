@@ -1405,6 +1405,101 @@ describe('stage 7 dimension regressions', () => {
     ).toBe(1);
   });
 
+  it('a known home state/province narrows timezone grading (7.05)', () => {
+    const remote = (descriptionText: string) =>
+      job({ isRemote: true, location: 'Remote', descriptionText });
+    const home = (homeLocation: string) => candidate({ homeLocation, locations: [] });
+    // State/province plus country, no city: graded on the subdivision,
+    // not the whole multi-zone country.
+    expect(
+      scoreLocation(
+        remote('Fully remote. You must be within 1 hour of EST.'),
+        home('California, US'),
+      ).score,
+    ).toBe(0.5);
+    expect(
+      scoreLocation(remote('Fully remote. You must be within 1 hour of HST.'), home('Texas, US'))
+        .score,
+    ).toBe(0.4);
+    expect(
+      scoreLocation(
+        remote('Fully remote. You must be within 1 hour of PST.'),
+        home('Ontario, Canada'),
+      ).score,
+    ).toBe(0.5);
+    expect(
+      scoreLocation(
+        remote('Fully remote. You must be within 1 hour of UTC+8.'),
+        home('Queensland, Australia'),
+      ).score,
+    ).toBe(0.5);
+    expect(
+      scoreLocation(
+        remote('Fully remote. You must be within 1 hour of AEDT.'),
+        home('Western Australia, Australia'),
+      ).score,
+    ).toBe(0.4);
+    // Victoria narrows when Australia is stated, even though the bare
+    // name never implies Australia (it is also a Canadian city).
+    expect(
+      scoreLocation(
+        remote('Fully remote. You must be within 1 hour of UTC+8.'),
+        home('Victoria, Australia'),
+      ).score,
+    ).toBe(0.5);
+    // A bare state/province resolves its country and fits its own zone,
+    // instead of staying timezone-unknown.
+    expect(
+      scoreLocation(
+        remote('Fully remote. You must overlap at least 4 hours with EST.'),
+        home('Texas'),
+      ).score,
+    ).toBe(1);
+    expect(
+      scoreLocation(
+        remote('Fully remote. You must overlap at least 4 hours with PST.'),
+        home('California'),
+      ).score,
+    ).toBe(1);
+    expect(
+      scoreLocation(
+        remote('Fully remote. You must overlap at least 4 hours with EST.'),
+        home('Ontario'),
+      ).score,
+    ).toBe(1);
+    expect(
+      scoreLocation(
+        remote('Fully remote. You must overlap at least 4 hours with AEST.'),
+        home('Queensland'),
+      ).score,
+    ).toBe(1);
+    // City takes precedence over its subdivision: Austin is not widened
+    // back out to the Texas union.
+    expect(
+      scoreLocation(
+        remote('Fully remote. You must be within 1 hour of PST.'),
+        home('Austin, Texas, US'),
+      ).score,
+    ).toBe(0.5);
+    // Region keying: Ontario in the US inherits no Canadian offsets, and
+    // New Mexico is graded as the US state, not as Mexico.
+    expect(
+      scoreLocation(remote('Fully remote. You must be within 1 hour of PST.'), home('Ontario, US'))
+        .score,
+    ).toBe(1);
+    expect(
+      scoreLocation(
+        remote('Fully remote. You must be within 1 hour of HST.'),
+        home('New Mexico, US'),
+      ).score,
+    ).toBe(0.4);
+    // Country-only homes keep the benefit of the doubt.
+    expect(
+      scoreLocation(remote('Fully remote. You must be within 1 hour of EST.'), home('Canada'))
+        .score,
+    ).toBe(1);
+  });
+
   it('same city name in a stated different country is a different place (7.05)', () => {
     const rootedIndia = candidate({
       homeLocation: 'Hyderabad, India',

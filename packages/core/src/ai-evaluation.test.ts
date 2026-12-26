@@ -315,6 +315,63 @@ test('ordinal and bound claims need the same claim in the source', () => {
     assert.equal(evaluateAiRewrite(original, candidate).acceptable, true, candidate);
 });
 
+test('multiplier and ordinal claims bind to their subject and occurrence', () => {
+  // Same value, different subject: swapped, transferred and duplicated
+  // claims reject even though every value is present in the source.
+  for (const [original, candidate] of [
+    [
+      'improved API speed 2x, improved dashboard speed 3x',
+      'Improved API speed 3x, improved dashboard speed 2x',
+    ],
+    [
+      'doubled API throughput, tripled report throughput',
+      'Tripled API throughput, doubled report throughput',
+    ],
+    [
+      'improved API speed more than 2x, improved dashboard speed more than 3x',
+      'Improved API speed more than 3x, improved dashboard speed more than 2x',
+    ],
+    [
+      'ranked 1st in hackathon, ranked 2nd in coding contest',
+      'Ranked 2nd in hackathon, ranked 1st in coding contest',
+    ],
+    ['improved API speed 2x', 'Improved revenue 2x'],
+    ['improved API speed 2x', 'Improved API reliability 2x'],
+    ['doubled API throughput', 'Doubled revenue'],
+    ['improved API speed 2x', 'Improved revenue to double'],
+    ['halved API latency', 'Cut revenue by half'],
+    ['ranked 1st in hackathon', 'Ranked 1st in class'],
+    ['launched first API', 'Launched first dashboard'],
+    // Multiplicity: one source occurrence supports one candidate claim.
+    ['improved API speed 2x', 'Improved API speed 2x and dashboard speed 2x'],
+    ['improved API speed 2x', 'Improved API and dashboard speed 2x'],
+    ['doubled API throughput', 'Doubled API throughput and revenue'],
+    ['ranked 1st in hackathon', 'Ranked 1st in hackathon and 1st in coding contest'],
+    ['ranked 1st in hackathon', 'Finished first in hackathon and quiz'],
+  ] as const)
+    assert.equal(evaluateAiRewrite(original, candidate).acceptable, false, candidate);
+  // Correct pairing, equivalent forms, dropped/subset subjects,
+  // coordinated source subjects and same-subject restatement accept.
+  for (const [original, candidate] of [
+    [
+      'improved API speed 2x, improved dashboard speed 3x',
+      'Improved dashboard speed 3x, improved API speed 2x',
+    ],
+    ['improved API speed 2x', 'Improved API speed twice'],
+    ['ranked 1st in hackathon', 'Ranked first place in hackathon'],
+    ['improved API speed 2x', 'Improved speed 2x'],
+    ['improved API speed 2x', 'Improved API speed, doubling it'],
+    ['ranked 1st in hackathon', 'Ranked 1st'],
+    ['improved API and dashboard speed 2x', 'Improved API speed 2x and dashboard speed 2x'],
+    ['ranked 1st in hackathon and quiz', 'Ranked 1st in hackathon and 1st in quiz'],
+    ['improved API speed 2x', 'Improved API speed 2x, a 2x improvement in API speed'],
+    ['improved API response speed 2x', 'Improved API responses 2x'],
+    ['improved API speed 2x', 'Improved backend API speed 2x'],
+    ['launched first API', 'Launched API first'],
+  ] as const)
+    assert.equal(evaluateAiRewrite(original, candidate).acceptable, true, candidate);
+});
+
 test('a supported number does not support a different noun (noun binding)', () => {
   for (const [original, candidate] of [
     // The swap itself: both numbers and both nouns are in the source,

@@ -728,6 +728,60 @@ const REMOTE_REGIONS: readonly RemoteRegion[] = [
       'phoenix',
       'miami',
       'washington dc',
+      // State names imply the US when no country is stated, as Indian
+      // state names imply India. Georgia (the country) and Washington
+      // (state vs DC) are excluded; abbreviations are excluded too
+      // (CA is also Canada, ON/IN/OR are English words).
+      'alabama',
+      'alaska',
+      'arizona',
+      'arkansas',
+      'california',
+      'colorado',
+      'connecticut',
+      'delaware',
+      'district of columbia',
+      'florida',
+      'hawaii',
+      'idaho',
+      'illinois',
+      'indiana',
+      'iowa',
+      'kansas',
+      'kentucky',
+      'louisiana',
+      'maine',
+      'maryland',
+      'massachusetts',
+      'michigan',
+      'minnesota',
+      'mississippi',
+      'missouri',
+      'montana',
+      'nebraska',
+      'nevada',
+      'new hampshire',
+      'new jersey',
+      'new mexico',
+      'new york',
+      'north carolina',
+      'north dakota',
+      'ohio',
+      'oklahoma',
+      'oregon',
+      'pennsylvania',
+      'rhode island',
+      'south carolina',
+      'south dakota',
+      'tennessee',
+      'texas',
+      'utah',
+      'vermont',
+      'virginia',
+      'washington state',
+      'west virginia',
+      'wisconsin',
+      'wyoming',
     ],
     within: ['north-america', 'americas'],
   },
@@ -761,6 +815,20 @@ const REMOTE_REGIONS: readonly RemoteRegion[] = [
       'waterloo',
       'kitchener',
       'halifax',
+      // Province/territory names imply Canada when no country stated.
+      'british columbia',
+      'alberta',
+      'saskatchewan',
+      'manitoba',
+      'ontario',
+      'quebec',
+      'new brunswick',
+      'nova scotia',
+      'prince edward island',
+      'newfoundland and labrador',
+      'yukon',
+      'northwest territories',
+      'nunavut',
     ],
     within: ['north-america', 'americas'],
   },
@@ -796,7 +864,23 @@ const REMOTE_REGIONS: readonly RemoteRegion[] = [
   {
     id: 'australia',
     phrases: ['australia'],
-    places: ['sydney', 'melbourne', 'brisbane', 'perth', 'adelaide', 'canberra'],
+    // Victoria is excluded from places (also a Canadian city); it still
+    // narrows offsets when Australia is stated, via the table below.
+    places: [
+      'sydney',
+      'melbourne',
+      'brisbane',
+      'perth',
+      'adelaide',
+      'canberra',
+      'new south wales',
+      'queensland',
+      'south australia',
+      'western australia',
+      'tasmania',
+      'northern territory',
+      'australian capital territory',
+    ],
     within: ['apac', 'oceania'],
   },
   {
@@ -1742,6 +1826,98 @@ const CITY_OFFSET_RANGES: Readonly<
 };
 
 /**
+ * UTC-offset range per known home state/province in a multi-zone
+ * country, daylight saving included, region-keyed like the city table:
+ * "Ontario, US" and "Tbilisi, Georgia" inherit nothing from another
+ * country's subdivision. A subdivision spanning zones takes the union
+ * of its zones (Texas includes El Paso mountain time), keeping the
+ * benefit of the doubt inside the subdivision; a named city still
+ * narrows further and takes precedence over its subdivision.
+ */
+const SUBDIVISION_OFFSET_RANGES: Readonly<
+  Record<string, Readonly<Record<string, readonly [number, number]>>>
+> = {
+  us: {
+    alabama: [-6, -5],
+    alaska: [-9, -8],
+    arizona: [-7, -6],
+    arkansas: [-6, -5],
+    california: [-8, -7],
+    colorado: [-7, -6],
+    connecticut: [-5, -4],
+    delaware: [-5, -4],
+    'district of columbia': [-5, -4],
+    florida: [-6, -4],
+    georgia: [-5, -4],
+    hawaii: [-10, -10],
+    idaho: [-8, -6],
+    illinois: [-6, -5],
+    indiana: [-6, -4],
+    iowa: [-6, -5],
+    kansas: [-7, -5],
+    kentucky: [-6, -4],
+    louisiana: [-6, -5],
+    maine: [-5, -4],
+    maryland: [-5, -4],
+    massachusetts: [-5, -4],
+    michigan: [-6, -4],
+    minnesota: [-6, -5],
+    mississippi: [-6, -5],
+    missouri: [-6, -5],
+    montana: [-7, -6],
+    nebraska: [-7, -5],
+    nevada: [-8, -7],
+    'new hampshire': [-5, -4],
+    'new jersey': [-5, -4],
+    'new mexico': [-7, -6],
+    'new york': [-5, -4],
+    'north carolina': [-5, -4],
+    'north dakota': [-7, -5],
+    ohio: [-5, -4],
+    oklahoma: [-6, -5],
+    oregon: [-8, -6],
+    pennsylvania: [-5, -4],
+    'rhode island': [-5, -4],
+    'south carolina': [-5, -4],
+    'south dakota': [-7, -5],
+    tennessee: [-6, -4],
+    texas: [-7, -5],
+    utah: [-7, -6],
+    vermont: [-5, -4],
+    virginia: [-5, -4],
+    'washington state': [-8, -7],
+    'west virginia': [-5, -4],
+    wisconsin: [-6, -5],
+    wyoming: [-7, -6],
+  },
+  canada: {
+    'british columbia': [-8, -6],
+    alberta: [-7, -6],
+    saskatchewan: [-6, -6],
+    manitoba: [-6, -5],
+    ontario: [-6, -4],
+    quebec: [-5, -4],
+    'new brunswick': [-4, -3],
+    'nova scotia': [-4, -3],
+    'prince edward island': [-4, -3],
+    'newfoundland and labrador': [-4, -2.5],
+    yukon: [-7, -7],
+    'northwest territories': [-7, -6],
+    nunavut: [-7, -4],
+  },
+  australia: {
+    'new south wales': [9.5, 11],
+    victoria: [10, 11],
+    queensland: [10, 10],
+    'south australia': [9.5, 10.5],
+    'western australia': [8, 8],
+    tasmania: [10, 11],
+    'northern territory': [9.5, 9.5],
+    'australian capital territory': [10, 11],
+  },
+};
+
+/**
  * Plausible UTC-offset range per home region, daylight saving included.
  * Multi-zone countries keep their full range and the candidate gets the
  * benefit of the doubt: only a requirement no offset in the range can
@@ -2027,18 +2203,22 @@ function eligibilityCap(job: Job, candidate: CandidateContext): LocationCap | nu
   // can bridge a small shortfall, so a near miss is partial credit and
   // only a requirement standard hours cannot approach reaches the floor.
   if (requirements.length > 0) {
-    // A known home city narrows its country's range to that city's
-    // offsets: grading a Los Angeles home against the whole US range
-    // let it claim Eastern overlap it cannot keep. Several named
-    // cities union, keeping the benefit of the doubt between them;
-    // a region with no named city keeps its full range.
+    // A known home city or state/province narrows its country's range
+    // to that place's offsets: grading a Los Angeles or California
+    // home against the whole US range let it claim Eastern overlap it
+    // cannot keep. Several named places union, keeping the benefit of
+    // the doubt between them; a region with no named place keeps its
+    // full range.
     const homeText = regionText(candidate.homeLocation);
     const ranges = [...home.direct]
       .map((id) => {
-        const cities = CITY_OFFSET_RANGES[id];
-        if (cities) {
-          const matched = Object.entries(cities)
-            .filter(([city]) => new RegExp(`\\b${phrasePattern(city)}\\b`).test(homeText))
+        // City first, then state/province, then the whole region: a
+        // named city narrows further than its subdivision, and
+        // unioning the two would widen the city back out.
+        for (const table of [CITY_OFFSET_RANGES[id], SUBDIVISION_OFFSET_RANGES[id]]) {
+          if (!table) continue;
+          const matched = Object.entries(table)
+            .filter(([place]) => new RegExp(`\\b${phrasePattern(place)}\\b`).test(homeText))
             .map(([, range]) => range);
           if (matched.length > 0) {
             return [

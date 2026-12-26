@@ -189,6 +189,34 @@ function OutcomeForm({
   );
 }
 
+/**
+ * A load failure with its next action attached: the copy says "try
+ * again", so a retry control must exist beside it (the shared error
+ * rule in ui-states.tsx), disabled while the refetch is in flight.
+ */
+function LoadErrorNotice({
+  message,
+  t,
+  fetching,
+  onRetry,
+}: {
+  message: string;
+  t: (key: LocaleKey) => string;
+  fetching: boolean;
+  onRetry: () => void;
+}) {
+  return (
+    <NoticeState as="div" tone="alert">
+      <p>{message}</p>
+      <div className={styles.actions}>
+        <button type="button" disabled={fetching} aria-busy={fetching} onClick={onRetry}>
+          {t(fetching ? 'retrying' : 'retry')}
+        </button>
+      </div>
+    </NoticeState>
+  );
+}
+
 function MessageThread({
   request,
   owner,
@@ -239,7 +267,14 @@ function MessageThread({
       {open && (
         <div aria-label={t('referralsThreadTitle')}>
           {query.isPending && <LoadingState variant="inline" message={t('referralsThreadTitle')} />}
-          {query.error && <NoticeState tone="alert" message={t('referralsThreadLoadError')} />}
+          {query.error && (
+            <LoadErrorNotice
+              message={t('referralsThreadLoadError')}
+              t={t}
+              fetching={query.isFetching}
+              onRetry={() => void query.refetch()}
+            />
+          )}
           {query.data && query.data.items.length === 0 && (
             <p className={styles.muted}>{t('referralsThreadEmpty')}</p>
           )}
@@ -349,7 +384,14 @@ function ProfileSection({
       </h2>
       <p className={styles.muted}>{t('referralsProfileIntro')}</p>
       {query.isPending && <LoadingState variant="inline" message={t('referralsProfileTitle')} />}
-      {query.error && <NoticeState tone="alert" message={t('referralsProfileLoadError')} />}
+      {query.error && (
+        <LoadErrorNotice
+          message={t('referralsProfileLoadError')}
+          t={t}
+          fetching={query.isFetching}
+          onRetry={() => void query.refetch()}
+        />
+      )}
       {query.data && !profile && <p className={styles.muted}>{t('referralsProfileNone')}</p>}
       {profile && (
         <>
@@ -617,10 +659,22 @@ export default function ReferralsPanel() {
               <LoadingState variant="inline" message={t('referralsDirectoryTitle')} />
             )}
             {directory.error && (
-              <NoticeState tone="alert" message={t('referralsDirectoryLoadError')} />
+              <LoadErrorNotice
+                message={t(
+                  directory.data ? 'referralsDirectoryRefreshError' : 'referralsDirectoryLoadError',
+                )}
+                t={t}
+                fetching={directory.isFetching}
+                onRetry={() => void directory.refetch()}
+              />
+            )}
+            {directoryStale && directory.data && !directory.isPending && (
+              <LoadingState variant="inline" message={t('referralsDirectoryUpdating')} />
             )}
             {directory.data && directory.data.items.length === 0 && (
-              <p className={styles.muted}>{t('referralsDirectoryEmpty')}</p>
+              <p className={styles.muted} aria-busy={directoryStale}>
+                {t('referralsDirectoryEmpty')}
+              </p>
             )}
             {directory.data && directory.data.items.length > 0 && (
               <ul className={styles.list} aria-busy={directoryStale}>
