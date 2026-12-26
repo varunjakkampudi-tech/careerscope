@@ -10,7 +10,7 @@
  * for permissions the API confirms for this account; every decision is
  * audited server-side in the same transaction.
  */
-import { useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
   Archive,
   BookOpen,
@@ -53,6 +53,7 @@ import {
   contentAdminSummary,
   emptyContentEditorForm,
   NEW_CONTENT_DRAFT_KEY,
+  settleContentEditorFormAfterSave,
   switchContentEditorForm,
   type ContentEditorDrafts,
   type ContentEditorFormDraft,
@@ -64,6 +65,12 @@ import styles from './insights-admin.module.css';
 
 const post = (path: string, body: unknown) =>
   apiJson(path, { method: 'POST', body: JSON.stringify(body) });
+
+// Layout effects flush synchronously with the commit, so a ref updated
+// here can never lag a keystroke that has already rendered; on the
+// server (where layout effects warn and never run) fall back to a
+// passive effect, which is equally inert there.
+const useIsomorphicLayoutEffect = typeof window !== 'undefined' ? useLayoutEffect : useEffect;
 
 type VerificationStatus = 'unverified' | 'pending' | 'verified' | 'rejected' | 'suspended';
 type VerificationDecision = 'verified' | 'rejected' | 'suspended';
@@ -311,6 +318,18 @@ function ContentEditor({
     applyForm(switched.form);
   };
   const reset = () => leaveFor(NEW_CONTENT_DRAFT_KEY, emptyContentEditorForm(), false);
+  // Latest editor state for settling a confirmed save: the click
+  // handler's closure predates keystrokes typed while the save is in
+  // flight, so the completion must read current values, not captured
+  // ones, or those keystrokes would be cleared by the success reset.
+  // The ref is refreshed in a layout effect, not a passive one: a save
+  // completing between a keystroke's commit and the passive-effect
+  // flush would otherwise settle against the pre-keystroke snapshot
+  // and wipe that keystroke.
+  const latestEditorRef = useRef({ drafts, editingId, form: currentForm() });
+  useIsomorphicLayoutEffect(() => {
+    latestEditorRef.current = { drafts, editingId, form: currentForm() };
+  });
   const startEdit = (entry: AdminContentEntry) =>
     leaveFor(
       entry.id,
@@ -559,11 +578,33 @@ function ContentEditor({
           onClick={() => {
             // Clear the form only after the server confirms; a failed
             // save must leave every field intact so it can be retried.
+            // Snapshot the submitted form so edits typed while the save
+            // is in flight survive the success reset.
+            const submittedKey = editingId ?? NEW_CONTENT_DRAFT_KEY;
+            const submittedForm = currentForm();
             void (async () => {
               const saved = editingId
                 ? await onSave(editingId, payload)
                 : await onCreate({ slug: slug.trim(), ...payload });
-              if (saved) reset();
+              if (!saved) return;
+              const latest = latestEditorRef.current;
+              // Switching targets is disabled while a save is in
+              // flight; if the target somehow changed, never clear
+              // another target's form.
+              if ((latest.editingId ?? NEW_CONTENT_DRAFT_KEY) !== submittedKey) return;
+              const settled = settleContentEditorFormAfterSave({
+                drafts: latest.drafts,
+                currentKey: submittedKey,
+                submittedForm,
+                currentForm: latest.form,
+              });
+              setDrafts(settled.drafts);
+              setEditingId(settled.key === NEW_CONTENT_DRAFT_KEY ? null : settled.key);
+              // Staying on the same entry with preserved edits: the
+              // live form already holds them, so do not re-apply a
+              // snapshot over keystrokes still being typed.
+              if (!(settled.preservedEdits && settled.key === submittedKey && editingId !== null))
+                applyForm(settled.form);
             })();
           }}
         >

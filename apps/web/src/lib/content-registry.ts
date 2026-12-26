@@ -192,3 +192,106 @@ export function switchContentEditorForm(args: {
   }
   return { drafts: next, form: cloneContentEditorForm(nextForm) };
 }
+
+function contentEditorSectionsEqual(
+  left: readonly ContentEditorSectionDraft[],
+  right: readonly ContentEditorSectionDraft[],
+): boolean {
+  return (
+    left.length === right.length &&
+    left.every(
+      (section, index) =>
+        section.heading === right[index]!.heading && section.body === right[index]!.body,
+    )
+  );
+}
+
+function contentEditorFormsEqual(
+  left: ContentEditorFormDraft,
+  right: ContentEditorFormDraft,
+): boolean {
+  return (
+    left.slug === right.slug &&
+    left.title === right.title &&
+    left.summary === right.summary &&
+    left.metaTitle === right.metaTitle &&
+    left.metaDescription === right.metaDescription &&
+    contentEditorSectionsEqual(left.sections, right.sections)
+  );
+}
+
+/**
+ * Settle the editor after the server confirms a save or create.
+ * `submittedForm` is the snapshot taken when the save started and
+ * `currentForm` is the live form, so keystrokes typed while the save
+ * was in flight are never cleared by the success reset:
+ *
+ * - No edits since submit: the usual reset to the new-guide form,
+ *   restoring a stashed composing draft when one exists.
+ * - Editing an entry with edits since submit: stay on that entry with
+ *   the live form untouched; those edits are still unsaved and the
+ *   next save persists them. Clearing only the unchanged fields would
+ *   corrupt the entry form they belong to.
+ * - Creating with edits since submit: keep only the fields changed
+ *   since submit (per section heading/body) and clear the rest, so
+ *   the saved guide is not composed again by accident while the new
+ *   typing survives.
+ */
+export function settleContentEditorFormAfterSave(args: {
+  drafts: ContentEditorDrafts;
+  currentKey: string;
+  submittedForm: ContentEditorFormDraft;
+  currentForm: ContentEditorFormDraft;
+}): {
+  drafts: ContentEditorDrafts;
+  form: ContentEditorFormDraft;
+  key: string;
+  preservedEdits: boolean;
+} {
+  const { drafts, currentKey, submittedForm, currentForm } = args;
+  if (contentEditorFormsEqual(submittedForm, currentForm)) {
+    const switched = switchContentEditorForm({
+      drafts,
+      currentKey,
+      currentForm,
+      nextKey: NEW_CONTENT_DRAFT_KEY,
+      nextForm: emptyContentEditorForm(),
+      stashCurrent: false,
+    });
+    return {
+      drafts: switched.drafts,
+      form: switched.form,
+      key: NEW_CONTENT_DRAFT_KEY,
+      preservedEdits: false,
+    };
+  }
+  if (currentKey !== NEW_CONTENT_DRAFT_KEY)
+    return {
+      drafts,
+      form: cloneContentEditorForm(currentForm),
+      key: currentKey,
+      preservedEdits: true,
+    };
+  const cleared = emptyContentEditorForm();
+  const keepChanged = (submitted: string, current: string) =>
+    current === submitted ? '' : current;
+  const sections = contentEditorSectionsEqual(submittedForm.sections, currentForm.sections)
+    ? cleared.sections
+    : currentForm.sections.map((section, index) => ({
+        heading: keepChanged(submittedForm.sections[index]?.heading ?? '', section.heading),
+        body: keepChanged(submittedForm.sections[index]?.body ?? '', section.body),
+      }));
+  return {
+    drafts,
+    form: {
+      slug: keepChanged(submittedForm.slug, currentForm.slug),
+      title: keepChanged(submittedForm.title, currentForm.title),
+      summary: keepChanged(submittedForm.summary, currentForm.summary),
+      metaTitle: keepChanged(submittedForm.metaTitle, currentForm.metaTitle),
+      metaDescription: keepChanged(submittedForm.metaDescription, currentForm.metaDescription),
+      sections: sections.length > 0 ? sections : cleared.sections,
+    },
+    key: NEW_CONTENT_DRAFT_KEY,
+    preservedEdits: true,
+  };
+}

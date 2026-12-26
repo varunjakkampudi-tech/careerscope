@@ -314,3 +314,197 @@ test('ordinal and bound claims need the same claim in the source', () => {
   ] as const)
     assert.equal(evaluateAiRewrite(original, candidate).acceptable, true, candidate);
 });
+
+test('a supported number does not support a different noun (noun binding)', () => {
+  for (const [original, candidate] of [
+    // The swap itself: both numbers and both nouns are in the source,
+    // but paired the other way round.
+    ['led 5 engineers, saved 20 hours', 'Led 20 engineers'],
+    ['led 5 engineers, saved 20 hours', 'Saved 5 hours'],
+    ['led five engineers, saved twenty hours', 'Led twenty engineers'],
+    ['handled 100 tickets, supported 5 teams', 'Supported 100 teams'],
+    ['served 10k users, handled 5 services', 'Served 10k services'],
+    // A magnitude component does not support the bare count of its noun.
+    ['served 10k users', 'Served 10 users'],
+    // Percent and currency are units of their own.
+    ['cut errors 40%, handled 20 tickets', 'Handled 40 tickets'],
+    ['cut errors 40%, handled 20 tickets', 'Cut errors 20%'],
+    ['saved $500 budget, 20 hours weekly', 'Saved $20'],
+    ['saved 500 dollars, 20 hours weekly', 'Saved 20 dollars'],
+    // A bare or dated number does not support a new counted noun.
+    ['ranked 10 in class', 'Led 10 engineers'],
+    ['joined in 2020, built dashboard', 'Served 2020 users'],
+    // Spaced magnitudes and unit letters cannot borrow the noun after them.
+    ['served 10 users', 'Served 10 k users'],
+    ['served 10 users', 'Served 10 m users'],
+    ['served 10 users', 'Served 10 b users'],
+  ] as const)
+    assert.equal(evaluateAiRewrite(original, candidate).acceptable, false, candidate);
+});
+
+test('faithful number rewrites stay acceptable under noun binding', () => {
+  for (const [original, candidate] of [
+    ['led 5 engineers, saved 20 hours', 'Led 5 engineers, saved 20 hours'],
+    // Modifier insertion, synonyms and plural variants restate the pair.
+    ['led 5 engineers', 'Led 5 backend developers'],
+    ['saved 20 hours', 'Saved 20 hrs'],
+    ['built 3 applications', 'Built 3 apps'],
+    ['served 10 users daily', 'Served 10 daily users'],
+    ['handled 10 tickets', 'Handled 10 support tickets'],
+    // The noun may precede the number in the source.
+    ['team of 5', 'Worked with 5 people'],
+    ['5-member team', 'Worked with 5 people'],
+    ['engineers: 5', 'Worked with 5 engineers'],
+    // A range binds both ends to its noun.
+    ['led 5-10 engineers', 'Led 5 engineers'],
+    ['led 5-10 engineers', 'Led 10 engineers'],
+    // Spaced magnitude restates the same quantity and noun.
+    ['served 10000 users', 'Served 10 k users'],
+    ['served 10 k users', 'Served 10000 users'],
+    ['served 10k users', 'Served 10 k users'],
+    // Percent and currency units restate each other.
+    ['cut errors 40% across 5 services', 'Cut errors by 40 percent across 5 services'],
+    ['saved $500 yearly', 'Saved 500 dollars yearly'],
+    ['reduced latency to 10ms', 'Reduced latency to 10 ms'],
+    ['used k-means clustering for 10 segments', 'Used 10 k-means segments'],
+  ] as const)
+    assert.equal(evaluateAiRewrite(original, candidate).acceptable, true, candidate);
+});
+
+test('modifiers never launder support for a different head noun', () => {
+  for (const [original, candidate] of [
+    ['built 5 backend services, led 20 engineers', 'Led 5 backend engineers'],
+    ['handled 100 support tickets, led 5 engineers', 'Led 100 support engineers'],
+    ['wrote 20 user stories, served 5 customers', 'Served 20 users'],
+    ['built 5 service accounts', 'Built 5 services'],
+    ['built 3 machine learning models', 'Built 3 machines'],
+  ] as const)
+    assert.equal(evaluateAiRewrite(original, candidate).acceptable, false, candidate);
+  // Trailing adverbs are not the head, and a member/person team counts
+  // people, so these faithful restatements still pass.
+  for (const [original, candidate] of [
+    ['served 10 users daily', 'Served 10 daily users'],
+    ['handled 20 tickets weekly', 'Handled 20 tickets'],
+    ['5-person team', 'Worked with 5 people'],
+    ['led 5 engineers', 'Led 5-member team'],
+  ] as const)
+    assert.equal(evaluateAiRewrite(original, candidate).acceptable, true, candidate);
+});
+
+test('a noun before the number is judged when no noun follows it', () => {
+  for (const [original, candidate] of [
+    ['led 5 engineers, saved 20 hours', 'Led a team of 20'],
+    ['led 5 engineers, saved 20 hours', 'Engineers led: 20'],
+    ['led 5 engineers, saved 20 hours', 'Team size: 20'],
+    ['saved 500 dollars, worked 20 hours', 'Saved 20 $'],
+    ['built React dashboard, handled 18 tickets', 'Upgraded React to 18'],
+    ['handled 18 tickets, built React dashboard', 'React version 18'],
+    // Counting teams is not a team size.
+    ['supported 5 teams', 'Worked with a team of 5'],
+  ] as const)
+    assert.equal(evaluateAiRewrite(original, candidate).acceptable, false, candidate);
+  for (const [original, candidate] of [
+    ['led 5 engineers', 'Led a team of 5'],
+    ['led 5 engineers', 'Led team size 5'],
+    ['team size: 5', 'Worked with 5 people'],
+    ['user count: 10000', '10000 users'],
+    ['ticket volume 200', 'Handled 200 tickets'],
+    ['upgraded React version 18', 'Upgraded React to 18'],
+    ['upgraded React version 18', 'Upgraded to version 18'],
+    ['saved 500 dollars', 'Saved 500 $'],
+  ] as const)
+    assert.equal(evaluateAiRewrite(original, candidate).acceptable, true, candidate);
+});
+
+test('percent binding survives punctuation after the sign', () => {
+  for (const candidate of ['Cut errors 40%', 'Cut errors 40%.', 'Cut errors (40%)'])
+    assert.equal(
+      evaluateAiRewrite('cut errors 40%, handled 20 tickets', candidate).acceptable,
+      true,
+      candidate,
+    );
+  // The swapped percent is still an invention, punctuation or not.
+  assert.equal(
+    evaluateAiRewrite('cut errors 40%, handled 20 tickets', 'Cut errors 20%.').acceptable,
+    false,
+  );
+});
+
+test('filler between a candidate number and its noun does not escape binding', () => {
+  for (const candidate of [
+    'Led 20 or more engineers',
+    'Led 20 of the engineers',
+    'Led 20 in total engineers',
+    'Led (20) engineers',
+    'Led 20: engineers',
+    'Led 20–engineers',
+    'Led 20 [engineers]',
+    'Led 20/engineers',
+    'Led 20, engineers',
+  ])
+    assert.equal(
+      evaluateAiRewrite('led 5 engineers, saved 20 hours', candidate).acceptable,
+      false,
+      candidate,
+    );
+  // The same filler in a faithful rewrite still passes, and an
+  // invented trailing bound is a bound claim, not a bare count.
+  assert.equal(evaluateAiRewrite('led 20 engineers', 'Led 20 of the engineers').acceptable, true);
+  assert.equal(evaluateAiRewrite('led 20 engineers', 'Led 20 or more engineers').acceptable, false);
+  assert.equal(
+    evaluateAiRewrite('led 20 or more engineers', 'Led at least 20 engineers').acceptable,
+    true,
+  );
+});
+
+test('an unbound source value cannot borrow a noun from another clause', () => {
+  for (const [original, candidate] of [
+    ['saved 20, improved engineer onboarding, led team', 'Led 20 engineers'],
+    ['saved 20, built dashboard for engineers, led team', 'Led 20 engineers'],
+    ['saved 20 for engineers, led team', 'Led 20 engineers'],
+    // A component of a scaled phrase gets no escape either.
+    ['served 10k users, built dashboard for engineers', 'Led 10 engineers'],
+    ['led migration, served 10k users, built dashboard for engineers', 'Led 10 engineers'],
+    ['served ten thousand users, led migration for engineers', 'Led 10 engineers'],
+  ] as const)
+    assert.equal(evaluateAiRewrite(original, candidate).acceptable, false, candidate);
+  // A head noun in the same clause segment still supports the value.
+  assert.equal(evaluateAiRewrite('users reached 10000', 'Served 10000 users').acceptable, true);
+  assert.equal(
+    evaluateAiRewrite('ticket volume reached 200', 'Handled 200 tickets').acceptable,
+    true,
+  );
+});
+
+test('elliptical and range quantities inherit the head they restate', () => {
+  for (const [original, candidate] of [
+    ['handled 100 tickets in January, 200 in February', 'Handled 200 tickets'],
+    ['increased users 100 to 200', 'Increased to 200 users'],
+    ['increased users 100 to 200', 'Increased users from 100 to 200'],
+    ['grew users from 100 to 200', 'Served 100 users'],
+  ] as const)
+    assert.equal(evaluateAiRewrite(original, candidate).acceptable, true, candidate);
+  // An elliptical candidate count is judged on the inherited head too.
+  assert.equal(
+    evaluateAiRewrite(
+      'handled 100 tickets in January, saved 20 hours in February',
+      'Handled 100 tickets in January, 20 in February',
+    ).acceptable,
+    false,
+  );
+});
+
+test('long modifier chains and conjunctions still reach the head noun', () => {
+  for (const [original, candidate] of [
+    ['led 5 engineers', 'Led 5 backend platform reliability software engineers'],
+    ['led 5 backend and frontend engineers', 'Led 5 engineers'],
+    ['led 5 engineers', 'Led 5 backend and frontend engineers'],
+    ['built 5 backend and frontend services', 'Built 5 services'],
+  ] as const)
+    assert.equal(evaluateAiRewrite(original, candidate).acceptable, true, candidate);
+  // A conjunction after a plural head does not move the count.
+  assert.equal(
+    evaluateAiRewrite('led 5 engineers and managers', 'Led 5 managers').acceptable,
+    false,
+  );
+});

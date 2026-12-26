@@ -667,7 +667,49 @@ interface RemoteRegion {
 }
 
 const REMOTE_REGIONS: readonly RemoteRegion[] = [
-  { id: 'india', phrases: ['india'], within: ['asia', 'apac'] },
+  {
+    id: 'india',
+    phrases: ['india'],
+    // State names imply India when no country is stated ("Kakinada,
+    // Andhra Pradesh"); an explicit different country still wins over
+    // them in `candidateRegions` ("Punjab, Pakistan").
+    places: [
+      'andhra pradesh',
+      'telangana',
+      'karnataka',
+      'tamil nadu',
+      'kerala',
+      'maharashtra',
+      'gujarat',
+      'rajasthan',
+      'punjab',
+      'haryana',
+      'uttar pradesh',
+      'madhya pradesh',
+      'west bengal',
+      'bihar',
+      'odisha',
+      'orissa',
+      'assam',
+      'jharkhand',
+      'chhattisgarh',
+      'uttarakhand',
+      'himachal pradesh',
+      'arunachal pradesh',
+      'jammu and kashmir',
+      'ladakh',
+      'goa',
+      'manipur',
+      'meghalaya',
+      'mizoram',
+      'nagaland',
+      'tripura',
+      'sikkim',
+      'puducherry',
+      'pondicherry',
+    ],
+    within: ['asia', 'apac'],
+  },
   {
     id: 'us',
     phrases: ['united states of america', 'united states', 'u.s.a.', 'usa', 'u.s.', 'us'],
@@ -747,6 +789,9 @@ const REMOTE_REGIONS: readonly RemoteRegion[] = [
     within: ['latam', 'americas'],
   },
   { id: 'chile', phrases: ['chile'], places: ['santiago'], within: ['latam', 'americas'] },
+  // No `places`: its capital shares a name with a US city in the coordinate
+  // table, so a bare city name must never imply this country.
+  { id: 'costa-rica', phrases: ['costa rica'], within: ['latam', 'americas'] },
   { id: 'peru', phrases: ['peru'], places: ['lima'], within: ['latam', 'americas'] },
   {
     id: 'australia',
@@ -1105,6 +1150,91 @@ const REGION_PLACE_RES = new Map(
     ),
   ]),
 );
+/** City/state names only, without the region's own phrases. */
+const REGION_CITY_RES = new Map(
+  REMOTE_REGIONS.filter((region) => (region.places ?? []).length > 0).map((region) => [
+    region.id,
+    new RegExp(`\\b(?:${(region.places ?? []).map(phrasePattern).join('|')})\\b`),
+  ]),
+);
+
+/** Supranational regions; every other region id is a country. */
+const SUPRANATIONAL = new Set([
+  'eu',
+  'eea',
+  'europe',
+  'emea',
+  'apac',
+  'asia',
+  'oceania',
+  'north-america',
+  'latam',
+  'americas',
+  'middle-east',
+  'africa',
+]);
+
+/**
+ * Regions a place states outright, as a standalone segment: the
+ * "Pakistan" in "Hyderabad, Pakistan", the "Canada" in "Remote - Canada,
+ * US", a parenthetical "(Canada only)". A country word buried in a
+ * qualifier is not a stated country — "Chennai (US shift)" and "Chennai
+ * (England client)" are Chennai postings, and reading the qualifier as
+ * the country turned a same-metro match into a different-country miss.
+ */
+function statedRegions(place: string, countriesOnly = false): Set<string> {
+  const segments = regionText(place)
+    .split(/[,/|;]|\s+[-–—]\s+/)
+    .flatMap((segment) => {
+      const trimmed = segment.trim();
+      // Parenthetical contents are segments of their own, so "(Canada
+      // only)" states Canada while "(US shift)" states nothing; the
+      // text outside the parentheses is judged without them.
+      const parenthetical = [...trimmed.matchAll(/\(([^)]*)\)/g)].map((match) => match[1] ?? '');
+      return [trimmed.replace(/\([^)]*\)/g, ' ').trim(), ...parenthetical];
+    })
+    .map((segment) => segment.replace(/\s+/g, ' ').trim())
+    .filter(Boolean);
+  const found = new Set<string>();
+  for (const region of REMOTE_REGIONS) {
+    if (countriesOnly && SUPRANATIONAL.has(region.id)) continue;
+    const exact = new RegExp(
+      `^(?:the\\s+)?(?:${region.phrases.map(phrasePattern).join('|')})(?:\\s+only)?$`,
+    );
+    if (segments.some((segment) => exact.test(segment))) found.add(region.id);
+  }
+  return found;
+}
+
+/** Countries a place states outright ("Hyderabad, Pakistan" → Pakistan). */
+function statedCountries(place: string): Set<string> {
+  return statedRegions(place, true);
+}
+
+/**
+ * Countries a place implies through a known city or state ("Toronto" →
+ * Canada, "Chennai (US shift)" → India). The shared `countryOfPlace`
+ * trusts any country word anywhere in the string, so it is only a
+ * fallback when no city or state implies anything ("based in India"):
+ * a qualifier like a US shift must not move Chennai to the US.
+ */
+function impliedCountries(place: string): Set<string> {
+  const found = new Set<string>();
+  for (const city of citiesOf(place)) {
+    const country = countryOfPlace(city.name);
+    if (country) found.add(country);
+  }
+  const text = regionText(place);
+  for (const region of REMOTE_REGIONS) {
+    if (SUPRANATIONAL.has(region.id)) continue;
+    if (REGION_CITY_RES.get(region.id)?.test(text)) found.add(region.id);
+  }
+  if (found.size === 0) {
+    const fallback = countryOfPlace(place);
+    if (fallback) found.add(fallback);
+  }
+  return found;
+}
 
 /** Every region a captured restriction list names. */
 function regionsNamedIn(list: string): string[] {
@@ -1124,6 +1254,70 @@ function collectRestrictions(text: string, patterns: readonly RegExp[]): Set<str
     }
   }
   return found;
+}
+
+const PREFERENCE_MARKER_RE = /\bprefer\w*\b|\bideally\b|\bnice to have\b|\ba plus\b/;
+
+/**
+ * Sentences that can carry a hard rule. Interrogative chunks are
+ * screening questions, not stated requirements ("Are you legally
+ * authorized to work in the United States?" must not cap anyone), so
+ * they are dropped. A preference clause is removed clause-by-clause
+ * rather than dropping its whole sentence: "must be authorized to work
+ * in Canada and French speakers are preferred" keeps the hard rule,
+ * while a sentence whose only content is the preference ("candidates
+ * based in Canada are preferred") is soft and drops out entirely.
+ */
+function hardSentences(text: string): string[] {
+  // Dotted abbreviations would otherwise split mid-phrase ("U.S. work
+  // authorization required" at the second dot).
+  const protectedText = text
+    .replace(/\bu\.s\.a\./g, 'usa')
+    .replace(/\bu\.s\./g, 'us')
+    .replace(/\bu\.k\./g, 'uk')
+    .replace(/\bu\.a\.e\./g, 'uae')
+    .replace(/\be\.g\./g, 'eg')
+    .replace(/\bi\.e\./g, 'ie');
+  const sentences: string[] = [];
+  for (const raw of protectedText.split(/(?<=[.!?])\s+|\n+|\|/)) {
+    let sentence = raw.trim();
+    if (!sentence || sentence.endsWith('?')) continue;
+    if (PREFERENCE_MARKER_RE.test(sentence)) {
+      // Parenthetical, trailing/middle, then leading preference clauses.
+      sentence = sentence.replace(/\([^)]*\)/g, (parenthetical) =>
+        PREFERENCE_MARKER_RE.test(parenthetical) ? ' ' : parenthetical,
+      );
+      sentence = sentence.replace(
+        /\s*(?:,|;|\band\b|\bbut\b)\s*[^,;]*(?:\bprefer\w*\b|\bideally\b|\bnice to have\b|\ba plus\b)[^,;]*(?=\s*(?:,|;|$|[.!]$))/g,
+        '',
+      );
+      sentence = sentence.replace(
+        /^[^,;]*(?:\bprefer\w*\b|\bideally\b|\bnice to have\b|\ba plus\b)[^,;]*\s*(?:,|;|\band\b|\bbut\b)\s*/,
+        '',
+      );
+      sentence = sentence.replace(/\s+/g, ' ').trim();
+      // A preference marker governing the whole remaining sentence is a
+      // soft rule, unless a hard modal in the same sentence says the
+      // requirement itself is not optional.
+      if (
+        PREFERENCE_MARKER_RE.test(sentence) &&
+        !/\b(?:must|required|requirement|cannot|can't|not eligible|not open)\b/.test(sentence)
+      ) {
+        continue;
+      }
+      if (!sentence) continue;
+    }
+    sentences.push(sentence);
+  }
+  return sentences;
+}
+
+/** Comma/semicolon/conjunction clauses of one sentence. */
+function clausesOf(sentence: string): string[] {
+  return sentence
+    .split(/\s*(?:,|;)\s*|\s+\band\b\s+|\s+\bbut\b\s+/)
+    .map((clause) => clause.trim())
+    .filter(Boolean);
 }
 
 /**
@@ -1152,10 +1346,7 @@ function remoteRestriction(job: Job): { hard: Set<string>; soft: Set<string> } {
   ) {
     soft.clear();
   }
-  const hardText = text
-    .split(/(?<=[.!?])\s+|\n+|;|\|/)
-    .filter((chunk) => !/\bprefer(?:red|ence)?\b|\bideally\b/.test(chunk))
-    .join('\n');
+  const hardText = hardSentences(text).join('\n');
   return { hard: collectRestrictions(hardText, HARD_RESTRICTION_RES), soft };
 }
 
@@ -1175,24 +1366,671 @@ function regionAncestors(id: string): Set<string> {
 /**
  * Regions the candidate's known places put them in: `direct` as named,
  * `expanded` with every containing region. Preferred locations count, as
- * they did for the India/US/UK check this replaces.
+ * they did for the India/US/UK check this replaces. Eligibility checks
+ * (work authorisation, exclusion, timezone) pass `homeOnly`: wanting to
+ * move somewhere is intent that can satisfy a residence restriction, but
+ * it is not legal authorisation, a current base, or a current timezone.
  */
-function candidateRegions(candidate: CandidateContext): {
+function candidateRegions(
+  candidate: CandidateContext,
+  homeOnly = false,
+): {
   direct: Set<string>;
   expanded: Set<string>;
 } {
   const direct = new Set<string>();
-  for (const place of [candidate.homeLocation, ...candidate.locations]) {
-    const known = countryOfPlace(place);
-    if (known) direct.add(known);
+  const places = homeOnly
+    ? [candidate.homeLocation]
+    : [candidate.homeLocation, ...candidate.locations];
+  for (const place of places) {
+    // A stated country suppresses same-name-city implications that
+    // conflict with it: "Hyderabad, Pakistan" is not in India, "London,
+    // Canada" is not in the UK, "Paris, Texas, US" is not in France,
+    // and "San Jose, Costa Rica" is not in the US. Compatible
+    // implications survive ("Berlin, Europe" is still Germany).
+    const stated = statedRegions(place);
+    // Without a stated region, the city/state implication anchors the
+    // place instead, so a qualifier country word ("Chennai (US
+    // shift)") cannot add a second, conflicting home region.
+    const anchor = stated.size > 0 ? stated : impliedCountries(place);
+    const compatible = (id: string) =>
+      anchor.size === 0 ||
+      [...anchor].some(
+        (explicit) =>
+          explicit === id || regionAncestors(id).has(explicit) || regionAncestors(explicit).has(id),
+      );
+    for (const id of stated) direct.add(id);
+    for (const id of impliedCountries(place)) if (compatible(id)) direct.add(id);
     const text = regionText(place);
     for (const region of REMOTE_REGIONS) {
-      if (REGION_PLACE_RES.get(region.id)?.test(text)) direct.add(region.id);
+      if (compatible(region.id) && REGION_PLACE_RES.get(region.id)?.test(text)) {
+        direct.add(region.id);
+      }
     }
   }
   const expanded = new Set(direct);
   for (const id of direct) for (const ancestor of regionAncestors(id)) expanded.add(ancestor);
   return { direct, expanded };
+}
+
+/* -------------------------------------------------------------------------- */
+/* Eligibility caps (7.05 siblings): work authorisation, excluded regions,   */
+/* timezone overlap. Each is a cap on the location score, never a raise: a   */
+/* stated requirement the candidate's home region cannot meet must not be    */
+/* averaged away by a matching city or an unrestricted-remote headline, and  */
+/* an unknown home region stays unknown (0.5), never a fabricated mismatch.  */
+/* Reason codes reuse the existing location templates; no new copy.          */
+/* -------------------------------------------------------------------------- */
+
+interface LocationCap {
+  score: number;
+  reason: string;
+  reasonCode: 'locationOutside' | 'locationUnstated';
+}
+
+/**
+ * Work-authorisation wording naming a region ("must be authorized to work
+ * in Canada", "right to work in the UK", "US work authorization required").
+ * A bare mention of sponsorship is not enough on its own; see the
+ * no-sponsorship rule in `eligibilityCap`.
+ */
+const WORK_AUTH_RES: readonly RegExp[] = [
+  new RegExp(
+    `\\b(?:legally\\s+)?(?:authorized|authorised|eligible|entitled|permitted|able|allowed)\\s+to\\s+work\\s+(?:in|within)\\s+${L}\\b`,
+    'g',
+  ),
+  new RegExp(
+    `\\b(?:right|permission|authorization|authorisation|eligibility)[-\\s]+to[-\\s]+work\\s+(?:in|within)\\s+${L}\\b`,
+    'g',
+  ),
+  new RegExp(
+    `\\bwork\\s+(?:authorization|authorisation|permit|visa)\\s+(?:for|in)\\s+${L}\\b`,
+    'g',
+  ),
+  // "Canada work visa required" is a requirement; "US work visa
+  // sponsorship" is an offer, so sponsorship after the visa cancels it.
+  new RegExp(
+    `\\b${L}\\s+work\\s+(?:authorization|authorisation|permit|visa)\\b(?!\\s+sponsorship\\b)`,
+    'g',
+  ),
+  new RegExp(`\\b(?:authorization|authorisation)\\s+(?:to\\s+work\\s+)?(?:in|for)\\s+${L}\\b`, 'g'),
+];
+
+/**
+ * Excluded-region wording ("worldwide except India", "we cannot hire
+ * candidates based in India", "India residents are not eligible"). The
+ * named regions are where the candidate must NOT be based — reading them
+ * as an allowed list would invert the posting.
+ */
+const EXCLUDED_REGION_RES: readonly RegExp[] = [
+  new RegExp(
+    `\\bnot\\s+(?:open|available)\\s+to\\s+(?:candidates?\\s+|applicants?\\s+|residents?\\s+)?(?:based\\s+|located\\s+|residing\\s+|living\\s+)?(?:in\\s+|from\\s+|of\\s+)?${L}\\b`,
+    'g',
+  ),
+  new RegExp(
+    `\\b(?:cannot|can not|can't|unable to|do not|don't|will not|won't|not able to)\\s+(?:currently\\s+)?(?:hire|employ|engage|onboard|contract with)\\s+(?:candidates?\\s+|applicants?\\s+|anyone\\s+|people\\s+)?(?:based\\s+|located\\s+|residing\\s+|living\\s+)?(?:in|from)\\s+${L}\\b`,
+    'g',
+  ),
+  new RegExp(`\\bnot\\s+(?:hiring|employing)\\s+(?:candidates?\\s+)?(?:in|from)\\s+${L}\\b`, 'g'),
+  new RegExp(
+    `\\b${L}\\s+(?:residents?|candidates?|applicants?)\\s+(?:are\\s+)?not\\s+(?:eligible|considered|accepted)\\b`,
+    'g',
+  ),
+  new RegExp(
+    `\\b${L}[- ]based\\s+(?:candidates?|applicants?)\\s+(?:are\\s+)?not\\s+(?:eligible|considered|accepted)\\b`,
+    'g',
+  ),
+  new RegExp(
+    `\\b(?:candidates?|applicants?|residents?)\\s+(?:based\\s+|located\\s+|residing\\s+|living\\s+)?(?:in|from)\\s+${L}\\s+(?:are\\s+)?not\\s+(?:eligible|considered|accepted)\\b`,
+    'g',
+  ),
+  new RegExp(
+    `\\bno\\s+(?:candidates?|applicants?)\\s+(?:based\\s+|located\\s+|residing\\s+)?(?:in|from)\\s+${L}\\b`,
+    'g',
+  ),
+];
+
+/**
+ * Bare "except/excluding <region>" is only an eligibility exclusion
+ * with eligibility context in its sentence: "worldwide except India"
+ * excludes, "benefits vary by country, excluding India where a separate
+ * plan applies" and "remote except in India, where it is hybrid" do
+ * not. Kept apart from the strong patterns above, which carry their
+ * context in the wording itself.
+ */
+const BARE_EXCEPT_RE = new RegExp(
+  `\\b(?:except|excluding|excludes?)\\s+(?:for\\s+)?(?:candidates?\\s+|applicants?\\s+)?(?:based\\s+|located\\s+|residing\\s+|living\\s+)?(?:in\\s+|from\\s+)?${L}\\b`,
+  'g',
+);
+const EXCLUSION_CONTEXT_RE =
+  /\b(?:worldwide|globally|global|anywhere|any country|all countries|every country|countries|regions|candidates?|applicants?|residents?|hiring|hire|eligible|eligibility|open to|apply|applications?|remote|work from|based|located|residing|living)\b/;
+const EXCLUSION_VETO_RE =
+  /\b(?:benefits?|compensation|insurance|perks?|leave|salary|payroll|pension|401\(?k\)?|separate plan)\b/;
+
+/** "No visa sponsorship" style wording; sponsorship on offer never matches. */
+const NO_SPONSORSHIP_RE =
+  /\bno\s+(?:visa\s+|work\s+)?sponsorship\b|\bsponsorship\s+(?:is\s+)?not\s+(?:available|offered|provided)\b|\bsponsorship\s+(?:is\s+)?unavailable\b|\bnot\s+sponsoring\b|\b(?:unable to|cannot|can not|can't|do not|don't|will not|won't)\s+(?:offer\s+|provide\s+)?(?:visa\s+)?sponsor(?:ship)?\b|\bwithout\s+(?:visa\s+)?sponsorship\b/;
+
+/**
+ * Sponsorship on offer cancels an authorisation requirement in the
+ * same sentence: the employer will arrange the permission, so lacking
+ * it today is not ineligibility. "No sponsorship available" is the
+ * opposite statement and never counts (checked against
+ * `NO_SPONSORSHIP_RE` at the call site).
+ */
+const SPONSORSHIP_AVAILABLE_RE =
+  /\b(?:visa\s+|work\s+)?sponsorship\s+(?:is\s+|will\s+be\s+)?(?:available|provided|offered|arranged)\b|\bsponsorship\s+for\s+(?:candidates?|applicants?)\b|\bwe\s+sponsor\b|\b(?:can|could|will|able to|happy to|willing to)\s+sponsor\b|\boffers?\s+(?:\w+\s+){0,3}?(?:visa\s+)?sponsorship\b|\bprovides?\s+(?:visa\s+)?sponsorship\b/;
+
+/**
+ * Negated requirement wording in a clause cancels the authorisation
+ * or timezone rule in that clause ("work authorization in Canada is
+ * not required", "no need to overlap 4 hours with EST"). Deliberately
+ * scoped to need/require verbs: a bare "do not" would also cancel
+ * "do not apply unless authorized…", which is a real requirement.
+ */
+const REQUIREMENT_NEGATION_RE =
+  /\b(?:do not|does not|don't|doesn't|did not|will not|won't|would not)\s+(?:need|have to|require)\b|\bneed not\b|\bno need\b|\bnot\s+(?:required|necessary|needed)\b|\b(?:isn't|aren't|is not|are not)\s+(?:required|necessary|needed)\b|\bno\s+(?:requirement|work authorization|work authorisation|authorization|authorisation)\b|\bno\b[^,;]{0,30}\brequired\b|\bwithout\s+(?:needing|requiring)\b/;
+
+/**
+ * Authorisation required without naming a region ("must have valid
+ * work authorization"). The region then comes from the posting's own
+ * place, exactly as with no-sponsorship wording.
+ */
+const GENERIC_AUTH_RE =
+  /\b(?:must|required to|need to|needs to|have to|has to)\s+(?:have|hold|possess)\s+(?:a\s+|an\s+|valid\s+|legal\s+|current\s+)*(?:work\s+)?(?:authorization|authorisation|permit|visa|right[- ]to[- ]work)\b|\bvalid\s+work\s+(?:authorization|authorisation|permit)\b|\bwork\s+(?:authorization|authorisation|permit)\s+(?:is\s+)?required\b|\bright[- ]to[- ]work\s+(?:is\s+)?required\b|\blegally\s+(?:authorized|authorised|eligible)\s+to\s+work\b(?!\s+(?:in|within)\b)/;
+
+/**
+ * Sentence-level trigger gate for `eligibilityCap`. Every branch of
+ * every pattern above contains at least one of these words (work /
+ * authori… / permit / visa / right for authorisation, sponsor for
+ * sponsorship, except / exclud / hire / employ / engage / onboard /
+ * contract / open / available / eligible / considered / accepted /
+ * candidates / applicants / residents for exclusion, overlap / within
+ * for timezone), so skipping a sentence without them cannot skip a
+ * match. Keep in step with the pattern lists: a new branch whose
+ * wording contains none of these words would be dead code, which is
+ * exactly the defect this gate replaces.
+ */
+const ELIGIBILITY_TRIGGER_RE =
+  /work|visa|sponsor|except|exclud|hire|hiring|employ|engage|onboard|contract|eligible|considered|accepted|candidates|applicants|residents|overlap|within|authori[sz]|permit|right|permission|open|available/;
+
+/**
+ * Named timezones a posting can anchor an overlap requirement to, as UTC
+ * offsets in hours. Abbreviations with two common meanings (CST, BST) are
+ * left out rather than guessed; IST is India Standard Time here, matching
+ * the product's primary market, and is also spelled out in full.
+ */
+const ZONE_OFFSETS: readonly (readonly [string, number])[] = [
+  ['india standard time', 5.5],
+  ['central european time', 1],
+  ['greenwich mean time', 0],
+  ['coordinated universal time', 0],
+  ['us eastern time', -5],
+  ['us pacific time', -8],
+  ['us central time', -6],
+  ['us mountain time', -7],
+  ['eastern standard time', -5],
+  ['eastern daylight time', -4],
+  ['pacific standard time', -8],
+  ['pacific daylight time', -7],
+  ['central standard time', -6],
+  ['mountain standard time', -7],
+  ['eastern time', -5],
+  ['pacific time', -8],
+  ['central time', -6],
+  ['mountain time', -7],
+  ['ist', 5.5],
+  ['cest', 2],
+  ['cet', 1],
+  ['eest', 3],
+  ['eet', 2],
+  ['gmt', 0],
+  ['utc', 0],
+  ['edt', -4],
+  ['est', -5],
+  ['cdt', -5],
+  ['mdt', -6],
+  ['mst', -7],
+  ['pdt', -7],
+  ['pst', -8],
+  ['akst', -9],
+  ['hst', -10],
+  ['sast', 2],
+  ['gst', 4],
+  ['pkt', 5],
+  ['sgt', 8],
+  ['hkt', 8],
+  ['jst', 9],
+  ['kst', 9],
+  ['aedt', 11],
+  ['aest', 10],
+  ['nzst', 12],
+];
+// Numeric offsets first: with bare `utc`/`gmt` earlier in the
+// alternation, "UTC+5:30" matched as plain UTC and the offset was lost.
+const ZONE_PATTERN = `(?:(?:utc|gmt)\\s*[+-]\\s*\\d{1,2}(?::\\d{2})?|${ZONE_OFFSETS.map(([name]) => phrasePattern(name)).join('|')})`;
+/** A zone as overlap wording names it: "the EST timezone", "Eastern-Time". */
+const ZONE_CAPTURE = `(?:the\\s+)?(${ZONE_PATTERN})(?:\\s+time ?zone)?`;
+
+function zoneOffsetHours(zone: string): number | null {
+  // Numeric first on the raw capture: hyphen normalisation for named
+  // zones ("Eastern-Time") would eat the sign in "UTC-5".
+  const numeric = /^(?:utc|gmt)\s*([+-])\s*(\d{1,2})(?::(\d{2}))?$/.exec(zone.trim());
+  const normalized = zone.trim().replace(/-/g, ' ');
+  if (numeric) {
+    const magnitude = Number(numeric[2]) + Number(numeric[3] ?? 0) / 60;
+    return numeric[1] === '-' ? -magnitude : magnitude;
+  }
+  const found = ZONE_OFFSETS.find(([name]) => name === normalized);
+  return found ? found[1] : null;
+}
+
+// Timezone wording: "4 hours of overlap", "minimum 4-hour overlap",
+// "overlap 4h with UTC+5:30", "overlap with the EST timezone".
+const OVERLAP_RES = [
+  new RegExp(
+    `\\b(\\d+(?:\\.\\d+)?)\\s*(?:\\+|or more)?\\s*-?\\s*(?:hours?|hrs?|h)\\b\\s*(?:of\\s+)?(?:overlap|overlapping)\\s+with\\s+${ZONE_CAPTURE}\\b`,
+    'g',
+  ),
+  new RegExp(
+    `\\boverlap(?:ping)?\\s+(?:of\\s+)?(?:at least\\s+|minimum\\s+(?:of\\s+)?)?(\\d+(?:\\.\\d+)?)\\s*-?\\s*(?:hours?|hrs?|h)\\b\\s+with\\s+${ZONE_CAPTURE}\\b`,
+    'g',
+  ),
+];
+const OVERLAP_ZONE_FIRST_RE = new RegExp(
+  `\\boverlap\\s+with\\s+${ZONE_CAPTURE}\\b\\s*(?:of\\s+|for\\s+)?(?:at least\\s+)?(\\d+(?:\\.\\d+)?)\\s*-?\\s*(?:hours?|hrs?|h)\\b`,
+  'g',
+);
+const WITHIN_ZONE_RE = new RegExp(
+  `\\bwithin\\s+(?:\\+\\/-|\u00b1)?\\s*(\\d+(?:\\.\\d+)?)\\s*-?\\s*(?:hours?|hrs?|h)\\b\\s+of\\s+${ZONE_CAPTURE}\\b`,
+  'g',
+);
+// A stated requirement carries a modal/minimum marker or stands as a
+// bare requirement fragment; a descriptive sentence about the
+// current team ("team currently has 4 hours of overlap with CET")
+// states no requirement and must not cap anyone.
+const TIMEZONE_REQUIREMENT_MARKER_RE =
+  /\b(?:must|required|requires|requirement|need|needs|at least|minimum|min\.|expected|ability|able to|should)\b/;
+const TIMEZONE_DESCRIPTIVE_RE = /\b(?:currently|team|we|our|existing|already)\b/;
+
+/**
+ * A bare region-list clause ("…in the US and Canada") continues a
+ * negated authorisation clause's list; a clause with its own rule
+ * does not.
+ */
+const BARE_REGION_LIST_RE = new RegExp(
+  `^(?:the\\s+)?(?:${REGION_PHRASE})(?:\\s*(?:,|\\bor\\b|\\band\\b)\\s*(?:the\\s+)?(?:${REGION_PHRASE}))*$`,
+);
+
+/**
+ * Plausible UTC-offset range per home region, daylight saving included.
+ * Multi-zone countries keep their full range and the candidate gets the
+ * benefit of the doubt: only a requirement no offset in the range can
+ * meet is a mismatch. The narrowest matching region wins, so a Berlin
+ * home is graded as Germany, not as all of EMEA.
+ */
+const REGION_OFFSET_RANGES: Readonly<Record<string, readonly [number, number]>> = {
+  india: [5.5, 5.5],
+  pakistan: [5, 5],
+  bangladesh: [6, 6],
+  'sri-lanka': [5.5, 5.5],
+  nepal: [5.75, 5.75],
+  singapore: [8, 8],
+  china: [8, 8],
+  taiwan: [8, 8],
+  'hong-kong': [8, 8],
+  malaysia: [8, 8],
+  philippines: [8, 8],
+  japan: [9, 9],
+  'south-korea': [9, 9],
+  vietnam: [7, 7],
+  thailand: [7, 7],
+  indonesia: [7, 9],
+  australia: [8, 11],
+  'new-zealand': [12, 13],
+  uae: [4, 4],
+  'saudi-arabia': [3, 3],
+  qatar: [3, 3],
+  israel: [2, 3],
+  turkey: [3, 3],
+  egypt: [2, 3],
+  'south-africa': [2, 2],
+  nigeria: [1, 1],
+  kenya: [3, 3],
+  ghana: [0, 0],
+  uk: [0, 1],
+  ireland: [0, 1],
+  portugal: [0, 1],
+  germany: [1, 2],
+  france: [1, 2],
+  netherlands: [1, 2],
+  spain: [1, 2],
+  italy: [1, 2],
+  poland: [1, 2],
+  sweden: [1, 2],
+  denmark: [1, 2],
+  norway: [1, 2],
+  austria: [1, 2],
+  belgium: [1, 2],
+  czechia: [1, 2],
+  hungary: [1, 2],
+  croatia: [1, 2],
+  slovakia: [1, 2],
+  slovenia: [1, 2],
+  luxembourg: [1, 2],
+  malta: [1, 2],
+  finland: [2, 3],
+  greece: [2, 3],
+  romania: [2, 3],
+  bulgaria: [2, 3],
+  lithuania: [2, 3],
+  latvia: [2, 3],
+  estonia: [2, 3],
+  cyprus: [2, 3],
+  ukraine: [2, 3],
+  serbia: [1, 2],
+  switzerland: [1, 2],
+  iceland: [0, 0],
+  us: [-10, -4],
+  canada: [-8, -2.5],
+  mexico: [-8, -5],
+  brazil: [-5, -3],
+  argentina: [-3, -3],
+  colombia: [-5, -5],
+  chile: [-4, -3],
+  peru: [-5, -5],
+  'costa-rica': [-6, -6],
+  eu: [0, 3],
+  eea: [0, 3],
+  europe: [-1, 3],
+  emea: [-1, 4],
+  asia: [3, 9],
+  apac: [5, 13],
+  oceania: [8, 13],
+  'north-america': [-10, -2.5],
+  latam: [-8, -3],
+  americas: [-10, -2.5],
+  'middle-east': [2, 4],
+  africa: [-1, 4],
+};
+
+/** Smallest circular distance between two UTC offsets, in hours. */
+function offsetDistance(a: number, b: number): number {
+  const diff = Math.abs(a - b) % 24;
+  return Math.min(diff, 24 - diff);
+}
+
+/**
+ * The strongest cap from the posting's stated eligibility requirements, or
+ * null when none apply or the candidate clearly meets them all.
+ *
+ * Extraction is per sentence, because cancellation is: sponsorship on
+ * offer cancels the authorisation rule in its sentence, a negated
+ * clause cancels its own rule, and a question states no rule at all.
+ * The previous whole-posting trigger gate was not a superset of the
+ * patterns, so whole branches ("able to work in Canada", "we do not
+ * hire candidates in India", "within 3 hours of CET") were dead and
+ * scored as unrestricted; the sentence gate below is a superset by
+ * construction (see `ELIGIBILITY_TRIGGER_RE`).
+ */
+function eligibilityCap(job: Job, candidate: CandidateContext): LocationCap | null {
+  const text = regionText(`${job.location}\n${job.title}\n${job.descriptionText}`);
+  const sentences = hardSentences(text);
+
+  const caps: LocationCap[] = [];
+  const outside = (reason: string): LocationCap => ({
+    score: 0.2,
+    reason,
+    reasonCode: 'locationOutside',
+  });
+  const unknown = (reason: string): LocationCap => ({
+    score: 0.5,
+    reason,
+    reasonCode: 'locationUnstated',
+  });
+  const home = candidateRegions(candidate, true);
+
+  const authRegions = new Set<string>();
+  const excludedRegions = new Set<string>();
+  const requirements: { kind: 'overlap' | 'within'; hours: number; zone: number }[] = [];
+  let genericAuth = false;
+  let noSponsorship = false;
+
+  for (const sentence of sentences) {
+    if (!ELIGIBILITY_TRIGGER_RE.test(sentence)) continue;
+    const clauses = clausesOf(sentence);
+    const sponsorshipAvailable =
+      SPONSORSHIP_AVAILABLE_RE.test(sentence) && !NO_SPONSORSHIP_RE.test(sentence);
+    if (NO_SPONSORSHIP_RE.test(sentence)) noSponsorship = true;
+
+    // Work authorisation naming a region. Sponsorship on offer in the
+    // sentence cancels it; a negated clause cancels the regions its
+    // own clause names (plus a bare region-list continuation clause).
+    if (!sponsorshipAvailable) {
+      const sentenceAuth = collectRestrictions(sentence, WORK_AUTH_RES);
+      const cancelled = new Set<string>();
+      clauses.forEach((clause, index) => {
+        if (!REQUIREMENT_NEGATION_RE.test(clause)) return;
+        for (const id of collectRestrictions(clause, WORK_AUTH_RES)) cancelled.add(id);
+        for (let next = index + 1; next < clauses.length; next += 1) {
+          const continuation = (clauses[next] ?? '').replace(/[.!]+$/, '');
+          if (!BARE_REGION_LIST_RE.test(continuation)) break;
+          for (const id of regionsNamedIn(continuation)) {
+            if (sentenceAuth.has(id)) cancelled.add(id);
+          }
+        }
+      });
+      for (const id of sentenceAuth) if (!cancelled.has(id)) authRegions.add(id);
+      if (
+        GENERIC_AUTH_RE.test(sentence) &&
+        !clauses.some(
+          (clause) => REQUIREMENT_NEGATION_RE.test(clause) && GENERIC_AUTH_RE.test(clause),
+        )
+      ) {
+        genericAuth = true;
+      }
+    }
+
+    // Excluded regions. A negated exclusion ("we do not exclude
+    // candidates in India") and a benefits/compensation sentence state
+    // no eligibility rule; bare "except <region>" additionally needs
+    // eligibility context and is not a work-mode exception ("remote
+    // except in India, where it is hybrid").
+    const negatedExclusion =
+      /\b(?:do not|does not|don't|doesn't|never)\s+(?:exclude|excluding)\b|\bnot excluded\b|\bno exclusion\b/.test(
+        sentence,
+      );
+    const benefitsContext =
+      EXCLUSION_VETO_RE.test(sentence) &&
+      !/\b(?:eligible|hire|hiring|apply|applications?)\b/.test(sentence);
+    if (!negatedExclusion && !benefitsContext) {
+      for (const id of collectRestrictions(sentence, EXCLUDED_REGION_RES)) {
+        excludedRegions.add(id);
+      }
+      const modeException =
+        /\bexcept\b[^.;]*,\s*where\b[^.;]*\b(?:hybrid|on-?site|in[- ]office|office)\b/.test(
+          sentence,
+        );
+      if (!modeException && EXCLUSION_CONTEXT_RE.test(sentence)) {
+        BARE_EXCEPT_RE.lastIndex = 0;
+        for (const match of sentence.matchAll(BARE_EXCEPT_RE)) {
+          for (const capture of match.slice(1)) {
+            if (capture) for (const id of regionsNamedIn(capture)) excludedRegions.add(id);
+          }
+        }
+      }
+    }
+
+    // Timezone overlap / proximity requirements in this sentence.
+    const isRequirement =
+      TIMEZONE_REQUIREMENT_MARKER_RE.test(sentence) || !TIMEZONE_DESCRIPTIVE_RE.test(sentence);
+    if (isRequirement) {
+      const negatedClause = (matchIndex: number) => {
+        // The clause the match starts in decides negation, so "must
+        // overlap 4 hours with EST, no need to relocate" still counts
+        // while "no need to overlap 4 hours with EST" does not.
+        let offset = 0;
+        for (const clause of clauses) {
+          const at = sentence.indexOf(clause, offset);
+          if (at === -1) continue;
+          if (matchIndex >= at && matchIndex < at + clause.length) {
+            return REQUIREMENT_NEGATION_RE.test(clause);
+          }
+          offset = at + clause.length;
+        }
+        return REQUIREMENT_NEGATION_RE.test(sentence);
+      };
+      for (const pattern of OVERLAP_RES) {
+        pattern.lastIndex = 0;
+        for (const match of sentence.matchAll(pattern)) {
+          if (negatedClause(match.index)) continue;
+          const zone = zoneOffsetHours(match[2] ?? '');
+          if (zone !== null) {
+            requirements.push({ kind: 'overlap', hours: Number(match[1]), zone });
+          }
+        }
+      }
+      OVERLAP_ZONE_FIRST_RE.lastIndex = 0;
+      for (const match of sentence.matchAll(OVERLAP_ZONE_FIRST_RE)) {
+        if (negatedClause(match.index)) continue;
+        const zone = zoneOffsetHours(match[1] ?? '');
+        if (zone !== null) {
+          requirements.push({ kind: 'overlap', hours: Number(match[2]), zone });
+        }
+      }
+      WITHIN_ZONE_RE.lastIndex = 0;
+      for (const match of sentence.matchAll(WITHIN_ZONE_RE)) {
+        if (negatedClause(match.index)) continue;
+        const zone = zoneOffsetHours(match[2] ?? '');
+        if (zone !== null) requirements.push({ kind: 'within', hours: Number(match[1]), zone });
+      }
+    }
+  }
+
+  // No sponsorship, or authorisation required without a named region,
+  // anchors to the posting's own place: a stated country, several
+  // stated countries ("Remote - Canada, US"), or the country a bare
+  // city implies ("Toronto", "Berlin"). With no known place there is
+  // nothing deterministic to judge, so no cap is applied.
+  if (authRegions.size === 0 && (noSponsorship || genericAuth)) {
+    for (const id of knownCountries(job.location)) authRegions.add(id);
+  }
+  // Work authorisation: any one named region the home base satisfies is
+  // enough; a broader home region ("Europe" vs Germany) stays unknown.
+  if (authRegions.size > 0 && ![...authRegions].some((region) => home.expanded.has(region))) {
+    const possiblyInside = [...authRegions].some((region) =>
+      [...regionAncestors(region)].some((ancestor) => home.direct.has(ancestor)),
+    );
+    caps.push(
+      home.direct.size === 0 || possiblyInside
+        ? unknown('Posting requires work authorisation the profile does not confirm')
+        : outside('Posting requires work authorisation outside your home region'),
+    );
+  }
+
+  // Excluded regions: the inverse of a restriction. A home base inside an
+  // excluded region (or inside a region containing it, via `expanded`)
+  // cannot take the role; a broader home region may or may not be inside.
+  if (excludedRegions.size > 0) {
+    if ([...excludedRegions].some((region) => home.expanded.has(region))) {
+      caps.push(outside('Posting excludes candidates based in your home region'));
+    } else if (
+      home.direct.size === 0 ||
+      [...excludedRegions].some((region) =>
+        [...regionAncestors(region)].some((ancestor) => home.direct.has(ancestor)),
+      )
+    ) {
+      caps.push(unknown('Posting excludes some regions the profile does not rule out'));
+    }
+  }
+
+  // Timezone overlap / proximity, graded rather than binary: shifted hours
+  // can bridge a small shortfall, so a near miss is partial credit and
+  // only a requirement standard hours cannot approach reaches the floor.
+  if (requirements.length > 0) {
+    const ranges = [...home.direct]
+      .map((id) => REGION_OFFSET_RANGES[id])
+      .filter((range): range is readonly [number, number] => range !== undefined)
+      .sort((a, b) => a[1] - a[0] - (b[1] - b[0]));
+    const range = ranges[0];
+    if (!range) {
+      caps.push(unknown('Posting states a timezone requirement the profile does not confirm'));
+    } else {
+      for (const requirement of requirements) {
+        // Closest offset in the home range to the anchor zone, either way
+        // around the clock.
+        const closest = Math.min(
+          ...[requirement.zone, requirement.zone - 24, requirement.zone + 24].map((anchor) =>
+            offsetDistance(Math.min(range[1], Math.max(range[0], anchor)), requirement.zone),
+          ),
+        );
+        if (requirement.kind === 'overlap') {
+          if (!(requirement.hours > 0)) continue;
+          // Standard eight-hour days on both sides; asking for more
+          // overlap than a working day holds caps the requirement at
+          // the day itself, so a same-zone candidate is never
+          // penalised for a 9-hour ask.
+          const required = Math.min(requirement.hours, 8);
+          const overlap = Math.max(0, 8 - closest);
+          if (overlap < required) {
+            caps.push({
+              score: Math.max(0.2, Math.min(0.6, (0.6 * overlap) / required)),
+              reason: 'Posting timezone overlap is outside your home timezone',
+              reasonCode: 'locationOutside',
+            });
+          }
+        } else if (closest > requirement.hours) {
+          caps.push({
+            score: Math.max(0.2, 0.6 - 0.1 * (closest - requirement.hours)),
+            reason: 'Posting timezone proximity is outside your home timezone',
+            reasonCode: 'locationOutside',
+          });
+        }
+      }
+    }
+  }
+
+  if (caps.length === 0) return null;
+  const strongest = caps.reduce((best, cap) => (cap.score < best.score ? cap : best));
+  // Round graded timezone caps so stored JSON carries no float noise.
+  return { ...strongest, score: Math.round(strongest.score * 1000) / 1000 };
+}
+
+/**
+ * Countries a place is known to be in: stated countries win, otherwise
+ * the country a known city or state implies ("Toronto" → Canada,
+ * "Berlin" → Germany, "Kakinada, Andhra Pradesh" → India), so a bare
+ * city still anchors a no-sponsorship or generic-authorisation rule.
+ * Empty when the place is ambiguous ("Cambridge"), which must never be
+ * treated as a conflict.
+ */
+function knownCountries(place: string): Set<string> {
+  const stated = statedCountries(place);
+  return stated.size > 0 ? stated : impliedCountries(place);
+}
+
+/**
+ * Same city name, different country: "Hyderabad, Pakistan" is not the
+ * Hyderabad in the coordinate table, and "San Jose, Costa Rica" is not
+ * the one in California. A place whose stated country conflicts with a
+ * known city's country must not inherit that city's distance or metro.
+ */
+function countriesConflict(a: string, b: string): boolean {
+  const left = knownCountries(a);
+  const right = knownCountries(b);
+  if (left.size === 0 || right.size === 0) return false;
+  return ![...left].some((country) => right.has(country));
+}
+
+/** Known cities a place names, dropping any its stated country rules out. */
+function consistentCities(place: string) {
+  const stated = statedCountries(place);
+  const cities = citiesOf(place);
+  if (stated.size === 0) return cities;
+  return cities.filter((city) => {
+    const implied = countryOfPlace(city.name);
+    return implied !== null && stated.has(implied);
+  });
 }
 
 /**
@@ -1205,8 +2043,33 @@ function candidateRegions(candidate: CandidateContext): {
  * hybrid one. For a remote-only candidate an unstated work mode scores a
  * neutral 0.5 and says so — unknown is neither eligible nor ineligible,
  * and a matching city must not silently turn it into a full-credit match.
+ *
+ * Stated eligibility requirements (work authorisation, excluded regions,
+ * timezone overlap) cap the result: they can only lower it, so a matching
+ * city never turns an ineligible posting into a fit.
  */
 export function scoreLocation(
+  job: Job,
+  candidate: CandidateContext,
+  workMode: WorkMode = detectWorkMode(
+    `${job.title}\n${job.descriptionText}`,
+    job.isRemote,
+    `${job.title}\n${job.location}`,
+  ),
+): MatchDimensionScore {
+  const base = scoreLocationBase(job, candidate, workMode);
+  const cap = eligibilityCap(job, candidate);
+  if (!cap || cap.score >= base.score) return base;
+  return dim(
+    'location',
+    cap.score,
+    cap.reason,
+    cap.reasonCode,
+    cap.reasonCode === 'locationOutside' ? { place: job.location } : undefined,
+  );
+}
+
+function scoreLocationBase(
   job: Job,
   candidate: CandidateContext,
   workMode: WorkMode = detectWorkMode(
@@ -1306,7 +2169,19 @@ export function scoreLocation(
   for (const place of wanted) {
     const wantedPlace = lower(place);
     if (wantedPlace.length < 3 || jobPlace.length < 3) continue;
-    if (jobSegments.includes(wantedPlace) || segments(wantedPlace)[0] === jobPlace) {
+    // Same city name in a stated different country is a different place:
+    // "Hyderabad, Pakistan" never matches a wanted Hyderabad in India.
+    if (countriesConflict(job.location, place)) continue;
+    // A fuller wanted place also matches when the posting names every one
+    // of its segments ("Hyderabad, India" in "Gachibowli, Hyderabad,
+    // India"); identical full forms previously fell through to the metro
+    // grade instead of full credit.
+    const wantedSegments = segments(wantedPlace);
+    if (
+      jobSegments.includes(wantedPlace) ||
+      wantedSegments[0] === jobPlace ||
+      wantedSegments.every((segment) => jobSegments.includes(segment))
+    ) {
       return dim('location', 1, `In ${job.location}`, 'locationIn', { place: job.location });
     }
   }
@@ -1315,15 +2190,25 @@ export function scoreLocation(
   // a Hyderabad posting (segment equality never sees it, and the distance
   // grading below cannot resolve a country to a city), while a posting
   // that states only a country has an unknown city — neutral, like an
-  // unstated location, not "outside your preferred locations".
-  const jobCountry = countryOfPlace(job.location);
-  if (jobCountry) {
-    if (wanted.some((place) => isCountryOnlyPlace(place) && countryOfPlace(place) === jobCountry)) {
+  // unstated location, not "outside your preferred locations". Explicit
+  // countries win over a same-name city's implied country, so a
+  // "Hyderabad, Pakistan" posting is in Pakistan, not India.
+  const jobCountries = knownCountries(job.location);
+  if (jobCountries.size > 0) {
+    if (
+      wanted.some(
+        (place) =>
+          isCountryOnlyPlace(place) &&
+          [...knownCountries(place)].some((country) => jobCountries.has(country)),
+      )
+    ) {
       return dim('location', 1, `In ${job.location}`, 'locationIn', { place: job.location });
     }
     if (
       isCountryOnlyPlace(job.location) &&
-      wanted.some((place) => countryOfPlace(place) === jobCountry)
+      wanted.some((place) =>
+        [...knownCountries(place)].some((country) => jobCountries.has(country)),
+      )
     ) {
       return dim('location', 0.5, 'Posting states a country but not a city', 'locationUnstated');
     }
@@ -1338,11 +2223,11 @@ export function scoreLocation(
   // Every city the posting names is a possible workplace, and every
   // wanted place may name several: grade by the nearest pair, not by
   // the longest city name in the string.
-  const jobCities = citiesOf(job.location);
+  const jobCities = consistentCities(job.location);
   let nearest: { name: string; km: number } | null = null;
   for (const jobCity of jobCities) {
     for (const place of wanted) {
-      for (const city of citiesOf(place)) {
+      for (const city of consistentCities(place)) {
         const km = distanceKm(city, jobCity);
         if (!nearest || km < nearest.km) nearest = { name: city.name, km };
       }
@@ -1351,7 +2236,9 @@ export function scoreLocation(
   const jobMetro = metroOf(job.location);
   if (
     jobMetro &&
-    wanted.some((place) => metroOf(place) === jobMetro) &&
+    wanted.some(
+      (place) => metroOf(place) === jobMetro && !countriesConflict(job.location, place),
+    ) &&
     (!nearest || nearest.km <= 120)
   ) {
     return dim('location', 0.85, `${job.location} is in a metro you selected`, 'locationMetro', {

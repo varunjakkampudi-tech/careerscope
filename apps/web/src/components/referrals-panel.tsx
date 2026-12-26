@@ -15,7 +15,7 @@
  * the server enforces every transition regardless of what is offered
  * here.
  */
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { BadgeCheck, Handshake, MessageSquare, Send } from 'lucide-react';
 import { ApiError, apiParsed } from '@/lib/api';
@@ -33,6 +33,11 @@ import {
   type ReferrerProfile,
 } from '@/lib/api-schemas';
 import { localizedText, useInterfaceLocale } from '@/lib/locale';
+import {
+  createReferralDirectorySearch,
+  normalizeReferralDirectoryQuery,
+  referralDirectoryPath,
+} from '@/lib/referral-directory-search';
 import { ownerKey, useOwner } from '@/lib/session';
 import { EmptyState, ErrorState, LoadingState, NoticeState } from './ui-states';
 import styles from './referrals-panel.module.css';
@@ -478,6 +483,25 @@ export default function ReferralsPanel() {
   const queryClient = useQueryClient();
   const [referrerId, setReferrerId] = useState('');
   const [companyQuery, setCompanyQuery] = useState('');
+  // 14.04 directory search is debounced (the endpoint is rate-limited
+  // per account): only the committed term reaches the query, so typing
+  // spends no request per keystroke and a stale term can never replace
+  // a newer one. Cancelling on unmount drops a pending commit.
+  // The commit sequence distinguishes a re-commit of the term already
+  // keyed — only possible after a failed fetch forgot it — from no
+  // change: setting the identical term alone would bail out and never
+  // refetch, so the effect below refetches on a same-term re-commit.
+  const [directoryCommit, setDirectoryCommit] = useState({ query: '', sequence: 0 });
+  const debouncedCompanyQuery = directoryCommit.query;
+  const [directorySearch] = useState(() =>
+    createReferralDirectorySearch((committedQuery) =>
+      setDirectoryCommit((current) => ({
+        query: committedQuery,
+        sequence: current.sequence + 1,
+      })),
+    ),
+  );
+  useEffect(() => () => directorySearch.cancel(), [directorySearch]);
   const [message, setMessage] = useState('');
   const query = useQuery({
     queryKey: ownerKey(owner, 'referral-requests'),
@@ -512,19 +536,43 @@ export default function ReferralsPanel() {
     onSuccess: invalidate,
   });
   const directory = useQuery({
-    queryKey: ownerKey(owner, 'referral-directory', companyQuery.trim()),
+    // Keyed by the committed term, and the path is built from that same
+    // term, so a late response can only ever land in its own term's
+    // cache entry, never over the results for the term on screen. The
+    // signal aborts the fetch when the term moves on or the screen
+    // unmounts.
+    queryKey: ownerKey(owner, 'referral-directory', debouncedCompanyQuery),
     enabled: !!owner && !!query.data,
     queryFn: ({ signal }) =>
-      apiParsed(
-        companyQuery.trim()
-          ? `/referrals/directory?q=${encodeURIComponent(companyQuery.trim())}`
-          : '/referrals/directory',
-        parseReferralDirectory,
-        { signal },
-      ),
+      apiParsed(referralDirectoryPath(debouncedCompanyQuery), parseReferralDirectory, { signal }),
     retry: (failureCount, error) =>
       !(error instanceof ApiError && error.status === 403) && failureCount < 1,
   });
+  const directoryRefetch = directory.refetch;
+  const lastDirectoryCommitRef = useRef(directoryCommit);
+  useEffect(() => {
+    const last = lastDirectoryCommitRef.current;
+    if (last.sequence === directoryCommit.sequence) return;
+    lastDirectoryCommitRef.current = directoryCommit;
+    // Same term re-committed after a failure: the query key did not
+    // change, so nothing would fetch without this explicit refetch.
+    if (last.query === directoryCommit.query) void directoryRefetch();
+  }, [directoryCommit, directoryRefetch]);
+  // A failed directory fetch means the committed term's results are not
+  // on screen, so forget it: retyping that same term then commits
+  // again (and refetches, per the same-term effect above) instead of
+  // being suppressed as already showing. Keyed by errorUpdatedAt so a
+  // repeat failure of the retried term forgets it again.
+  const directoryErrorUpdatedAt = directory.errorUpdatedAt;
+  const directoryIsError = directory.isError;
+  useEffect(() => {
+    if (directoryIsError) directorySearch.forget();
+  }, [directorySearch, directoryIsError, directoryErrorUpdatedAt]);
+  // While the typed term has not committed yet, or its fetch is still
+  // in flight, any results on screen belong to the previous term:
+  // they stay visible but must not be actionable for the wrong company.
+  const directoryStale =
+    normalizeReferralDirectoryQuery(companyQuery) !== debouncedCompanyQuery || directory.isFetching;
   const unavailable = query.error instanceof ApiError && query.error.status === 403;
   const pending = create.isPending || decide.isPending;
 
@@ -559,19 +607,26 @@ export default function ReferralsPanel() {
                 id="referral-directory-search"
                 maxLength={100}
                 value={companyQuery}
-                onChange={(event) => setCompanyQuery(event.target.value)}
+                onChange={(event) => {
+                  setCompanyQuery(event.target.value);
+                  directorySearch.update(event.target.value);
+                }}
               />
             </div>
             {directory.data && directory.data.items.length === 0 && (
               <p className={styles.muted}>{t('referralsDirectoryEmpty')}</p>
             )}
             {directory.data && directory.data.items.length > 0 && (
-              <ul className={styles.list}>
+              <ul className={styles.list} aria-busy={directoryStale}>
                 {directory.data.items.map((entry) => (
                   <li key={entry.reference} className={styles.row}>
                     <span>{entry.companyName}</span>
                     <span className={styles.badge}>{entry.companyDomain}</span>
-                    <button type="button" onClick={() => setReferrerId(entry.reference)}>
+                    <button
+                      type="button"
+                      disabled={directoryStale}
+                      onClick={() => setReferrerId(entry.reference)}
+                    >
                       {t('referralsDirectoryUse')}
                     </button>
                   </li>

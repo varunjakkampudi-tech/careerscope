@@ -3,7 +3,9 @@
  *
  * No model is called here. A candidate rewrite is compared with the
  * candidate's own source bullet and rejected when it introduces facts that
- * are absent from that source: numbers, dates, contact details, links,
+ * are absent from that source: numbers (bound to the noun or unit they
+ * count, so swapping two supported counts between nouns is still an
+ * invention), dates, contact details, links,
  * named entities/technologies, or unsupported superlative/quantifier
  * claims. This is a guardrail, not proof that every accepted sentence is
  * true — the candidate still reviews the suggestion before using it.
@@ -305,7 +307,7 @@ function foldDigits(text: string): string {
 }
 
 function numbersIn(text: string): string[] {
-  return foldDigits(text).match(/\d[\d,]*(?:\.\d+)?%?/g) ?? [];
+  return foldDigits(text).match(/\d(?:[\d,]*\d)?(?:\.\d+)?%?/g) ?? [];
 }
 
 /** `1,000`, `1000` and `1000.0` are the same number; `%` is judged separately. */
@@ -389,6 +391,18 @@ const ABBREVIATED_SCALES: Record<string, number> = {
   bn: 1_000_000_000,
   cr: 10_000_000,
 };
+/**
+ * Abbreviations that also scale when spaced (`10 k users`): none of these
+ * is an ordinary unit standing alone. Spaced `m`/`b` are left unscaled —
+ * `10 m` is as likely metres — and the noun-binding check below still
+ * rejects `10 m users` against a source count of users.
+ */
+const SPACED_ABBREVIATED_SCALES: Record<string, number> = {
+  k: 1_000,
+  mn: 1_000_000,
+  bn: 1_000_000_000,
+  cr: 10_000_000,
+};
 const MULTIPLIER_WORDS: Record<string, number> = {
   twice: 2,
   thrice: 3,
@@ -462,6 +476,30 @@ type QuantityPhrase = {
   end: number;
   detail: string;
 };
+/** A plain or bounded quantity occurrence, for noun binding. */
+type QuantityOccurrence = {
+  value: string;
+  start: number;
+  end: number;
+  /** Token index where the occurrence begins (bound prefix included). */
+  startToken: number;
+  /** Index of the first token after the quantity. */
+  nextToken: number;
+};
+/** A quantity paired with the noun/unit it counts. */
+type QuantityNounPair = {
+  value: string;
+  /** Canonical noun/unit words, modifiers first, head noun last. */
+  words: string[];
+  /**
+   * The counted noun/unit alone. Modifiers never support a pair:
+   * `5 backend services` does not support `5 backend engineers`.
+   */
+  head: string;
+  detail: string;
+  /** Index of the first token after the pair, for elliptical inheritance. */
+  endToken: number;
+};
 type QuantityAnalysis = {
   /** Every exact quantity present, in expanded form. */
   quantities: Set<string>;
@@ -470,6 +508,22 @@ type QuantityAnalysis = {
   bounds: Set<string>;
   /** Phrases that must be supported by the same claim kind in the source. */
   phrases: QuantityPhrase[];
+  /** Quantity value -> head nouns/units that quantity counts here. */
+  bindings: Map<string, Set<string>>;
+  /** Every judged pair, against the source bindings. */
+  pairs: QuantityNounPair[];
+  /**
+   * Values of actual plain/bounded quantity occurrences. A component of
+   * a scaled phrase (`10` inside `10k`) is absent, so it cannot borrow
+   * the unbound-value escape in the evaluation below.
+   */
+  occurrenceValues: Set<string>;
+  /**
+   * For a value the text leaves unbound, the head nouns standing in the
+   * same clause segment near it — the only nouns that value may still
+   * count in a rewrite (`users reached 10000` -> `10000 users`).
+   */
+  unboundHeads: Map<string, Set<string>>;
 };
 type ParsedQuantity = {
   value: number;
@@ -484,7 +538,7 @@ type ParsedQuantity = {
 
 function quantityTokens(folded: string): QuantityToken[] {
   const tokens: QuantityToken[] = [];
-  for (const match of folded.matchAll(/[a-z]+|\d[\d,]*(?:\.\d+)?|×/g))
+  for (const match of folded.matchAll(/[a-z]+|\d(?:[\d,]*\d)?(?:\.\d+)?|×/g))
     tokens.push({
       text: match[0],
       start: match.index,
@@ -596,6 +650,17 @@ function parseNumericQuantity(
     end = tokens[cursor]!.end;
     cursor += 1;
     scaled = true;
+  } else if (
+    tokens[cursor] !== undefined &&
+    SPACED_ABBREVIATED_SCALES[tokens[cursor]!.text] !== undefined &&
+    /^(\s+|-)$/.test(folded.slice(end, tokens[cursor]!.start)) &&
+    // `10 k-means` names an algorithm, not ten thousand of anything.
+    !/^-[a-z]/.test(folded.slice(tokens[cursor]!.end, tokens[cursor]!.end + 2))
+  ) {
+    value *= SPACED_ABBREVIATED_SCALES[tokens[cursor]!.text]!;
+    end = tokens[cursor]!.end;
+    cursor += 1;
+    scaled = true;
   } else {
     // `10 thousand`, `2.5 million`, `10-thousand`, `10 hundred thousand`.
     while (
@@ -646,7 +711,461 @@ function multiplierMarkerEnd(
   return null;
 }
 
-function analyzeQuantities(text: string): QuantityAnalysis {
+/**
+ * Noun binding. A supported number alone does not support every noun:
+ * source `led 5 engineers, saved 20 hours` must not pass `led 20
+ * engineers`. Each plain/bounded quantity is paired with the head noun
+ * or unit it counts — modifiers are scanned past (`5 backend platform
+ * engineers` binds engineers) but never bind themselves, so
+ * `5 backend services` cannot launder support for `5 backend
+ * engineers`. A candidate pair is supported only when the same value
+ * counts the same head in the source, allowing plural variants and the
+ * synonyms below. Percent and currency are units of their own, so
+ * `40%` never binds the noun after it and `$20` never borrows support
+ * from `20 hours`.
+ *
+ * The noun may also precede the quantity (`engineers: 5`, `team of 5`,
+ * `user count: 10000`, `React to 18`, `20 $`); a candidate quantity
+ * with no following noun is judged on that preceding noun instead of
+ * escaping. Elliptical and range quantities inherit the head they
+ * restate (`100 tickets in January, 200 in February`, `users 100 to
+ * 200`). Candidate quantities are scanned through filler (`20 or more
+ * engineers`, `20 of the engineers`, `(20) engineers`) that source
+ * binding stays narrow about, so filler cannot manufacture support.
+ *
+ * False rejects are the cost to control, so one escape remains: a
+ * value the source leaves unbound may still count a head noun standing
+ * in the same clause segment near it, provided the value is a real
+ * occurrence there and not a component of a scaled phrase.
+ */
+const NOUN_BINDING_STOPWORDS = new Set(
+  (
+    'a an the this that these those it its they them we you he she i ' +
+    'of in on at by for with to from across per over under within into through during ' +
+    'after before between among against without via as than then and or but if when while ' +
+    'is are was were be been being has have had will would can could should ' +
+    'saved reduced increased improved led managed built served handled supported maintained ' +
+    'delivered shipped launched created developed designed implemented tested wrote worked ' +
+    'collaborated achieved reached grew cut drove owned mentored trained assisted coordinated ' +
+    'automated migrated integrated deployed monitored fixed resolved reviewed documented ' +
+    'processed prepared presented reported tracked measured used using including includes ' +
+    'resulting leading ensuring enabling providing covering spanning totaling totalling ' +
+    'comprising consisting representing accounting making taking giving getting setting ' +
+    'running handling serving supporting maintaining building creating developing designing ' +
+    'implementing testing writing working delivering shipping launching reducing increasing ' +
+    'improving saving cutting growing achieving reaching driving owning mentoring training ' +
+    'assisting coordinating automating migrating integrating deploying monitoring fixing ' +
+    'resolving reviewing documenting processing preparing presenting reporting tracking measuring ' +
+    'brought taught caught sent spent kept held met won lost paid sold told found left felt ' +
+    'became began chose spoke broke drew knew threw flew hid forgot froze shook stole woke ' +
+    'beat bent bound dug fed fought hung laid lent lit meant rode rang rose sank sought shot ' +
+    'sang sat slept slid spun stood stuck struck swam swung understood withdrew wound ' +
+    'approximately approx nearly almost about around'
+  ).split(' '),
+);
+/**
+ * Verbs that may stand immediately before a quantity without being the
+ * noun it counts (`onboarded 20`, `ranked 10`). Kept apart from the
+ * stopwords above: a participle before a head noun (`5 trained
+ * engineers`) must not end the following-noun scan either.
+ */
+const PRECEDING_VERBS = new Set(
+  (
+    'onboarded hired ranked recruited interviewed screened sourced coached supervised ' +
+    'directed oversaw headed mentored promoted awarded certified organised organized ' +
+    'analysed analyzed configured debugged partnered contributed planned researched ' +
+    'evaluated validated verified ensured introduced adopted upgraded refactored ' +
+    'optimised optimized streamlined simplified consolidated expanded extended added ' +
+    'removed replaced updated operated administered audited secured protected backed ' +
+    'restored synchronised synchronized connected embedded published released rolled ' +
+    'prototyped modelled modeled facilitated negotiated scheduled conducted performed ' +
+    'executed completed achieved served saved handled led managed built supported'
+  ).split(' '),
+);
+/**
+ * Generic measure words: the counted noun stands before them
+ * (`team size 5`, `user count: 10000`, `ticket volume 200`,
+ * `React version 18`), so binding looks through them.
+ */
+const GENERIC_MEASURES = new Set('size count volume total number version rate ratio'.split(' '));
+/** Trailing qualifiers that are not the head noun (`10 users daily`). */
+const TRAILING_ADVERBS = new Set(
+  (
+    'daily weekly monthly yearly annually hourly quarterly nightly today tonight ' +
+    'each total overall combined altogether together'
+  ).split(' '),
+);
+/** Ordinary nouns that merely end in -ly and can head a pair. */
+const LY_NOUNS = new Set(
+  'family assembly supply reply ally belly jelly folly monopoly anomaly'.split(' '),
+);
+const IRREGULAR_SINGULARS: Record<string, string> = {
+  people: 'people',
+  children: 'child',
+  men: 'man',
+  women: 'woman',
+  feet: 'foot',
+  teeth: 'tooth',
+  geese: 'goose',
+  mice: 'mouse',
+  indices: 'index',
+  matrices: 'matrix',
+  vertices: 'vertex',
+  criteria: 'criterion',
+  phenomena: 'phenomenon',
+  analyses: 'analysis',
+  series: 'series',
+  species: 'species',
+  news: 'news',
+  data: 'data',
+};
+/** Canonical form for nouns that restate the same counted thing. */
+const NOUN_SYNONYMS: Record<string, string> = {
+  developer: 'engineer',
+  programmer: 'engineer',
+  coder: 'engineer',
+  person: 'people',
+  member: 'people',
+  individual: 'people',
+  employee: 'people',
+  worker: 'people',
+  staff: 'people',
+  personnel: 'people',
+  headcount: 'people',
+  hr: 'hour',
+  hrs: 'hour',
+  min: 'minute',
+  mins: 'minute',
+  sec: 'second',
+  secs: 'second',
+  s: 'second',
+  ms: 'millisecond',
+  yr: 'year',
+  yrs: 'year',
+  wk: 'week',
+  wks: 'week',
+  app: 'application',
+  site: 'website',
+  webpage: 'website',
+  percentage: 'percent',
+  dollar: 'usd',
+  rupee: 'inr',
+  euro: 'eur',
+  pound: 'gbp',
+  yen: 'jpy',
+  kg: 'kilogram',
+  g: 'gram',
+  km: 'kilometre',
+  kilometer: 'kilometre',
+  m: 'metre',
+  meter: 'metre',
+  cm: 'centimetre',
+  centimeter: 'centimetre',
+  mm: 'millimetre',
+  millimeter: 'millimetre',
+  l: 'litre',
+  liter: 'litre',
+};
+/**
+ * Units head their pair alone: in `10 m users` the `m` is the claimed
+ * unit and `users` must not lend it support, and `20 hours` never binds
+ * a noun that happens to follow the unit.
+ */
+const UNIT_NOUNS = new Set(
+  (
+    'hour minute second millisecond day week month year percent kilogram gram kilometre ' +
+    'metre centimetre millimetre litre byte mb gb tb kb am pm usd inr eur gbp jpy'
+  ).split(' '),
+);
+const CURRENCY_SYMBOLS: Record<string, string> = {
+  '₹': 'inr',
+  $: 'usd',
+  '€': 'eur',
+  '£': 'gbp',
+  '¥': 'jpy',
+};
+
+function normalizeNoun(word: string): string {
+  let singular = IRREGULAR_SINGULARS[word];
+  if (singular === undefined) {
+    if (word.length > 4 && word.endsWith('ies')) singular = `${word.slice(0, -3)}y`;
+    else if (/(?:s|x|z|ch|sh)es$/.test(word)) singular = word.slice(0, -2);
+    else if (word.length > 3 && word.endsWith('s') && !/(?:ss|us|is)$/.test(word))
+      singular = word.slice(0, -1);
+    else singular = word;
+  }
+  return NOUN_SYNONYMS[singular] ?? singular;
+}
+
+/**
+ * The head noun of a following-noun window: trailing adverbs are not
+ * the counted thing (`10 users daily` counts users), and a member /
+ * person team counts people (`5-member team`).
+ */
+function headFromWindow(words: string[], rawWords: string[]): string {
+  let last = words.length - 1;
+  while (
+    last > 0 &&
+    (TRAILING_ADVERBS.has(rawWords[last]!) ||
+      (rawWords[last]!.endsWith('ly') && !LY_NOUNS.has(rawWords[last]!)))
+  )
+    last -= 1;
+  if (
+    last === 1 &&
+    (words[0] === 'people' || rawWords[0] === 'man' || rawWords[0] === 'woman') &&
+    (rawWords[1] === 'team' || rawWords[1] === 'group')
+  )
+    return 'people';
+  return words[last]!;
+}
+
+/** Filler a candidate may put between a quantity and its head noun. */
+const CANDIDATE_FILLER: ReadonlyArray<readonly string[]> = [
+  ['of', 'the'],
+  ['of', 'our'],
+  ['of', 'a'],
+  ['of', 'an'],
+  ['of'],
+  ['in', 'total'],
+  ['in', 'all'],
+  ['or', 'more'],
+  ['or', 'fewer'],
+  ['or', 'less'],
+];
+
+/**
+ * The noun/unit words after a quantity: modifier/head words joined by
+ * spaces or hyphens, scanned far enough to reach the head of a long
+ * modifier chain (`5 backend platform reliability software engineers`)
+ * and through a conjunction between modifiers (`5 backend and frontend
+ * engineers`). A comma, verb or preposition ends the phrase, so
+ * `5 engineers, saved 20 hours` binds only engineers to 5.
+ *
+ * A candidate scan is broader than a source scan: filler phrases and
+ * punctuation (`20 of the engineers`, `(20) engineers`, `20: engineers`,
+ * `20/engineers`, `20–engineers`) still pair the quantity with its
+ * head so the pair is judged, while the same filler in a source binds
+ * nothing and cannot manufacture support.
+ */
+function nounWindow(
+  folded: string,
+  tokens: QuantityToken[],
+  startToken: number,
+  quantityEnd: number,
+  broad: boolean,
+): { words: string[]; rawWords: string[]; end: number; endToken: number } {
+  const words: string[] = [];
+  const rawWords: string[] = [];
+  let previousEnd = quantityEnd;
+  let end = quantityEnd;
+  let index = startToken;
+  if (broad) {
+    const filler = CANDIDATE_FILLER.find((phrase) =>
+      phrase.every(
+        (word, offset) =>
+          tokens[startToken + offset]?.text === word &&
+          /^[\s()[\]{}]*$/.test(
+            folded.slice(
+              offset === 0 ? quantityEnd : tokens[startToken + offset - 1]!.end,
+              tokens[startToken + offset]!.start,
+            ),
+          ),
+      ),
+    );
+    if (filler !== undefined) {
+      index = startToken + filler.length;
+      previousEnd = tokens[index - 1]!.end;
+    }
+  }
+  const gapPattern = broad ? /^[\s\-+–—:;,/()[\]{}'"]*$/ : /^[\s\-+]*$/;
+  for (; index < tokens.length && words.length < 8; index += 1) {
+    const token = tokens[index]!;
+    if (token.numeric || token.text === '×') break;
+    const gap = folded.slice(previousEnd, token.start);
+    // A comma/semicolon may separate a candidate quantity from its
+    // head (`20, engineers`), but after a head it starts a new clause.
+    if (words.length > 0 && /[,;]/.test(gap)) break;
+    if (!gapPattern.test(gap)) break;
+    if (token.text === 'and' || token.text === 'or') {
+      // A conjunction between modifiers (`backend and frontend
+      // engineers`) is skipped; one after a plural head (`engineers
+      // and managers`) ends the phrase at that head.
+      const previousRaw = rawWords[rawWords.length - 1];
+      const after = tokens[index + 1];
+      if (
+        previousRaw === undefined ||
+        /(?:[^s]s|ies)$/.test(previousRaw) ||
+        after === undefined ||
+        after.numeric ||
+        NOUN_BINDING_STOPWORDS.has(after.text) ||
+        !/^\s+$/.test(folded.slice(previousEnd, token.start)) ||
+        !/^\s+$/.test(folded.slice(token.end, after.start))
+      )
+        break;
+      previousEnd = token.end;
+      continue;
+    }
+    if (NOUN_BINDING_STOPWORDS.has(token.text)) break;
+    const noun = normalizeNoun(token.text);
+    words.push(noun);
+    rawWords.push(token.text);
+    end = token.end;
+    previousEnd = token.end;
+    // A unit heads its pair alone; a single letter (`10 b users`) is a
+    // claimed unit too, unless it starts a hyphen compound (`10 k-means
+    // segments`, `10 x-axis reports`), where the head noun follows.
+    const hyphenCompound =
+      tokens[index + 1] !== undefined && folded.slice(token.end, tokens[index + 1]!.start) === '-';
+    if (
+      words.length === 1 &&
+      (UNIT_NOUNS.has(noun) || (token.text.length === 1 && !hyphenCompound))
+    ) {
+      index += 1;
+      break;
+    }
+  }
+  return { words, rawWords, end, endToken: index };
+}
+
+function quantityNounPair(
+  folded: string,
+  tokens: QuantityToken[],
+  occurrence: QuantityOccurrence,
+  broad: boolean,
+): QuantityNounPair | null {
+  // A currency symbol before the quantity is its unit (`$500 savings`
+  // counts dollars, not savings), and so is one after it (`20 $`).
+  let symbolStart = occurrence.start;
+  while (symbolStart > 0 && folded[symbolStart - 1] === ' ') symbolStart -= 1;
+  const currencyBefore = CURRENCY_SYMBOLS[folded[symbolStart - 1] ?? ''];
+  if (currencyBefore !== undefined)
+    return {
+      value: occurrence.value,
+      words: [currencyBefore],
+      head: currencyBefore,
+      detail: folded.slice(symbolStart - 1, occurrence.end),
+      endToken: occurrence.nextToken,
+    };
+  const after = folded.slice(occurrence.end);
+  const currencyAfter = /^\s*([₹$€£¥])/.exec(after);
+  if (currencyAfter !== null) {
+    const currency = CURRENCY_SYMBOLS[currencyAfter[1]!]!;
+    return {
+      value: occurrence.value,
+      words: [currency],
+      head: currency,
+      detail: folded.slice(occurrence.start, occurrence.end + currencyAfter[0].length),
+      endToken: occurrence.nextToken,
+    };
+  }
+  // A percent sign is likewise the unit, whatever follows it — a comma,
+  // a full stop or a closing bracket must not lose the binding
+  // (`cut errors 40%, handled 20 tickets` still binds 40 to percent).
+  const percent = /^\s*%/.exec(after);
+  if (percent !== null)
+    return {
+      value: occurrence.value,
+      words: ['percent'],
+      head: 'percent',
+      detail: folded.slice(occurrence.start, occurrence.end + percent[0].length),
+      endToken: occurrence.nextToken,
+    };
+  const next = tokens[occurrence.nextToken];
+  const between = folded.slice(occurrence.end, next?.start ?? folded.length);
+  let window = nounWindow(folded, tokens, occurrence.nextToken, occurrence.end, broad);
+  if (window.words.length === 0 && next !== undefined) {
+    // A range binds both ends to its noun: `5-10 engineers` and
+    // `five to ten engineers` count engineers at 5 and at 10.
+    const rangeAt =
+      next.text === 'to' && parseQuantity(folded, tokens, occurrence.nextToken + 1) !== null
+        ? occurrence.nextToken + 1
+        : /[-–—]/.test(between) && parseQuantity(folded, tokens, occurrence.nextToken) !== null
+          ? occurrence.nextToken
+          : null;
+    if (rangeAt !== null) {
+      const rangeEnd = parseQuantity(folded, tokens, rangeAt)!;
+      window = nounWindow(folded, tokens, rangeEnd.next, rangeEnd.end, broad);
+    }
+  }
+  if (window.words.length === 0) return null;
+  return {
+    value: occurrence.value,
+    words: window.words,
+    head: headFromWindow(window.words, window.rawWords),
+    detail: folded.slice(occurrence.start, window.end),
+    endToken: window.endToken,
+  };
+}
+
+/**
+ * The noun before a quantity, when it is stated that way: `engineers:
+ * 5`, `Engineers led: 20`, `users 10000`, `team of 5`, `team size: 5`,
+ * `user count: 10000`, `React to 18`. A team/group stated this way is
+ * a team size — it counts people, and a counted group of engineers or
+ * people supports it — which is kept apart from counting teams
+ * (`5 teams` following the quantity is a different claim).
+ */
+function precedingHead(
+  folded: string,
+  tokens: QuantityToken[],
+  occurrence: QuantityOccurrence,
+): { head: string; start: number; also?: string } | null {
+  const start = tokens[occurrence.startToken]!.start;
+  const previous = tokens[occurrence.startToken - 1];
+  if (previous === undefined || previous.numeric) return null;
+  const nounLike = (token: QuantityToken | undefined): boolean =>
+    token !== undefined &&
+    !token.numeric &&
+    !NOUN_BINDING_STOPWORDS.has(token.text) &&
+    !PRECEDING_VERBS.has(token.text) &&
+    SPELLED_NUMBER_VALUES[token.text] === undefined &&
+    MAGNITUDE_SCALES[token.text] === undefined;
+  const headOf = (token: QuantityToken) =>
+    token.text === 'team' || token.text === 'group' ? 'team-size' : normalizeNoun(token.text);
+  // `team of 5`, `savings of 500`, `React to 18`, `users to 200`.
+  if (previous.text === 'of' || previous.text === 'to') {
+    const noun = tokens[occurrence.startToken - 2];
+    if (noun === undefined || !nounLike(noun)) return null;
+    if (!/^\s+$/.test(folded.slice(noun.end, previous.start))) return null;
+    if (!/^\s+$/.test(folded.slice(previous.end, start))) return null;
+    return { head: headOf(noun), start: noun.start };
+  }
+  // `team size 5`, `user count: 10000`, `ticket volume 200`: look
+  // through the generic measure to the noun it measures. A measure
+  // with no noun before it (`version 18`) heads its pair alone.
+  if (GENERIC_MEASURES.has(previous.text)) {
+    const noun = tokens[occurrence.startToken - 2];
+    if (
+      noun !== undefined &&
+      nounLike(noun) &&
+      /^[\s-]*$/.test(folded.slice(noun.end, previous.start)) &&
+      /^[\s:=]*$/.test(folded.slice(previous.end, start))
+    )
+      // The measure itself also binds, so `React version 18` supports
+      // a bare `version 18` restatement.
+      return { head: headOf(noun), start: noun.start, also: previous.text };
+    if (/^[\s:=]*$/.test(folded.slice(previous.end, start)))
+      return { head: previous.text, start: previous.start };
+    return null;
+  }
+  const gap = folded.slice(previous.end, start);
+  if (!nounLike(previous)) {
+    // `Engineers led: 20`, `Tickets handled: 200`: a colon after a verb
+    // still states the noun before the verb.
+    if (/[:=]/.test(gap)) {
+      for (let back = occurrence.startToken - 2; back >= occurrence.startToken - 3; back -= 1) {
+        const noun = tokens[back];
+        if (noun !== undefined && nounLike(noun)) return { head: headOf(noun), start: noun.start };
+        if (noun === undefined || noun.numeric) break;
+      }
+    }
+    return null;
+  }
+  if (!/^[\s:=\-–—]*$/.test(gap) || gap.includes('\n')) return null;
+  return { head: headOf(previous), start: previous.start };
+}
+
+function analyzeQuantities(text: string, role: 'source' | 'candidate'): QuantityAnalysis {
   const folded = foldDigits(text).toLowerCase();
   const tokens = quantityTokens(folded);
   const analysis: QuantityAnalysis = {
@@ -655,7 +1174,12 @@ function analyzeQuantities(text: string): QuantityAnalysis {
     ordinals: new Set(),
     bounds: new Set(),
     phrases: [],
+    bindings: new Map(),
+    pairs: [],
+    occurrenceValues: new Set(),
+    unboundHeads: new Map(),
   };
+  const occurrences: QuantityOccurrence[] = [];
   // A spelled count supports its digit form (`three` in the source, `3`
   // in the candidate) and vice versa through the phrase values below.
   const present = new Set(tokens.map((token) => token.text));
@@ -702,6 +1226,14 @@ function analyzeQuantities(text: string): QuantityAnalysis {
         end,
         detail: folded.slice(token.start, end),
       });
+      if (markerEnd === null)
+        occurrences.push({
+          value: String(quantity.value),
+          start: quantity.start,
+          end: quantity.end,
+          startToken: index,
+          nextToken: quantity.next,
+        });
       index = markerEnd !== null ? quantity.next + 1 : quantity.next;
       continue;
     }
@@ -856,9 +1388,49 @@ function analyzeQuantities(text: string): QuantityAnalysis {
         end,
         detail: folded.slice(quantity.start, end),
       });
+      occurrences.push({
+        value: String(quantity.value),
+        start: quantity.start,
+        end: quantity.end,
+        startToken: index,
+        nextToken: quantity.next,
+      });
       index = quantity.next;
       continue;
     }
+    // Trailing bounds (`20 or more engineers`, `20-plus engineers`) are
+    // bound claims like `20+`, not bare counts with filler after them.
+    const trailing = tokens[quantity.next];
+    const trailingSecond = tokens[quantity.next + 1];
+    const trailingBound =
+      trailing !== undefined &&
+      /^[\s-]*$/.test(folded.slice(quantity.end, trailing.start)) &&
+      ((trailing.text === 'or' &&
+        trailingSecond !== undefined &&
+        /^\s+$/.test(folded.slice(trailing.end, trailingSecond.start)) &&
+        ['more', 'over', 'above', 'fewer', 'less'].includes(trailingSecond.text)) ||
+        (trailing.text === 'and' &&
+          trailingSecond?.text === 'over' &&
+          /^\s+$/.test(folded.slice(trailing.end, trailingSecond.start))) ||
+        trailing.text === 'plus')
+        ? {
+            group:
+              trailingSecond !== undefined &&
+              (trailingSecond.text === 'fewer' || trailingSecond.text === 'less')
+                ? 'up-to'
+                : 'at-least',
+            end: trailing.text === 'plus' ? trailing.end : trailingSecond!.end,
+            next: trailing.text === 'plus' ? quantity.next + 1 : quantity.next + 2,
+          }
+        : null;
+    if (trailingBound !== null)
+      record({
+        kind: 'bound',
+        value: `${trailingBound.group}:${quantity.value}`,
+        start: quantity.start,
+        end: trailingBound.end,
+        detail: folded.slice(quantity.start, trailingBound.end),
+      });
     if (quantity.scaled)
       record({
         kind: 'quantity',
@@ -867,7 +1439,207 @@ function analyzeQuantities(text: string): QuantityAnalysis {
         end: quantity.end,
         detail: folded.slice(quantity.start, quantity.end),
       });
-    index = quantity.next;
+    occurrences.push({
+      value: String(quantity.value),
+      start: quantity.start,
+      end: trailingBound?.end ?? quantity.end,
+      startToken: index,
+      nextToken: trailingBound?.next ?? quantity.next,
+    });
+    index = trailingBound?.next ?? quantity.next;
+  }
+  // Bind each quantity to the head noun/unit it counts here. The
+  // following-noun pair is judged for a candidate; when there is none,
+  // the preceding noun is judged instead (`team of 20`, `20 $` is a
+  // following unit). Bindings take both heads, so `team of 5 engineers`
+  // supports people and engineers alike.
+  type OccurrenceRecord = {
+    occurrence: QuantityOccurrence;
+    heads: Set<string>;
+    pair: QuantityNounPair | null;
+  };
+  const records: OccurrenceRecord[] = occurrences.map((occurrence) => {
+    analysis.occurrenceValues.add(occurrence.value);
+    const following = quantityNounPair(folded, tokens, occurrence, role === 'candidate');
+    const preceding = precedingHead(folded, tokens, occurrence);
+    const heads = new Set<string>();
+    if (following !== null) heads.add(following.head);
+    if (preceding !== null) {
+      heads.add(preceding.head);
+      if (preceding.also !== undefined) heads.add(preceding.also);
+      if (preceding.head === 'team-size') heads.add('people');
+    }
+    const pair =
+      following ??
+      (preceding === null
+        ? null
+        : {
+            value: occurrence.value,
+            words: [preceding.head],
+            head: preceding.head,
+            detail: folded.slice(preceding.start, occurrence.end),
+            endToken: occurrence.nextToken,
+          });
+    return { occurrence, heads, pair };
+  });
+  // Elliptical and range quantities inherit the head they restate:
+  // `handled 100 tickets in January, 200 in February` counts tickets at
+  // 200, and `increased users 100 to 200` counts users at both ends.
+  // Inheritance creates a judged pair too, so a candidate cannot swap
+  // an elliptical count onto another noun either.
+  const inherit = (record: OccurrenceRecord, from: OccurrenceRecord) => {
+    for (const head of from.heads) record.heads.add(head);
+    record.pair = {
+      value: record.occurrence.value,
+      words: [from.pair!.head],
+      head: from.pair!.head,
+      detail: folded.slice(record.occurrence.start, record.occurrence.end),
+      endToken: record.occurrence.nextToken,
+    };
+  };
+  for (const [position, record] of records.entries()) {
+    if (record.pair !== null) continue;
+    const { occurrence } = record;
+    const previous = records[position - 1];
+    const next = records[position + 1];
+    // Range ends: `users 100 to 200`, `users 100-200`, `from 100 to
+    // 200 users` (the first end inherits backwards).
+    if (
+      previous !== undefined &&
+      previous.pair !== null &&
+      ((tokens[occurrence.startToken - 1]?.text === 'to' &&
+        previous.occurrence.nextToken === occurrence.startToken - 1) ||
+        (previous.occurrence.nextToken === occurrence.startToken &&
+          /^[\s\-–—]*$/.test(folded.slice(previous.occurrence.end, occurrence.start)) &&
+          /[-–—]/.test(folded.slice(previous.occurrence.end, occurrence.start))))
+    ) {
+      inherit(record, previous);
+      continue;
+    }
+    if (
+      next !== undefined &&
+      next.pair !== null &&
+      tokens[occurrence.nextToken]?.text === 'to' &&
+      next.occurrence.startToken === occurrence.nextToken + 1
+    ) {
+      inherit(record, next);
+      continue;
+    }
+    // Ellipsis: a quantity opening a new clause segment, followed only
+    // by a preposition phrase, restates the last counted head when
+    // nothing but that phrase intervenes (`100 tickets in January,
+    // 200 in February`). A verb in between (`led 5 engineers, saved
+    // 20`) breaks the ellipsis.
+    if (previous === undefined || previous.pair === null) continue;
+    const before = folded.slice(0, occurrence.start).trimEnd();
+    const segmentStart =
+      before.endsWith(',') ||
+      before.endsWith(';') ||
+      tokens[occurrence.startToken - 1]?.text === 'and' ||
+      tokens[occurrence.startToken - 1]?.text === 'then';
+    const following = tokens[occurrence.nextToken];
+    const ellipticalTail =
+      following === undefined ||
+      ['in', 'on', 'during', 'for', 'by', 'at', 'per', 'from', 'over', 'across'].includes(
+        following.text,
+      ) ||
+      MONTHS.includes(following.text) ||
+      TRAILING_ADVERBS.has(following.text);
+    if (!segmentStart || !ellipticalTail) continue;
+    const intervening = tokens.slice(previous.pair.endToken, occurrence.startToken);
+    const allowed = new Set([
+      'in',
+      'on',
+      'during',
+      'for',
+      'by',
+      'at',
+      'per',
+      'from',
+      'over',
+      'across',
+      'and',
+      'then',
+      'the',
+      'a',
+      'an',
+      ...MONTHS,
+    ]);
+    if (
+      intervening.length <= 6 &&
+      intervening.every((token) => !token.numeric && allowed.has(token.text))
+    )
+      inherit(record, previous);
+  }
+  for (const record of records) {
+    if (record.pair !== null) analysis.pairs.push(record.pair);
+    if (record.heads.size > 0) {
+      const bound = analysis.bindings.get(record.occurrence.value) ?? new Set<string>();
+      for (const head of record.heads) bound.add(head);
+      analysis.bindings.set(record.occurrence.value, bound);
+    }
+  }
+  // Unbound-escape support: a value with no head of its own may still
+  // count a head noun standing in the same clause segment near it
+  // (`users reached 10000`). A noun in another segment, or one merely
+  // modifying another noun (`engineer onboarding` after a comma),
+  // lends no support.
+  for (const record of records) {
+    if (record.heads.size > 0) continue;
+    const { occurrence } = record;
+    const heads = new Set<string>();
+    for (let index = Math.max(0, occurrence.startToken - 6); index < tokens.length; index += 1) {
+      if (index >= occurrence.nextToken + 6) break;
+      if (index >= occurrence.startToken && index < occurrence.nextToken) continue;
+      const token = tokens[index]!;
+      if (token.numeric || token.text === '×') continue;
+      const between =
+        index < occurrence.startToken
+          ? folded.slice(token.end, occurrence.start)
+          : folded.slice(occurrence.end, token.start);
+      if (/[,;]/.test(between)) continue;
+      // A head noun after the value only lends support when it stands
+      // close and is not the object of a preposition: `saved 20 for
+      // engineers` does not count engineers at 20.
+      if (index >= occurrence.nextToken) {
+        const beforeToken = tokens[index - 1]?.text;
+        if (
+          index - occurrence.nextToken > 3 ||
+          (beforeToken !== undefined &&
+            ['for', 'with', 'by', 'to', 'of', 'across', 'among'].includes(beforeToken))
+        )
+          continue;
+      }
+      if (
+        NOUN_BINDING_STOPWORDS.has(token.text) ||
+        PRECEDING_VERBS.has(token.text) ||
+        GENERIC_MEASURES.has(token.text) ||
+        SPELLED_NUMBER_VALUES[token.text] !== undefined ||
+        MAGNITUDE_SCALES[token.text] !== undefined ||
+        MONTHS.includes(token.text)
+      )
+        continue;
+      // A noun immediately followed by another noun is a modifier, not
+      // a head — unless what follows is a generic measure of it
+      // (`ticket volume reached 200` still counts tickets).
+      const after = tokens[index + 1];
+      if (
+        after !== undefined &&
+        !after.numeric &&
+        !NOUN_BINDING_STOPWORDS.has(after.text) &&
+        !PRECEDING_VERBS.has(after.text) &&
+        !GENERIC_MEASURES.has(after.text) &&
+        !TRAILING_ADVERBS.has(after.text) &&
+        !after.text.endsWith('ly') &&
+        /^[\s-]*$/.test(folded.slice(token.end, after.start))
+      )
+        continue;
+      const head = normalizeNoun(token.text);
+      if (UNIT_NOUNS.has(head) || head.length <= 1) continue;
+      heads.add(head);
+      if (token.text === 'team' || token.text === 'group') heads.add('people');
+    }
+    if (heads.size > 0) analysis.unboundHeads.set(occurrence.value, heads);
   }
   return analysis;
 }
@@ -876,6 +1648,7 @@ function analyzeQuantities(text: string): QuantityAnalysis {
 const OPENER_VERBS = new Set(
   (
     'built maintained developed designed implemented created wrote tested led managed supported ' +
+    'served saved cut ' +
     'handled delivered shipped launched improved reduced increased automated migrated integrated ' +
     'deployed configured monitored debugged fixed resolved reviewed documented trained assisted ' +
     'worked collaborated partnered contributed coordinated organised organized planned analysed ' +
@@ -965,8 +1738,8 @@ export function evaluateAiRewrite(original: string, candidate: string): AiRewrit
     });
   if (/[\r\n]/.test(text)) findings.push({ code: 'multiline', detail: 'candidate spans lines' });
 
-  const originalQuantities = analyzeQuantities(original);
-  const candidateQuantities = analyzeQuantities(text);
+  const originalQuantities = analyzeQuantities(original, 'source');
+  const candidateQuantities = analyzeQuantities(text, 'candidate');
   const originalNumbers = originalQuantities.quantities;
   // Each quantity phrase is judged by claim kind: an expanded magnitude
   // against the source quantities, a multiplier/ordinal/bound against
@@ -997,10 +1770,47 @@ export function evaluateAiRewrite(original: string, candidate: string): AiRewrit
   );
   // Bare digits inside a quantity phrase were judged with the phrase
   // (`10` in `10k`/`10x`/`more than 10`); the rest must be supported.
-  for (const match of foldDigits(text).matchAll(/\d[\d,]*(?:\.\d+)?%?/g)) {
+  for (const match of foldDigits(text).matchAll(/\d(?:[\d,]*\d)?(?:\.\d+)?%?/g)) {
     if (inSpan(match.index, phraseSpans)) continue;
     if (!originalNumbers.has(normalizeNumber(match[0])))
       findings.push({ code: 'invented-number', detail: match[0] });
+  }
+  // Noun binding: a supported value counts only the head noun/unit it
+  // counted in the source — modifiers never launder support, and the
+  // preceding-noun, elliptical and filler forms are judged alike.
+  // Reject a pair when that value counted something else there, or
+  // when its head was counted by a different value there (the swap
+  // itself). The one escape: a real source occurrence the source
+  // leaves unbound may count a head noun standing in the same clause
+  // segment near it; a component of a scaled phrase (`10` in `10k`)
+  // gets no escape.
+  for (const pair of candidateQuantities.pairs) {
+    if (!originalNumbers.has(pair.value)) continue;
+    const supported = originalQuantities.bindings.get(pair.value);
+    if (supported !== undefined && supported.has(pair.head)) continue;
+    // A team size restates a counted group of people or engineers,
+    // and so does a member/person team (`Led 5-member team`).
+    if (
+      supported !== undefined &&
+      ((pair.head === 'team-size' && (supported.has('people') || supported.has('engineer'))) ||
+        (pair.head === 'people' &&
+          pair.words.length === 2 &&
+          (pair.words[1] === 'team' || pair.words[1] === 'group') &&
+          supported.has('engineer')))
+    )
+      continue;
+    if (
+      (supported === undefined || supported.size === 0) &&
+      originalQuantities.occurrenceValues.has(pair.value) &&
+      originalQuantities.unboundHeads.get(pair.value)?.has(pair.head) === true
+    )
+      continue;
+    if (
+      !findings.some(
+        (finding) => finding.code === 'invented-number' && finding.detail === pair.detail,
+      )
+    )
+      findings.push({ code: 'invented-number', detail: pair.detail });
   }
   // A percent sign is a claim of its own: supported only by a percent
   // sign or the word in the source, not by a bare count.

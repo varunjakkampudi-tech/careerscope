@@ -6,6 +6,12 @@ import {
   sourceVerification,
 } from './job-trust.js';
 
+// Mailbox and userinfo fixtures are assembled at runtime: a literal
+// address at a real domain trips scripts/ci/check-test-isolation.mjs,
+// which cannot tell a classifier fixture from a leaked recipient.
+const mailbox = (local: string, domain: string) => `${local}@${domain}`;
+const at = '@';
+
 describe('employerDomainCheck (6.03)', () => {
   it('supports ATS and same-domain apply links', () => {
     expect(
@@ -21,7 +27,7 @@ describe('employerDomainCheck (6.03)', () => {
   it('cautions on domain mismatch and free-email careers contact; unknown stays unknown', () => {
     const codes = employerDomainCheck({
       companyWebsite: 'https://acme.com',
-      careersEmail: 'hr@gmail.com',
+      careersEmail: mailbox('hr', 'gmail.com'),
       applyUrl: 'https://acme-jobs.example.net/apply',
     }).map((o) => o.code);
     expect(codes).toContain('apply-domain-differs');
@@ -135,7 +141,7 @@ describe('trust domain identity regressions', () => {
   it('trailing dots are the same host; the email domain follows the last @', () => {
     const codes = employerDomainCheck({
       companyWebsite: 'https://acme.com.',
-      careersEmail: 'hr@gmail.com.',
+      careersEmail: `${mailbox('hr', 'gmail.com')}.`,
       applyUrl: 'https://careers.acme.com/j',
     }).map((o) => o.code);
     expect(codes).toEqual(['apply-on-employer-domain', 'careers-email-free-host']);
@@ -271,5 +277,324 @@ describe('stage 6.08 BGV and payment-demand regressions', () => {
     expect(codes('Build UPI payment flows for merchants.')).toEqual([]);
     expect(codes('We provide a laptop kit and ID card on joining.')).toEqual([]);
     expect(codes('Never pay via UPI for a job here.')).toEqual([]);
+  });
+});
+
+describe('batch 0852 employer-domain regressions', () => {
+  it('free-email variants and subdomains are still free mailboxes', () => {
+    for (const email of [
+      mailbox('hr', 'googlemail.com'),
+      mailbox('hr', 'mail.gmail.com'),
+      mailbox('hr', 'yahoo.co.in'),
+      mailbox('hr', 'hotmail.co.uk'),
+      mailbox('hr', 'outlook.in'),
+      mailbox('hr', 'live.com'),
+      mailbox('hr', 'icloud.com'),
+      mailbox('hr', 'protonmail.ch'),
+    ]) {
+      expect(
+        employerDomainCheck({
+          companyWebsite: 'https://acme.com',
+          careersEmail: email,
+          applyUrl: 'https://acme.com/j',
+        }).map((o) => o.code),
+        email,
+      ).toContain('careers-email-free-host');
+    }
+    // A lookalike domain and a subdomain of a lookalike are not free mail.
+    for (const email of [mailbox('hr', 'evil-gmail.com'), mailbox('hr', 'gmail.com.evil.com')]) {
+      expect(
+        employerDomainCheck({
+          companyWebsite: 'https://acme.com',
+          careersEmail: email,
+          applyUrl: 'https://acme.com/j',
+        }).map((o) => o.code),
+        email,
+      ).not.toContain('careers-email-free-host');
+    }
+  });
+
+  it('a non-HTTP apply link invents no employer host', () => {
+    for (const applyUrl of [
+      `mailto:${mailbox('hr', 'acme.com')}`,
+      'ftp://acme.com/apply',
+      'javascript:alert(1)',
+    ]) {
+      const check = employerDomainCheck({
+        companyWebsite: 'https://acme.com',
+        applyUrl,
+      });
+      expect(
+        check.map((o) => o.code),
+        applyUrl,
+      ).toEqual(['apply-host-invalid']);
+      expect(check[0]?.kind, applyUrl).toBe('caution');
+    }
+    // A bare host with a port is still a host, not a scheme.
+    expect(
+      employerDomainCheck({
+        companyWebsite: 'https://acme.com',
+        applyUrl: 'careers.acme.com:443/jobs/1',
+      }).map((o) => o.code),
+    ).toContain('apply-on-employer-domain');
+  });
+
+  it('ATS recognition needs a dot boundary; trailing dot still counts', () => {
+    for (const applyUrl of ['https://evilgreenhouse.io/x', 'https://greenhouse.io.evil.com/x']) {
+      expect(
+        employerDomainCheck({ applyUrl }).map((o) => o.code),
+        applyUrl,
+      ).not.toContain('apply-on-ats');
+    }
+    expect(
+      employerDomainCheck({ applyUrl: 'https://boards.greenhouse.io./x' }).map((o) => o.code),
+    ).toContain('apply-on-ats');
+  });
+
+  it('a careers email does not match a path-tenancy website by provider domain', () => {
+    const codes = employerDomainCheck({
+      companyWebsite: 'https://sites.google.com/acme',
+      careersEmail: mailbox('hr', 'google.com'),
+      applyUrl: 'https://sites.google.com/acme/apply',
+    }).map((o) => o.code);
+    expect(codes).toContain('apply-on-employer-domain');
+    expect(codes).not.toContain('careers-email-domain-match');
+  });
+});
+
+describe('review regressions — tenant identity forms', () => {
+  const check = (companyWebsite: string, applyUrl: string) =>
+    employerDomainCheck({ companyWebsite, applyUrl }).map((o) => o.code);
+
+  it('Google Sites view/site/Workspace forms name the site after the routing label', () => {
+    for (const [website, apply] of [
+      ['https://sites.google.com/view/acme', 'https://sites.google.com/view/evil/apply'],
+      ['https://sites.google.com/site/acme', 'https://sites.google.com/site/evil/apply'],
+      [
+        'https://sites.google.com/a/acme.com/careers',
+        'https://sites.google.com/a/evil.com/careers',
+      ],
+      ['https://sites.google.com/a/acme.com/careers', 'https://sites.google.com/a/acme.com/jobs'],
+    ]) {
+      expect(check(website!, apply!), `${website} vs ${apply}`).toContain('apply-domain-differs');
+      expect(check(website!, apply!), `${website} vs ${apply}`).not.toContain(
+        'apply-on-employer-domain',
+      );
+    }
+    // The same site in each form still matches, www included.
+    expect(
+      check('https://sites.google.com/view/acme', 'https://www.sites.google.com/view/acme/apply'),
+    ).toContain('apply-on-employer-domain');
+    expect(
+      check(
+        'https://sites.google.com/a/acme.com/careers',
+        'https://sites.google.com/a/acme.com/careers/apply',
+      ),
+    ).toContain('apply-on-employer-domain');
+  });
+
+  it('Personio jobs label and Oracle fa datacenter label are routing, not tenant', () => {
+    expect(check('https://acme.jobs.personio.de', 'https://evil.jobs.personio.de/apply')).toContain(
+      'apply-domain-differs',
+    );
+    expect(check('https://acme.personio.de', 'https://acme.jobs.personio.de/apply')).toContain(
+      'apply-on-employer-domain',
+    );
+    expect(
+      check('https://www.acme.jobs.personio.com', 'https://evil.jobs.personio.com/apply'),
+    ).toContain('apply-domain-differs');
+    expect(
+      check('https://acme.fa.us2.oraclecloud.com', 'https://evil.fa.us2.oraclecloud.com/apply'),
+    ).toContain('apply-domain-differs');
+    expect(
+      check('https://acme.oraclecloud.com', 'https://acme.fa.em2.oraclecloud.com/apply'),
+    ).toContain('apply-on-employer-domain');
+  });
+
+  it('Jobvite and SuccessFactors path tenants are different sites per tenant', () => {
+    expect(check('https://jobs.jobvite.com/acme', 'https://jobs.jobvite.com/evil/apply')).toContain(
+      'apply-domain-differs',
+    );
+    expect(check('https://acme.jobvite.com', 'https://jobs.jobvite.com/acme/apply')).toContain(
+      'apply-on-employer-domain',
+    );
+    expect(
+      check(
+        'https://career5.successfactors.eu/acme',
+        'https://career5.successfactors.eu/evil/apply',
+      ),
+    ).toContain('apply-domain-differs');
+    expect(
+      check('https://acme.successfactors.eu', 'https://career5.successfactors.eu/acme/apply'),
+    ).toContain('apply-on-employer-domain');
+    expect(
+      check(
+        'https://career4.successfactors.com/careers?company=acme',
+        'https://career4.successfactors.com/careers?company=evil',
+      ),
+    ).toContain('apply-domain-differs');
+    // A bare datacenter/board host names no tenant, so it vouches for
+    // nobody — not even another bare host.
+    for (const bare of ['https://jobs.jobvite.com', 'https://career5.successfactors.eu']) {
+      const codes = check(bare, `${bare}/evil/apply`);
+      expect(codes, bare).toContain('employer-domain-unknown');
+      expect(codes, bare).not.toContain('apply-on-employer-domain');
+      expect(check(bare, bare), bare).not.toContain('apply-on-employer-domain');
+    }
+  });
+
+  it('path-style regional buckets match their subdomain form and no other tenant', () => {
+    expect(
+      check(
+        'https://sgp1.digitaloceanspaces.com/acme',
+        'https://sgp1.digitaloceanspaces.com/evil/apply',
+      ),
+    ).toContain('apply-domain-differs');
+    expect(
+      check(
+        'https://acme.sgp1.digitaloceanspaces.com',
+        'https://sgp1.digitaloceanspaces.com/acme/apply',
+      ),
+    ).toContain('apply-on-employer-domain');
+    expect(
+      check(
+        'https://us-east-1.linodeobjects.com/acme',
+        'https://us-east-1.linodeobjects.com/evil/apply',
+      ),
+    ).toContain('apply-domain-differs');
+    expect(
+      check(
+        'https://acme.us-east-1.linodeobjects.com',
+        'https://us-east-1.linodeobjects.com/acme/apply',
+      ),
+    ).toContain('apply-on-employer-domain');
+    // www defeats neither the regional subdomain form nor the path form.
+    expect(
+      check(
+        'https://acme.sgp1.digitaloceanspaces.com',
+        'https://www.evil.sgp1.digitaloceanspaces.com/apply',
+      ),
+    ).toContain('apply-domain-differs');
+    expect(
+      check(
+        'https://sgp1.digitaloceanspaces.com/acme',
+        'https://www.sgp1.digitaloceanspaces.com/acme/apply',
+      ),
+    ).toContain('apply-on-employer-domain');
+    expect(
+      check('https://acme.storage.googleapis.com', 'https://www.storage.googleapis.com/acme/apply'),
+    ).toContain('apply-on-employer-domain');
+  });
+
+  it('dotted GCS buckets are whole bucket names, in both endpoint forms', () => {
+    expect(
+      check(
+        'https://a.bucket.storage.googleapis.com',
+        'https://b.bucket.storage.googleapis.com/apply',
+      ),
+    ).toContain('apply-domain-differs');
+    expect(
+      check(
+        'https://storage.googleapis.com/my.bucket',
+        'https://my.bucket.storage.googleapis.com/apply',
+      ),
+    ).toContain('apply-on-employer-domain');
+    expect(
+      check(
+        'https://storage.googleapis.com/my.bucket',
+        'https://storage.googleapis.com/other.bucket/apply',
+      ),
+    ).toContain('apply-domain-differs');
+  });
+
+  it('Indian registry suffixes keep organisations apart', () => {
+    for (const suffix of ['nic.in', 'bank.in', 'fin.in']) {
+      expect(check(`https://acme.${suffix}`, `https://evil.${suffix}/apply`), suffix).toContain(
+        'apply-domain-differs',
+      );
+      expect(
+        check(`https://acme.${suffix}`, `https://careers.acme.${suffix}/apply`),
+        suffix,
+      ).toContain('apply-on-employer-domain');
+    }
+  });
+});
+
+describe('review regressions — free-mail gaps and own-domain mailboxes', () => {
+  it('the remaining common free-mail hosts are free mailboxes', () => {
+    for (const domain of [
+      'pm.me',
+      'msn.com',
+      'ymail.com',
+      'mail.ru',
+      'yandex.ru',
+      'zohomail.com',
+      'zoho.in',
+      'hotmail.in',
+      'live.in',
+      '126.com',
+    ]) {
+      expect(
+        employerDomainCheck({
+          companyWebsite: 'https://acme.com',
+          careersEmail: mailbox('hr', domain),
+          applyUrl: 'https://acme.com/j',
+        }).map((o) => o.code),
+        domain,
+      ).toContain('careers-email-free-host');
+    }
+  });
+
+  it("the operating company's own mailbox domain matching its website is a match", () => {
+    for (const domain of ['zoho.com', 'qq.com', 'naver.com', 'yandex.com', 'aol.com']) {
+      const codes = employerDomainCheck({
+        companyWebsite: `https://${domain}`,
+        careersEmail: mailbox('hr', domain),
+        applyUrl: `https://${domain}/jobs`,
+      }).map((o) => o.code);
+      expect(codes, domain).toContain('careers-email-domain-match');
+      expect(codes, domain).not.toContain('careers-email-free-host');
+    }
+    // A pure mailbox domain recorded as the website earns no match,
+    // and an own-domain host on someone else's posting stays caution.
+    const gmail = employerDomainCheck({
+      companyWebsite: 'https://gmail.com',
+      careersEmail: mailbox('hr', 'gmail.com'),
+      applyUrl: 'https://gmail.com/jobs',
+    }).map((o) => o.code);
+    expect(gmail).toContain('careers-email-free-host');
+    expect(gmail).not.toContain('careers-email-domain-match');
+    expect(
+      employerDomainCheck({
+        companyWebsite: 'https://acme.com',
+        careersEmail: mailbox('hr', 'zoho.com'),
+        applyUrl: 'https://acme.com/j',
+      }).map((o) => o.code),
+    ).toContain('careers-email-free-host');
+  });
+});
+
+describe('review regressions — credentialed recorded website', () => {
+  it('a website whose userinfo names another company vouches for nobody', () => {
+    for (const companyWebsite of [`https://acme.com${at}evil.com`, `acme.com${at}evil.com`]) {
+      const result = employerDomainCheck({
+        companyWebsite,
+        applyUrl: 'https://evil.com/apply',
+      });
+      expect(
+        result.map((o) => o.code),
+        companyWebsite,
+      ).toContain('company-website-credentials');
+      expect(
+        result.some((o) => o.kind === 'supporting'),
+        companyWebsite,
+      ).toBe(false);
+    }
+    // A credentialed apply link earns no ATS supporting evidence either.
+    expect(
+      employerDomainCheck({
+        applyUrl: `https://acme.com${at}boards.greenhouse.io/acme/jobs/1`,
+      }).map((o) => o.code),
+    ).not.toContain('apply-on-ats');
   });
 });

@@ -7,6 +7,7 @@ import {
   emptyContentEditorForm,
   NEW_CONTENT_DRAFT_KEY,
   publishedGuides,
+  settleContentEditorFormAfterSave,
   switchContentEditorForm,
   validateContentEntry,
   type ContentEditorFormDraft,
@@ -184,5 +185,107 @@ describe('content editor form drafts (16.11)', () => {
     });
     live.sections[0]!.body = 'mutated after stashing';
     assert.equal(switched.drafts[NEW_CONTENT_DRAFT_KEY]!.sections[0]!.body, 'Body of Live Guide');
+  });
+});
+
+describe('content editor save settling (16.11)', () => {
+  const form = (title: string): ContentEditorFormDraft => ({
+    ...emptyContentEditorForm(),
+    slug: title.toLowerCase().replaceAll(' ', '-'),
+    title,
+    summary: `Summary of ${title}`,
+    sections: [{ heading: 'Start', body: `Body of ${title}` }],
+  });
+
+  it('a save with no edits since submit resets and restores a stashed composing draft', () => {
+    const submitted = form('Saved Guide');
+    const settled = settleContentEditorFormAfterSave({
+      drafts: { [NEW_CONTENT_DRAFT_KEY]: form('Composing Guide') },
+      currentKey: 'entry-1',
+      submittedForm: submitted,
+      currentForm: form('Saved Guide'),
+    });
+    assert.equal(settled.preservedEdits, false);
+    assert.equal(settled.key, NEW_CONTENT_DRAFT_KEY);
+    assert.equal(settled.form.title, 'Composing Guide');
+    assert.deepEqual(settled.drafts, {});
+  });
+
+  it('keystrokes during an entry save stay on that entry, untouched', () => {
+    const submitted = form('Saved Guide');
+    const current = {
+      ...form('Saved Guide'),
+      title: 'Saved Guide, revised while saving',
+      sections: [{ heading: 'Start', body: 'Body of Saved Guide, plus a new sentence.' }],
+    };
+    const settled = settleContentEditorFormAfterSave({
+      drafts: { [NEW_CONTENT_DRAFT_KEY]: form('Composing Guide') },
+      currentKey: 'entry-1',
+      submittedForm: submitted,
+      currentForm: current,
+    });
+    assert.equal(settled.preservedEdits, true);
+    assert.equal(settled.key, 'entry-1');
+    assert.deepEqual(settled.form, current);
+    // The stashed composing draft is neither shown nor discarded.
+    assert.equal(settled.drafts[NEW_CONTENT_DRAFT_KEY]!.title, 'Composing Guide');
+    // The settled form is a copy, not an alias of the live form.
+    current.sections[0]!.body = 'mutated after settling';
+    assert.notEqual(settled.form.sections[0]!.body, 'mutated after settling');
+  });
+
+  it('keystrokes during a create keep only the fields changed since submit', () => {
+    const submitted = form('Created Guide');
+    const current: ContentEditorFormDraft = {
+      ...form('Created Guide'),
+      slug: 'next-guide',
+      title: 'Created Guide',
+      summary: 'Summary typed while creating',
+      sections: [
+        { heading: 'Start', body: 'Body typed while creating' },
+        { heading: 'Added while creating', body: '' },
+      ],
+    };
+    const settled = settleContentEditorFormAfterSave({
+      drafts: {},
+      currentKey: NEW_CONTENT_DRAFT_KEY,
+      submittedForm: submitted,
+      currentForm: current,
+    });
+    assert.equal(settled.preservedEdits, true);
+    assert.equal(settled.key, NEW_CONTENT_DRAFT_KEY);
+    assert.deepEqual(settled.form, {
+      slug: 'next-guide',
+      title: '',
+      summary: 'Summary typed while creating',
+      metaTitle: '',
+      metaDescription: '',
+      sections: [
+        { heading: '', body: 'Body typed while creating' },
+        { heading: 'Added while creating', body: '' },
+      ],
+    });
+  });
+
+  it('a create with no edits since submit clears the composing form', () => {
+    const settled = settleContentEditorFormAfterSave({
+      drafts: {},
+      currentKey: NEW_CONTENT_DRAFT_KEY,
+      submittedForm: form('Created Guide'),
+      currentForm: form('Created Guide'),
+    });
+    assert.equal(settled.preservedEdits, false);
+    assert.deepEqual(settled.form, emptyContentEditorForm());
+  });
+
+  it('edits typed and reverted during a save still reset', () => {
+    const settled = settleContentEditorFormAfterSave({
+      drafts: {},
+      currentKey: 'entry-1',
+      submittedForm: form('Saved Guide'),
+      currentForm: form('Saved Guide'),
+    });
+    assert.equal(settled.preservedEdits, false);
+    assert.deepEqual(settled.form, emptyContentEditorForm());
   });
 });
