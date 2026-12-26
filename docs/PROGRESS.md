@@ -34,7 +34,22 @@ no longer launders a fee/bank/chat demand (6.08), provider title
 pre-filter folds Front-End/Full Stack/Machine Learning compounds so
 matching jobs are not silently dropped (8.01), and a completed referral
 thread no longer offers a send form the API always rejects (14.06).
-Exact-head CI on the 20:52 head `2eb45b97` (run 51809788196) and on the 2026-12-26 00:52 head `b6a48fa1` (run 51838273776) is green (Quality gates and Services/integration/browser suites success, Production image build skipped). Main sync remains blocked: PR #226 is dirty because main squash `2de212db` is not an ancestor of develop; resolution needs an owner/browser git push of the merge record or an approved chunked snapshot. The 2026-12-26 04:52 batch fixed reproduced defects without promotion: recruiter posting expires_at enforcement in core and API routes (13.06/13.07), Gmail Sender/duplicate-From trust (12.12), durable anti-invention in ai-evaluation (10.07), scheduled-checks env narrowing plus release total pins at 328 (19.18/22.15 sibling), and CMS editor form preservation (16.11). The 2026-12-26 08:52 batch pushed the 04:52 batch to develop (snapshot split after an HTTP 413 on the 20-file payload; heads `ad3b3e90` then `7ca13fcb`) and fixed further reproduced defects without promotion: employer-domain/suspicious-URL trust hardening (6.03/6.07), referral directory search debounce (14.04), work-authorisation, exclusion/timezone and city-level location-fit siblings (7.05), anti-invention noun-binding (10.07), and CMS in-flight-save keystroke preservation (16.11).
+Exact-head CI on the 20:52 head `2eb45b97` (run 51809788196) and on the 2026-12-26 00:52 head `b6a48fa1` (run 51838273776) is green (Quality gates and Services/integration/browser suites success, Production image build skipped). Main sync remains blocked: PR #226 is dirty because main squash `2de212db` is not an ancestor of develop; resolution needs an owner/browser git push of the merge record or an approved chunked snapshot. The 2026-12-26 04:52 batch fixed reproduced defects without promotion: recruiter posting expires_at enforcement in core and API routes (13.06/13.07), Gmail Sender/duplicate-From trust (12.12), durable anti-invention in ai-evaluation (10.07), scheduled-checks env narrowing plus release total pins at 328 (19.18/22.15 sibling), and CMS editor form preservation (16.11). The 2026-12-26 08:52 batch pushed the 04:52 batch to develop (snapshot split after an HTTP 413 on the 20-file payload; heads `ad3b3e90` then `7ca13fcb`) and fixed further reproduced defects without promotion: employer-domain/suspicious-URL trust hardening (6.03/6.07), referral directory search debounce (14.04), work-authorisation, exclusion/timezone and city-level location-fit siblings (7.05), anti-invention noun-binding (10.07), and CMS in-flight-save keystroke preservation (16.11). Exact-head CI
+on the 08:52+12:52 head `33e5cf22` is green (run 51924028992: Quality
+gates and Services/integration/browser suites success, Production
+image build skipped; Pages build/deploy run 51924028995 success). The
+2026-12-26 16:52 batch fixed further reproduced defects without
+promotion: Darwinbox `.com` and Zoho Recruit `.eu` tenant suffixes no
+longer read as one employer domain across tenants, and bare vendor
+marketing hosts no longer excuse an email display mismatch
+(6.03/6.07); a known home city narrows timezone eligibility to that
+city's offset range instead of the whole multi-zone country range,
+scoring version deterministic-v6/weights-v6 with weights unchanged
+(7.05); the rewrite guardrail now judges range direction, subject
+value swaps, HR/MS/5G/M/Mb case conflations, preceding-noun
+laundering and pound weight versus GBP (10.07); and the referral
+directory renders loading and error states in en/te/hi instead of a
+silent blank section (14.04).
 7.03 experience matching and 7.04 education
 eligibility are promoted under delegated acceptance (labelled synthetic
 corpus limit recorded, as for 7.08). 7.06 industry fit stays partial:
