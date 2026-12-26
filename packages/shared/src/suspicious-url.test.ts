@@ -203,6 +203,10 @@ describe('batch 0852 trust hardening regressions', () => {
       'icims.com',
       'taleo.net',
       'zohorecruit.in',
+      'zohorecruit.com',
+      'zohorecruit.eu',
+      'darwinbox.in',
+      'darwinbox.com',
       'personio.de',
       'successfactors.eu',
       'keka.com',
@@ -332,6 +336,31 @@ describe('review regressions — email display text', () => {
     expect(
       codes('https://boards.greenhouse.io/acme/jobs/1', `mailto:${mailbox('hr', 'acme.com')}`),
     ).not.toContain('display-text-mismatch');
+    // Subdomain-tenancy boards (Keka, Darwinbox, Zoho Recruit) excuse the
+    // email display only on a tenant subdomain; the bare vendor host is a
+    // marketing site naming no employer board, and the Zoho recruiter
+    // application host is not a candidate board at all.
+    for (const board of [
+      'https://acme.keka.com/careers/jobdetails/1',
+      'https://acme.darwinbox.in/ms/candidate/careers/1',
+      'https://acme.darwinbox.com/ms/candidate/careers/1',
+      'https://acme.zohorecruit.com/jobs/Careers/1',
+      'https://acme.zohorecruit.in/jobs/Careers/1',
+      'https://acme.zohorecruit.eu/jobs/Careers/1',
+    ]) {
+      expect(codes(board, mailbox('hr', 'acme.com')), board).not.toContain('display-text-mismatch');
+    }
+    for (const bare of [
+      'https://keka.com/',
+      'https://www.darwinbox.com/',
+      'https://zohorecruit.com/',
+      'https://recruit.zoho.com/',
+      'https://recruit.zoho.in/',
+      'https://evildarwinbox.com/apply',
+      'https://darwinbox.com.evil.com/apply',
+    ]) {
+      expect(codes(bare, mailbox('hr', 'acme.com')), bare).toContain('display-text-mismatch');
+    }
   });
 
   it('a mailto link with matching email text is clean, not non-HTTPS', () => {

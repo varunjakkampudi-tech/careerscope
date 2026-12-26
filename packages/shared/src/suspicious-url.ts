@@ -90,11 +90,30 @@ const ATS_DISPLAY_HOSTS = [
   'teamtailor.com',
   'zohorecruit.com',
   'zohorecruit.in',
+  'zohorecruit.eu',
   'pinpointhq.com',
   'freshteam.com',
   'keka.com',
   'darwinbox.in',
+  'darwinbox.com',
   'oraclecloud.com',
+];
+
+/**
+ * Subdomain-tenancy ATS vendors: the tenant label is the board, and the
+ * bare host is the vendor's marketing site. A careers email shown as
+ * link text is excused only when the link opens a tenant subdomain;
+ * opening the bare marketing host names no employer board. The
+ * recruiter application hosts (recruit.zoho.*) are deliberately absent:
+ * they are not candidate boards.
+ */
+const ATS_TENANT_ONLY_HOSTS = [
+  'keka.com',
+  'darwinbox.in',
+  'darwinbox.com',
+  'zohorecruit.com',
+  'zohorecruit.in',
+  'zohorecruit.eu',
 ];
 
 const FREE_HOSTING_SUFFIXES = [
@@ -194,6 +213,7 @@ const SHARED_TENANT_SUFFIXES = [
   'taleo.net',
   'zohorecruit.com',
   'zohorecruit.in',
+  'zohorecruit.eu',
   'personio.com',
   'personio.de',
   'successfactors.com',
@@ -202,6 +222,7 @@ const SHARED_TENANT_SUFFIXES = [
   'freshteam.com',
   'keka.com',
   'darwinbox.in',
+  'darwinbox.com',
 ].sort((a, b) => b.length - a.length);
 
 /** Second-level labels that form a two-level public suffix (co.in, gov.uk…). */
@@ -686,7 +707,11 @@ export function suspiciousUrlSignals(rawUrl: string, displayText?: string): Susp
       } else if (!isTel) {
         hrefIdentity = urlSiteIdentity(url);
       }
-      const hrefOnAts = ATS_DISPLAY_HOSTS.some((ats) => host === ats || host.endsWith(`.${ats}`));
+      const hrefOnAts = ATS_DISPLAY_HOSTS.some((ats) =>
+        ATS_TENANT_ONLY_HOSTS.includes(ats)
+          ? host.endsWith(`.${ats}`)
+          : host === ats || host.endsWith(`.${ats}`),
+      );
       let mismatch = false;
       if (emailDomain) {
         if (spoofDomain !== null && spoofDomain !== emailDomain) mismatch = true;

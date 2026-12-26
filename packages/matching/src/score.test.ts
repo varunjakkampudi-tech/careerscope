@@ -143,7 +143,7 @@ describe('scoreJob — breakdown', () => {
       'skills',
       'title',
     ]);
-    expect(breakdown.scoringVersion).toBe('deterministic-v5');
+    expect(breakdown.scoringVersion).toBe('deterministic-v6');
     expect(
       Object.fromEntries(
         Object.entries(breakdown.dimensions).map(([key, value]) => [key, value.weight]),
@@ -385,7 +385,7 @@ describe('hasReadableDescription', () => {
 
 describe('versioned matching weights (7.11)', () => {
   it('pins the current weights under an independent version summing to 1', () => {
-    expect(MATCH_WEIGHTS_VERSION).toBe('weights-v5');
+    expect(MATCH_WEIGHTS_VERSION).toBe('weights-v6');
     const total = Object.values(MATCH_WEIGHTS).reduce((sum, w) => sum + w, 0);
     expect(total).toBeCloseTo(1, 10);
     const current = MATCH_WEIGHT_HISTORY.at(-1)!;

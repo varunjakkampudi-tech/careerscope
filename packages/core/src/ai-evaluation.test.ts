@@ -508,3 +508,53 @@ test('long modifier chains and conjunctions still reach the head noun', () => {
     false,
   );
 });
+
+test('range direction, subject swaps and case-sensitive units are judged', () => {
+  for (const [original, candidate] of [
+    ['increased users from 100 to 200', 'Increased users from 200 to 100'],
+    ['reduced latency from 200 ms to 100 ms', 'Reduced latency from 100 ms to 200 ms'],
+    ['led 5-10 engineers', 'Led 10-5 engineers'],
+    ['cut errors 40%, cut costs 20%', 'Cut errors 20%, cut costs 40%'],
+    ['API errors 40%, dashboard errors 20%', 'API errors 20%, dashboard errors 40%'],
+    [
+      'reduced API latency to 10 ms, reduced dashboard latency to 20 ms',
+      'Reduced API latency to 20 ms, reduced dashboard latency to 10 ms',
+    ],
+    [
+      'saved 20 hours on reports, saved 5 hours on deploys',
+      'Saved 5 hours on reports, saved 20 hours on deploys',
+    ],
+    ['users grew 100 to 200, tickets grew 5 to 10', 'Users grew 5 to 10, tickets grew 100 to 200'],
+    ['supported 20 HR managers, saved time', 'Saved 20 hours'],
+    ['saved 20 hours, supported HR team', 'Supported 20 HR'],
+    ['mentored 5 MS students', 'Reduced latency to 5 ms'],
+    ['built 5G network', 'Handled 5 g of samples'],
+    ['laid 10 m of cable', 'Served 10 M users'],
+    ['transferred 10 Mb of bandwidth', 'Transferred 10 MB of files'],
+    ['led migration of 5 services', 'Led 5 migrations'],
+    ['handled onboarding of 20 engineers', 'Handled 20 onboardings'],
+    ['user count: 10000', 'Handled 10000 counts'],
+    ['lifted 500 pounds of equipment', 'Saved £500'],
+    ['saved £500, lifted equipment', 'Lifted 500 pounds of equipment'],
+  ] as const)
+    assert.equal(evaluateAiRewrite(original, candidate).acceptable, false, candidate);
+  for (const [original, candidate] of [
+    ['increased users from 100 to 200', 'Increased users to 200 from 100'],
+    ['led 5-10 engineers', 'Led between 5 and 10 engineers'],
+    ['cut errors 40%, cut costs 20%', 'Cut costs 20%, cut errors 40%'],
+    ['cut errors 40%, cut costs 20%', 'Cut errors 40%'],
+    ['saved 20 hrs', 'Saved 20 hours'],
+    ['led migration of 5 services', 'Led 5-service migration'],
+    ['saved 500 pounds yearly', 'Saved £500 yearly'],
+    ['saved 20 hours', 'Saved 20 h'],
+    ['reduced bundle by 10 mb', 'Reduced bundle by 10 megabytes'],
+    ['stored 5 gb of logs', 'Stored 5 gigabytes of logs'],
+    ['travelled 10 kilometres', 'Travelled 10 kms'],
+    ['worked 6 months', 'Worked 6 mos'],
+    ['saved ₹500', 'Saved Rs 500'],
+    ['cut errors 40 percent', 'Cut errors 40 pct'],
+    ['led 5 engineers', 'Led 5 devs'],
+    ['handled 5 am shifts', 'Handled 5 shifts'],
+  ] as const)
+    assert.equal(evaluateAiRewrite(original, candidate).acceptable, true, candidate);
+});

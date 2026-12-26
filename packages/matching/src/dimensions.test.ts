@@ -1326,6 +1326,85 @@ describe('stage 7 dimension regressions', () => {
     ).toBe(0.5);
   });
 
+  it('a known home city narrows timezone grading to that city (7.05)', () => {
+    const remote = (descriptionText: string) =>
+      job({ isRemote: true, location: 'Remote', descriptionText });
+    const home = (homeLocation: string) => candidate({ homeLocation, locations: [] });
+    // A multi-zone country range must not let a known city claim the
+    // far end of its country: Los Angeles cannot keep seven hours of
+    // Eastern overlap, Perth is not within an hour of AEDT.
+    expect(
+      scoreLocation(
+        remote('Fully remote. You must overlap at least 7 hours with EST.'),
+        home('Los Angeles, US'),
+      ).score,
+    ).toBe(0.514);
+    expect(
+      scoreLocation(
+        remote('Fully remote. You must be within 1 hour of EST.'),
+        home('San Francisco, US'),
+      ).score,
+    ).toBe(0.5);
+    expect(
+      scoreLocation(
+        remote('Fully remote. You must overlap at least 7 hours with PST.'),
+        home('New York, US'),
+      ).score,
+    ).toBe(0.429);
+    expect(
+      scoreLocation(
+        remote('Fully remote. You must be within 1 hour of AEDT.'),
+        home('Perth, Australia'),
+      ).score,
+    ).toBe(0.4);
+    expect(
+      scoreLocation(
+        remote('Fully remote. You must be within 1 hour of PST.'),
+        home('Toronto, Canada'),
+      ).score,
+    ).toBe(0.4);
+    expect(
+      scoreLocation(
+        remote('Fully remote. You must be within 1 hour of JST.'),
+        home('Jakarta, Indonesia'),
+      ).score,
+    ).toBe(0.5);
+    // A bare known city narrows the same way as city plus country.
+    expect(
+      scoreLocation(remote('Fully remote. You must be within 1 hour of AEDT.'), home('Perth'))
+        .score,
+    ).toBe(0.4);
+    // Controls: country-only homes keep the benefit of the doubt, a
+    // city that genuinely meets the rule stays a fit, and a same-name
+    // city in a stated different country inherits no offsets.
+    expect(
+      scoreLocation(
+        remote('Fully remote. You must overlap at least 7 hours with EST.'),
+        home('United States'),
+      ).score,
+    ).toBe(1);
+    expect(
+      scoreLocation(
+        remote('Fully remote. You must overlap at least 7 hours with EST.'),
+        home('Austin, US'),
+      ).score,
+    ).toBe(1);
+    // London in Canada is graded on the Canada range (closest offset
+    // -2.5), not on UK offsets: inheriting them would read as a fit.
+    expect(
+      scoreLocation(
+        remote('Fully remote. You must be within 1 hour of GMT.'),
+        home('London, Canada'),
+      ).score,
+    ).toBe(0.45);
+    expect(
+      scoreLocation(
+        remote('Fully remote. You must overlap at least 4 hours with IST.'),
+        home('Hyderabad, India'),
+      ).score,
+    ).toBe(1);
+  });
+
   it('same city name in a stated different country is a different place (7.05)', () => {
     const rootedIndia = candidate({
       homeLocation: 'Hyderabad, India',

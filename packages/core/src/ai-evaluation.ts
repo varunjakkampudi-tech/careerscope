@@ -524,6 +524,12 @@ type QuantityAnalysis = {
    * count in a rewrite (`users reached 10000` -> `10000 users`).
    */
   unboundHeads: Map<string, Set<string>>;
+  /** Ordered range claims `from->to:head` (`100 to 200 users`). */
+  ranges: Set<string>;
+  /** `value:head:subject` tuples where a subject is stated. */
+  subjectTuples: Set<string>;
+  /** Value -> preceding modifier nouns (`migration of 5 services`). */
+  modifierBindings: Map<string, Set<string>>;
 };
 type ParsedQuantity = {
   value: number;
@@ -834,6 +840,7 @@ const NOUN_SYNONYMS: Record<string, string> = {
   headcount: 'people',
   hr: 'hour',
   hrs: 'hour',
+  h: 'hour',
   min: 'minute',
   mins: 'minute',
   sec: 'second',
@@ -848,14 +855,23 @@ const NOUN_SYNONYMS: Record<string, string> = {
   site: 'website',
   webpage: 'website',
   percentage: 'percent',
+  pct: 'percent',
   dollar: 'usd',
   rupee: 'inr',
+  rs: 'inr',
   euro: 'eur',
-  pound: 'gbp',
   yen: 'jpy',
   kg: 'kilogram',
+  kgs: 'kilogram',
   g: 'gram',
   km: 'kilometre',
+  kms: 'kilometre',
+  mos: 'month',
+  dev: 'engineer',
+  megabyte: 'megabyte',
+  gigabyte: 'gb',
+  terabyte: 'tb',
+  kilobyte: 'kb',
   kilometer: 'kilometre',
   m: 'metre',
   meter: 'metre',
@@ -1006,6 +1022,18 @@ function nounWindow(
       continue;
     }
     if (NOUN_BINDING_STOPWORDS.has(token.text)) break;
+    // `5 am shifts` counts shifts; am/pm is a modifier when a noun
+    // follows it and a unit only when it ends the phrase (`5 am`).
+    if (
+      words.length === 0 &&
+      (token.text === 'am' || token.text === 'pm') &&
+      tokens[index + 1] !== undefined &&
+      !tokens[index + 1]!.numeric &&
+      !NOUN_BINDING_STOPWORDS.has(tokens[index + 1]!.text)
+    ) {
+      previousEnd = token.end;
+      continue;
+    }
     const noun = normalizeNoun(token.text);
     words.push(noun);
     rawWords.push(token.text);
@@ -1143,7 +1171,9 @@ function precedingHead(
     )
       // The measure itself also binds, so `React version 18` supports
       // a bare `version 18` restatement.
-      return { head: headOf(noun), start: noun.start, also: previous.text };
+      return previous.text === 'version'
+        ? { head: headOf(noun), start: noun.start, also: previous.text }
+        : { head: headOf(noun), start: noun.start };
     if (/^[\s:=]*$/.test(folded.slice(previous.end, start)))
       return { head: previous.text, start: previous.start };
     return null;
@@ -1178,6 +1208,9 @@ function analyzeQuantities(text: string, role: 'source' | 'candidate'): Quantity
     pairs: [],
     occurrenceValues: new Set(),
     unboundHeads: new Map(),
+    ranges: new Set(),
+    subjectTuples: new Set(),
+    modifierBindings: new Map(),
   };
   const occurrences: QuantityOccurrence[] = [];
   // A spelled count supports its digit form (`three` in the source, `3`
@@ -1462,10 +1495,63 @@ function analyzeQuantities(text: string, role: 'source' | 'candidate'): Quantity
     analysis.occurrenceValues.add(occurrence.value);
     const following = quantityNounPair(folded, tokens, occurrence, role === 'candidate');
     const preceding = precedingHead(folded, tokens, occurrence);
+    // Case is the only signal separating HR/MS/5G/M/MB from the units
+    // hr/ms/g/m/mb, and folding destroyed it: an uppercase token right
+    // after the quantity is the department, degree, network, million
+    // or megabyte claim, never the lowercase unit. `20 HRS` still
+    // counts hours (the token is hrs, not hr).
+    if (following !== null) {
+      const unitToken = tokens[occurrence.nextToken];
+      const originalUnit =
+        unitToken === undefined ? '' : text.slice(unitToken.start, unitToken.end);
+      const caseHead =
+        unitToken?.text === 'hr' && originalUnit === 'HR'
+          ? 'hr-dept'
+          : unitToken?.text === 'ms' && originalUnit === 'MS'
+            ? 'ms-degree'
+            : unitToken?.text === 'g' && originalUnit === 'G' && unitToken.start === occurrence.end
+              ? 'g-network'
+              : unitToken?.text === 'm' && originalUnit === 'M'
+                ? 'million'
+                : unitToken?.text === 'mb'
+                  ? originalUnit === 'Mb'
+                    ? 'megabit'
+                    : 'megabyte'
+                  : null;
+      if (caseHead !== null && following.words.length === 1) {
+        following.head = caseHead;
+        following.words = [caseHead];
+      }
+      // `500 pounds` is weight unless money context in the same clause
+      // segment says otherwise (`saved 500 pounds`, `pounds sterling`).
+      if (following.head === 'pound') {
+        const segmentStart = Math.max(
+          folded.lastIndexOf(',', occurrence.start),
+          folded.lastIndexOf(';', occurrence.start),
+        );
+        const segmentEndRaw = folded.slice(occurrence.end).search(/[,;]/);
+        const segment = folded.slice(
+          segmentStart + 1,
+          segmentEndRaw === -1 ? folded.length : occurrence.end + segmentEndRaw,
+        );
+        if (
+          /\b(?:saved|save|saving|savings|earned|earn|cost|paid|pay|spent|spend|revenue|budget|price|salary|sterling|gbp)\b/.test(
+            segment,
+          )
+        ) {
+          following.head = 'gbp';
+          following.words = ['gbp'];
+        }
+      }
+    }
     const heads = new Set<string>();
     if (following !== null) heads.add(following.head);
     if (preceding !== null) {
-      heads.add(preceding.head);
+      // A preceding noun with a following head of its own is a modifier
+      // (`migration of 5 services` counts services, not migrations):
+      // it must not lend its head to the quantity. A team size keeps
+      // its people reading (`team of 5 engineers`).
+      if (following === null || preceding.head === 'team-size') heads.add(preceding.head);
       if (preceding.also !== undefined) heads.add(preceding.also);
       if (preceding.head === 'team-size') heads.add('people');
     }
@@ -1571,8 +1657,83 @@ function analyzeQuantities(text: string, role: 'source' | 'candidate'): Quantity
     )
       inherit(record, previous);
   }
+  // Ordered range claims: `users from 100 to 200` and `5-10 engineers`
+  // state a direction, so the reversed restatement is a different
+  // claim even though both ends bind to the same head. A unit or
+  // currency symbol may sit between an end and the connector
+  // (`200 ms to 100 ms`, `$100 to $200`); `between 5 and 10` names no
+  // direction and records nothing.
+  for (let position = 0; position + 1 < records.length; position += 1) {
+    const first = records[position]!;
+    const second = records[position + 1]!;
+    const between = folded.slice(first.occurrence.end, second.occurrence.start);
+    if (
+      !/^\s*(?:%|(?!(?:to)\b)[a-z]+)?\s*(?:to|[-\u2013\u2014])\s*[\u20b9$\u20ac\u00a3\u00a5]?\s*$/.test(
+        between,
+      )
+    )
+      continue;
+    const shared = [...first.heads].filter((head) => second.heads.has(head));
+    // A headless directional range (`users from 100 to 200`) still
+    // states a direction; record it under a quantity head.
+    const head = shared[0] ?? first.pair?.head ?? second.pair?.head ?? 'quantity';
+    analysis.ranges.add(`${first.occurrence.value}->${second.occurrence.value}:${head}`);
+  }
   for (const record of records) {
     if (record.pair !== null) analysis.pairs.push(record.pair);
+    const preceding = precedingHead(folded, tokens, record.occurrence);
+    if (preceding !== null && record.pair !== null && preceding.head !== record.pair.head) {
+      const modifiers = analysis.modifierBindings.get(record.occurrence.value) ?? new Set<string>();
+      modifiers.add(preceding.head);
+      analysis.modifierBindings.set(record.occurrence.value, modifiers);
+    }
+    // Subject of the claim, when stated: a trailing `on/for/in <noun>`
+    // (`20 hours on reports`), else the noun phrase before the
+    // quantity (`API errors 40%`, `users grew 100`). Only swap
+    // evidence is judged from it in the evaluation, so a reworded or
+    // dropped subject stays acceptable.
+    let subject: string | null = null;
+    const nounLike = (token: QuantityToken | undefined): boolean =>
+      token !== undefined &&
+      !token.numeric &&
+      !NOUN_BINDING_STOPWORDS.has(token.text) &&
+      !PRECEDING_VERBS.has(token.text) &&
+      SPELLED_NUMBER_VALUES[token.text] === undefined &&
+      MAGNITUDE_SCALES[token.text] === undefined &&
+      !MONTHS.includes(token.text);
+    if (record.pair !== null) {
+      const prep = tokens[record.pair.endToken];
+      const trailing = tokens[record.pair.endToken + 1];
+      if (
+        prep !== undefined &&
+        ['on', 'for', 'in'].includes(prep.text) &&
+        nounLike(trailing) &&
+        /^\s+$/.test(folded.slice(prep.end, trailing!.start))
+      )
+        subject = normalizeNoun(trailing!.text);
+    }
+    if (subject === null) {
+      let back = record.occurrence.startToken - 1;
+      if (tokens[back]?.text === 'to' || tokens[back]?.text === 'by') back -= 1;
+      if (
+        tokens[back] !== undefined &&
+        !tokens[back]!.numeric &&
+        (NOUN_BINDING_STOPWORDS.has(tokens[back]!.text) ||
+          PRECEDING_VERBS.has(tokens[back]!.text)) &&
+        !['of', 'in', 'on', 'at', 'for', 'with', 'from', 'and', 'or'].includes(tokens[back]!.text)
+      )
+        back -= 1;
+      const nouns: string[] = [];
+      while (back >= 0 && nouns.length < 2 && nounLike(tokens[back])) {
+        nouns.unshift(normalizeNoun(tokens[back]!.text));
+        back -= 1;
+      }
+      if (nouns.length > 0) subject = nouns.join(' ');
+    }
+    if (subject !== null) {
+      const head = record.pair?.head ?? 'quantity';
+      analysis.subjectTuples.add(`${record.occurrence.value}:${head}:${subject}`);
+    }
     if (record.heads.size > 0) {
       const bound = analysis.bindings.get(record.occurrence.value) ?? new Set<string>();
       for (const head of record.heads) bound.add(head);
@@ -1669,6 +1830,17 @@ const OPENER_VERBS = new Set(
  */
 function inventedEntities(original: string, candidate: string): string[] {
   const supported = new Set(wordsIn(original));
+  // Currency word/symbol forms restate each other (`₹500` supports
+  // `Rs 500` and `500 INR`); the abbreviation is not a new entity.
+  const currencyAliases: ReadonlyArray<readonly [RegExp, readonly string[]]> = [
+    [/₹|\b(?:rupees?|inr|rs)\b/i, ['rs', 'inr', 'rupee', 'rupees']],
+    [/\$|\b(?:dollars?|usd)\b/i, ['usd', 'dollar', 'dollars']],
+    [/€|\b(?:euros?|eur)\b/i, ['eur', 'euro', 'euros']],
+    [/£|\b(?:gbp|sterling)\b/i, ['gbp', 'sterling']],
+    [/¥|\b(?:yen|jpy)\b/i, ['jpy', 'yen']],
+  ];
+  for (const [pattern, aliases] of currencyAliases)
+    if (pattern.test(original)) for (const alias of aliases) supported.add(alias);
   const tokens = candidate.match(/[A-Za-z][A-Za-z0-9+#.-]*/g) ?? [];
   const invented: string[] = [];
   for (const [index, token] of tokens.entries()) {
@@ -1799,6 +1971,16 @@ export function evaluateAiRewrite(original: string, candidate: string): AiRewrit
           supported.has('engineer')))
     )
       continue;
+    // A compound restatement (`5-service migration` for `migration of
+    // 5 services`): the modifier word is the counted head in the
+    // source and the compound head was its preceding modifier there.
+    if (
+      pair.words.length >= 2 &&
+      supported !== undefined &&
+      supported.has(pair.words[0]!) &&
+      originalQuantities.modifierBindings.get(pair.value)?.has(pair.head) === true
+    )
+      continue;
     if (
       (supported === undefined || supported.size === 0) &&
       originalQuantities.occurrenceValues.has(pair.value) &&
@@ -1811,6 +1993,40 @@ export function evaluateAiRewrite(original: string, candidate: string): AiRewrit
       )
     )
       findings.push({ code: 'invented-number', detail: pair.detail });
+  }
+  // A reversed range (`from 200 to 100` for a source `from 100 to
+  // 200`) swaps the direction of the claim; both ends binding to the
+  // same head does not support it.
+  for (const range of candidateQuantities.ranges) {
+    const match = /^(.+)->(.+):(.+)$/.exec(range);
+    if (match === null) continue;
+    const reversed = `${match[2]}->${match[1]}:${match[3]}`;
+    if (
+      match[1] !== match[2] &&
+      originalQuantities.ranges.has(reversed) &&
+      !originalQuantities.ranges.has(range)
+    )
+      findings.push({ code: 'unsupported-claim', detail: range });
+  }
+  // Subject swap: the same head counted for two subjects at two
+  // values (`errors 40%, costs 20%`) does not support exchanging the
+  // values (`errors 20%, costs 40%`). Only swap evidence rejects: a
+  // subject the source counted at a different value, never a merely
+  // reworded or dropped subject.
+  for (const tuple of candidateQuantities.subjectTuples) {
+    const [value, head, ...subjectParts] = tuple.split(':');
+    const subject = subjectParts.join(':');
+    if (
+      head === 'quantity' &&
+      ![...candidateQuantities.ranges].some((r) => r.startsWith(`${value}->`))
+    )
+      continue;
+    const sourceValues = [...originalQuantities.subjectTuples]
+      .map((entry) => entry.split(':'))
+      .filter((parts) => parts[1] === head && parts.slice(2).join(':') === subject)
+      .map((parts) => parts[0]);
+    if (sourceValues.length > 0 && !sourceValues.includes(value))
+      findings.push({ code: 'unsupported-claim', detail: tuple });
   }
   // A percent sign is a claim of its own: supported only by a percent
   // sign or the word in the source, not by a bare count.
@@ -1826,10 +2042,13 @@ export function evaluateAiRewrite(original: string, candidate: string): AiRewrit
   // evidence for "€500". Symbol and word forms of the same currency
   // (₹ / rupees / INR) do support each other.
   const currencyForms: ReadonlyArray<readonly [RegExp, string]> = [
-    [/₹|\b(?:rupees?|inr)\b/i, 'INR'],
+    [/₹|\b(?:rupees?|inr|rs)\b/i, 'INR'],
     [/\$|\b(?:dollars?|usd)\b/i, 'USD'],
     [/€|\b(?:euros?|eur)\b/i, 'EUR'],
-    [/£|\b(?:pounds?|gbp)\b/i, 'GBP'],
+    [
+      /£|\b(?:gbp|sterling)\b|\b(?:saved|earned|cost|paid|spent|revenue|budget|price|salary)\b[^,;]*\bpounds?\b/i,
+      'GBP',
+    ],
     [/¥|\b(?:yen|jpy)\b/i, 'JPY'],
   ];
   const currenciesIn = (value: string) =>

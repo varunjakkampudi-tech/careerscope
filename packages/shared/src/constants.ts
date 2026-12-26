@@ -131,7 +131,7 @@ export type MatchDimension = keyof typeof MATCH_WEIGHTS;
  * not silently rescore stored results: recompute happens on profile change
  * (7.12) or the next search.
  */
-export const MATCH_WEIGHTS_VERSION = 'weights-v5';
+export const MATCH_WEIGHTS_VERSION = 'weights-v6';
 
 export const MATCH_WEIGHT_HISTORY = [
   {
@@ -151,6 +151,12 @@ export const MATCH_WEIGHT_HISTORY = [
     scoringVersion: 'deterministic-v5',
     weights: MATCH_WEIGHTS,
     note: 'Same weights; location dimension now caps for stated work-authorisation, exclusion, timezone-overlap and city-level eligibility rules in the posting.',
+  },
+  {
+    weightsVersion: 'weights-v6',
+    scoringVersion: 'deterministic-v6',
+    weights: MATCH_WEIGHTS,
+    note: 'Same weights; a known home city narrows timezone eligibility to that city offset range instead of the whole multi-zone country range.',
   },
 ] as const;
 

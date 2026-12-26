@@ -38,7 +38,7 @@ import {
 } from './dimensions.js';
 
 /** Increment when the deterministic scoring rules or weights materially change. */
-export const MATCH_SCORING_VERSION = 'deterministic-v5';
+export const MATCH_SCORING_VERSION = 'deterministic-v6';
 
 /**
  * Below this many characters a "description" is a teaser — a search-results

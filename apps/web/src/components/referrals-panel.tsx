@@ -613,6 +613,12 @@ export default function ReferralsPanel() {
                 }}
               />
             </div>
+            {directory.isPending && (
+              <LoadingState variant="inline" message={t('referralsDirectoryTitle')} />
+            )}
+            {directory.error && (
+              <NoticeState tone="alert" message={t('referralsDirectoryLoadError')} />
+            )}
             {directory.data && directory.data.items.length === 0 && (
               <p className={styles.muted}>{t('referralsDirectoryEmpty')}</p>
             )}

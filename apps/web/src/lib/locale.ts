@@ -440,6 +440,7 @@ const messages = {
     referralsDirectorySearchLabel: 'Search by company',
     referralsDirectoryEmpty: 'No available referrers match right now.',
     referralsDirectoryUse: 'Use this referrer',
+    referralsDirectoryLoadError: 'Available referrers could not be loaded. Try again.',
     referralsIntro:
       'Requests you sent and requests sent to you. The other person is not identified here — only the company name on a request you sent.',
     referralsUnavailableTitle: 'Referrals are not available',
@@ -3029,6 +3030,7 @@ const messages = {
     referralsDirectorySearchLabel: 'కంపెనీ ద్వారా వెతకండి',
     referralsDirectoryEmpty: 'ప్రస్తుతం సరిపోలే రెఫరర్లు లేరు.',
     referralsDirectoryUse: 'ఈ రెఫరర్‌ను ఉపయోగించండి',
+    referralsDirectoryLoadError: 'అందుబాటులో ఉన్న రెఫరర్లు లోడ్ కాలేదు. మళ్లీ ప్రయత్నించండి.',
     referralsIntro:
       'మీరు పంపిన అభ్యర్థనలు మరియు మీకు వచ్చిన అభ్యర్థనలు. ఇక్కడ మరో వ్యక్తి గుర్తింపు చూపబడదు — మీరు పంపిన అభ్యర్థనపై కంపెనీ పేరు మాత్రమే.',
     referralsUnavailableTitle: 'రెఫరల్స్ అందుబాటులో లేవు',
@@ -5643,6 +5645,7 @@ const messages = {
     referralsDirectorySearchLabel: 'कंपनी से खोजें',
     referralsDirectoryEmpty: 'अभी कोई उपलब्ध रेफरर मेल नहीं खाता।',
     referralsDirectoryUse: 'इस रेफरर का उपयोग करें',
+    referralsDirectoryLoadError: 'उपलब्ध रेफरर लोड नहीं हो सके। फिर कोशिश करें।',
     referralsIntro:
       'आपके भेजे गए अनुरोध और आपको आए अनुरोध। यहाँ दूसरे व्यक्ति की पहचान नहीं दिखाई जाती — आपके भेजे अनुरोध पर केवल कंपनी का नाम।',
     referralsUnavailableTitle: 'रेफरल उपलब्ध नहीं हैं',

@@ -1663,6 +1663,85 @@ const BARE_REGION_LIST_RE = new RegExp(
 );
 
 /**
+ * UTC-offset range per known home city in a multi-zone country,
+ * daylight saving included, keyed by region first: the same city name
+ * in another country ("London, Canada", "San Jose, Costa Rica") must
+ * not inherit this city's offsets, so a city only narrows the range
+ * when its region is one the home place already resolves to. Only
+ * cities the region table or the coordinate table already names are
+ * listed; an unlisted city keeps the whole-country range and its
+ * benefit of the doubt. Explicit offsets, never longitude-derived:
+ * political zones, half-hours and daylight-saving rules do not follow
+ * longitude.
+ */
+const CITY_OFFSET_RANGES: Readonly<
+  Record<string, Readonly<Record<string, readonly [number, number]>>>
+> = {
+  us: {
+    austin: [-6, -5],
+    chicago: [-6, -5],
+    dallas: [-6, -5],
+    houston: [-6, -5],
+    seattle: [-8, -7],
+    'los angeles': [-8, -7],
+    'san diego': [-8, -7],
+    portland: [-8, -7],
+    'san francisco': [-8, -7],
+    'bay area': [-8, -7],
+    'palo alto': [-8, -7],
+    'mountain view': [-8, -7],
+    'san jose': [-8, -7],
+    sunnyvale: [-8, -7],
+    boston: [-5, -4],
+    atlanta: [-5, -4],
+    miami: [-5, -4],
+    'washington dc': [-5, -4],
+    'new york': [-5, -4],
+    nyc: [-5, -4],
+    brooklyn: [-5, -4],
+    'jersey city': [-5, -4],
+    denver: [-7, -6],
+    // Arizona does not observe daylight saving.
+    phoenix: [-7, -7],
+  },
+  canada: {
+    toronto: [-5, -4],
+    montreal: [-5, -4],
+    ottawa: [-5, -4],
+    waterloo: [-5, -4],
+    kitchener: [-5, -4],
+    vancouver: [-8, -7],
+    calgary: [-7, -6],
+    edmonton: [-7, -6],
+    winnipeg: [-6, -5],
+    halifax: [-4, -3],
+  },
+  mexico: {
+    'mexico city': [-6, -6],
+    guadalajara: [-6, -6],
+    monterrey: [-6, -6],
+  },
+  brazil: {
+    'sao paulo': [-3, -3],
+    'rio de janeiro': [-3, -3],
+    'belo horizonte': [-3, -3],
+  },
+  australia: {
+    sydney: [10, 11],
+    melbourne: [10, 11],
+    canberra: [10, 11],
+    brisbane: [10, 10],
+    perth: [8, 8],
+    adelaide: [9.5, 10.5],
+  },
+  indonesia: {
+    jakarta: [7, 7],
+    bandung: [7, 7],
+    surabaya: [7, 7],
+  },
+};
+
+/**
  * Plausible UTC-offset range per home region, daylight saving included.
  * Multi-zone countries keep their full range and the candidate gets the
  * benefit of the doubt: only a requirement no offset in the range can
@@ -1948,8 +2027,28 @@ function eligibilityCap(job: Job, candidate: CandidateContext): LocationCap | nu
   // can bridge a small shortfall, so a near miss is partial credit and
   // only a requirement standard hours cannot approach reaches the floor.
   if (requirements.length > 0) {
+    // A known home city narrows its country's range to that city's
+    // offsets: grading a Los Angeles home against the whole US range
+    // let it claim Eastern overlap it cannot keep. Several named
+    // cities union, keeping the benefit of the doubt between them;
+    // a region with no named city keeps its full range.
+    const homeText = regionText(candidate.homeLocation);
     const ranges = [...home.direct]
-      .map((id) => REGION_OFFSET_RANGES[id])
+      .map((id) => {
+        const cities = CITY_OFFSET_RANGES[id];
+        if (cities) {
+          const matched = Object.entries(cities)
+            .filter(([city]) => new RegExp(`\\b${phrasePattern(city)}\\b`).test(homeText))
+            .map(([, range]) => range);
+          if (matched.length > 0) {
+            return [
+              Math.min(...matched.map((range) => range[0])),
+              Math.max(...matched.map((range) => range[1])),
+            ] as const;
+          }
+        }
+        return REGION_OFFSET_RANGES[id];
+      })
       .filter((range): range is readonly [number, number] => range !== undefined)
       .sort((a, b) => a[1] - a[0] - (b[1] - b[0]));
     const range = ranges[0];
