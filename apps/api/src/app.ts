@@ -96,8 +96,9 @@ import {
   recordLegalAcceptance,
   recoveryStatus,
   recoveryTarget,
+  RecoveryEmailRefusedError,
   removeRecoveryEmail,
-  setRecoveryEmail,
+  setRecoveryEmailInTransaction,
   hashOtpEmail,
   testUsers,
   testAccessAllowed,
@@ -1763,21 +1764,23 @@ export async function createApp(
           code: input.code,
           secret: options.emailOtp.secret,
           expectedIntent: 'recovery-setup',
+          // Store inside the consuming transaction: a refusal or a store
+          // failure rolls the challenge delete back with it, so the code
+          // stays usable instead of being burned by an address that was
+          // never stored.
+          onAccepted: async (client) => {
+            const stored = await setRecoveryEmailInTransaction(client, request.ownerId!, email);
+            if (!stored) throw new RecoveryEmailRefusedError();
+          },
         });
-    } catch {
+    } catch (error) {
+      if (error instanceof RecoveryEmailRefusedError)
+        throw new HttpError(409, 'This address cannot be used for recovery');
       request.log.error({ requestId: request.id }, 'Recovery challenge verification unavailable');
       throw new HttpError(503, 'Recovery is temporarily unavailable');
     }
     if (verification !== 'accepted')
       throw new HttpError(401, 'Invalid or expired verification code');
-    let stored: boolean;
-    try {
-      stored = await setRecoveryEmail(database, request.ownerId!, email);
-    } catch {
-      request.log.error({ requestId: request.id }, 'Recovery address could not be stored');
-      throw new HttpError(503, 'Recovery is temporarily unavailable');
-    }
-    if (!stored) throw new HttpError(409, 'This address cannot be used for recovery');
     const primary = await primaryEmailOf(request.ownerId!);
     if (primary)
       sendAccountNotice(

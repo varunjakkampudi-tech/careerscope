@@ -23,6 +23,36 @@ export type RecoveryStatus = {
 };
 
 /**
+ * Thrown by a caller that stores a recovery address inside the transaction consuming its
+ * confirmation code when the store was refused, so the whole transaction — including the
+ * challenge delete — rolls back and the code stays usable. Distinct from a store failure,
+ * which the caller answers differently.
+ */
+export class RecoveryEmailRefusedError extends Error {
+  constructor() {
+    super('Recovery address refused');
+    this.name = 'RecoveryEmailRefusedError';
+  }
+}
+
+async function updateRecoveryEmail(
+  queryable: Pick<PoolClient, 'query'>,
+  ownerId: string,
+  address: string,
+): Promise<boolean> {
+  const result = await queryable.query(
+    `UPDATE users SET recovery_email = $2, recovery_email_verified_at = now()
+     WHERE id = $1
+       AND NOT EXISTS (SELECT 1 FROM users WHERE lower(email) = $2)
+       AND NOT EXISTS (
+         SELECT 1 FROM users WHERE id <> $1 AND lower(recovery_email) = $2
+       )`,
+    [ownerId, address],
+  );
+  return (result.rowCount ?? 0) === 1;
+}
+
+/**
  * Stores a confirmed recovery address for one owner. It is refused when the address is already the
  * sign-in address of any account (including this one), or already the recovery address of another
  * account, so a recovery address can never point an attacker at another account and one mailbox
@@ -36,20 +66,47 @@ export async function setRecoveryEmail(
   // Addresses are stored lower-case, so the guards must compare lower-case values too.
   const address = email.trim().toLowerCase();
   try {
-    const result = await database.pool.query(
-      `UPDATE users SET recovery_email = $2, recovery_email_verified_at = now()
-       WHERE id = $1
-         AND NOT EXISTS (SELECT 1 FROM users WHERE lower(email) = $2)
-         AND NOT EXISTS (
-           SELECT 1 FROM users WHERE id <> $1 AND lower(recovery_email) = $2
-         )`,
-      [ownerId, address],
-    );
-    return (result.rowCount ?? 0) === 1;
+    return await updateRecoveryEmail(database.pool, ownerId, address);
   } catch (error) {
     // A concurrent claim of the same recovery address won the unique-index race after the guard
     // above ran; that is a refusal, not a failure.
     if ((error as { code?: string }).code === '23505') return false;
+    throw error;
+  }
+}
+
+/**
+ * `setRecoveryEmail` inside the caller's transaction, for confirming an address in the same
+ * transaction that consumes its one-time code: when the store is refused or fails, the caller
+ * rolls that transaction back, so the challenge survives and the same code can be retried.
+ * Returns false when the address was refused. The update runs under a savepoint because losing
+ * the unique-index race (23505) aborts the transaction; rolling back to the savepoint clears
+ * that state so the refusal can be reported instead of masking it as a failure. Any other
+ * error is rethrown after the same rollback to the savepoint, leaving the transaction usable
+ * for the caller's own rollback.
+ */
+export async function setRecoveryEmailInTransaction(
+  client: Pick<PoolClient, 'query'>,
+  ownerId: string,
+  email: string,
+): Promise<boolean> {
+  const address = email.trim().toLowerCase();
+  await client.query('SAVEPOINT recovery_email_store');
+  try {
+    const stored = await updateRecoveryEmail(client, ownerId, address);
+    await client.query('RELEASE SAVEPOINT recovery_email_store');
+    return stored;
+  } catch (error) {
+    let recovered = true;
+    try {
+      await client.query('ROLLBACK TO SAVEPOINT recovery_email_store');
+      await client.query('RELEASE SAVEPOINT recovery_email_store');
+    } catch {
+      // The connection could not be recovered to the savepoint; surface the
+      // original error so the caller rolls the whole transaction back.
+      recovered = false;
+    }
+    if (recovered && (error as { code?: string }).code === '23505') return false;
     throw error;
   }
 }

@@ -36,7 +36,9 @@ import {
   boardJson,
   boardPostJson,
   boardScopedId,
+  cleanText,
   createBoardProvider,
+  firstValidDate,
   splitBoardScopedId,
   type BoardAdapter,
   type BoardProviderOptions,
@@ -103,19 +105,45 @@ interface WorkablePage {
  * scored without a location, not a job that is wrongly discarded.
  */
 function locationOf(location: WorkableJob['location']): string | undefined {
-  if (typeof location === 'string') return location.trim() || undefined;
-  if (!location) return undefined;
-  const parts = [location.city, location.region, location.country ?? location.countryCode]
-    .map((part) => part?.trim())
-    .filter((part): part is string => Boolean(part));
-  return parts.length > 0 ? [...new Set(parts)].join(', ') : undefined;
+  if (typeof location === 'string') return cleanText(location);
+  if (!location || typeof location !== 'object') return undefined;
+  // A blank country must not shadow the country code behind it.
+  const parts = [
+    cleanText(location.city),
+    cleanText(location.region),
+    cleanText(location.country) ?? cleanText(location.countryCode),
+  ].filter((part): part is string => Boolean(part));
+  const unique = [...new Map(parts.map((part) => [part.toLowerCase(), part])).values()];
+  return unique.length > 0 ? unique.join(', ') : undefined;
 }
 
 /** True when any of the several remote signals Workable uses is set. */
 function isRemote(item: WorkableJob): boolean {
   if (item.telecommuting === true || item.remote === true) return true;
-  const workplace = typeof item.location === 'object' ? item.location?.workplace : undefined;
-  return (workplace ?? '').toLowerCase() === 'remote';
+  const workplace =
+    item.location !== null && typeof item.location === 'object'
+      ? item.location.workplace
+      : undefined;
+  return cleanText(workplace)?.toLowerCase() === 'remote';
+}
+
+/**
+ * The posting's own code: the shortcode when stated, else the numeric id. A
+ * blank shortcode must not shadow a readable id — the posting would be
+ * dropped from later pages and addressed by whitespace on the first.
+ */
+function codeOf(job: WorkableJob): string {
+  const shortcode = cleanText(job.shortcode);
+  if (shortcode) return shortcode;
+  if (typeof job.id === 'number' && Number.isFinite(job.id)) return String(job.id);
+  return cleanText(job.id) ?? '';
+}
+
+/** The readable description sections, in board order; non-text sections are not prose. */
+function sectionsOf(item: WorkableJob | null): string[] {
+  return [item?.description, item?.requirements, item?.benefits].filter(
+    (section): section is string => Boolean(cleanText(section)),
+  );
 }
 
 /**
@@ -141,12 +169,22 @@ export function createWorkableAdapter(): BoardAdapter<WorkableJob> {
     );
   }
 
-  /** Postings on `page` that we have not already collected. */
+  /** Postings on `page` that we have not already collected, once each. */
   function freshOf(page: WorkablePage | null, seen: Set<string>): WorkableJob[] {
-    return (page?.results ?? []).filter((job) => {
-      const key = job.shortcode ?? String(job.id ?? '');
-      return key !== '' && !seen.has(key);
+    const onPage = new Set<string>();
+    return resultsOf(page).filter((job) => {
+      const key = codeOf(job);
+      if (key === '' || seen.has(key) || onPage.has(key)) return false;
+      onPage.add(key);
+      return true;
     });
+  }
+
+  /** The page's postings, when the payload actually carries a list of them. */
+  function resultsOf(page: WorkablePage | null): WorkableJob[] {
+    return Array.isArray(page?.results)
+      ? page.results.filter((job) => job !== null && typeof job === 'object')
+      : [];
   }
 
   return {
@@ -155,19 +193,26 @@ export function createWorkableAdapter(): BoardAdapter<WorkableJob> {
 
     async listBoard(board, ctx) {
       const first = await fetchPage(ctx, board.slug, null, 'query');
-      if (!first?.results?.length) return [];
+      if (resultsOf(first).length === 0) return [];
 
       const all: WorkableJob[] = [];
       const seen = new Set<string>();
       const absorb = (jobs: WorkableJob[]): void => {
         for (const job of jobs) {
-          seen.add(job.shortcode ?? String(job.id ?? ''));
+          // One copy of each posting: a board that repeats itself within a
+          // page, or shifts a posting across a page boundary, is describing
+          // one opening. Codeless postings are kept for `toRawJob` to drop.
+          const key = codeOf(job);
+          if (key) {
+            if (seen.has(key)) continue;
+            seen.add(key);
+          }
           all.push(job);
         }
       };
-      absorb(first.results);
+      absorb(resultsOf(first));
 
-      let token = first.nextPage ?? null;
+      let token = first?.nextPage ?? null;
       for (let page = 1; token; page += 1) {
         if (ctx.signal?.aborted) break;
         // A cap the user cannot see reads as "there were no more", so say when it is the reason we stopped (S1-F030).
@@ -218,30 +263,31 @@ export function createWorkableAdapter(): BoardAdapter<WorkableJob> {
     },
 
     toRawJob(item, board) {
-      const code = item.shortcode ?? (item.id != null ? String(item.id) : '');
-      if (!code || !item.title) return null;
+      const code = codeOf(item);
+      const title = cleanText(item.title);
+      if (!code || !title) return null;
 
-      const url = `https://apply.workable.com/${board.slug}/j/${code}/`;
-      const sections = [item.description, item.requirements, item.benefits].filter(
-        (section): section is string => Boolean(section?.trim()),
-      );
+      // The code is board-supplied text in a URL path; encode it so a stray
+      // `/`, `?` or `#` cannot address a different posting.
+      const url = `https://apply.workable.com/${encodeURIComponent(board.slug)}/j/${encodeURIComponent(code)}/`;
+      const sections = sectionsOf(item);
 
       return {
         source: 'workable',
         sourceJobId: boardScopedId(board.slug, code),
-        title: item.title,
+        title,
         companyName: board.company,
         location: locationOf(item.location),
         ...(isRemote(item) ? { isRemote: true } : {}),
-        employmentType: employmentTypeFrom(item.employmentType ?? item.type),
+        employmentType: employmentTypeFrom(cleanText(item.employmentType) ?? cleanText(item.type)),
         description: sections.join('\n'),
         descriptionIsHtml: true,
         hasFullDescription: sections.length > 0,
-        postedAt: item.published ?? item.publishedOn ?? item.created_at,
+        postedAt: firstValidDate(item.published, item.publishedOn, item.created_at),
         applyUrl: url,
         sourceUrl: url,
         atsType: 'workable',
-        companyCareersUrl: `https://apply.workable.com/${board.slug}/`,
+        companyCareersUrl: `https://apply.workable.com/${encodeURIComponent(board.slug)}/`,
       } satisfies RawJob;
     },
 
@@ -256,9 +302,7 @@ export function createWorkableAdapter(): BoardAdapter<WorkableJob> {
       );
       // Workable splits one description across three fields. Requirements is
       // where the skills live, so dropping it would gut the match score.
-      const sections = [detail?.description, detail?.requirements, detail?.benefits].filter(
-        (section): section is string => Boolean(section?.trim()),
-      );
+      const sections = sectionsOf(detail);
       if (sections.length === 0) return job;
 
       return {

@@ -105,6 +105,66 @@ describe('greenhouse', () => {
     // Explicitly *not* ?content=true: the full-content variant is 12× larger.
     expect(calls[0]).not.toContain('content=true');
   });
+
+  it('does not yield a posting twice when the board repeats it', async () => {
+    const { impl } = routedFetch({
+      '/boards/stripe/jobs': { jobs: [posting, posting, { ...posting, id: 2 }, null] },
+    });
+    const items = await greenhouseAdapter.listBoard(board, context(impl), query());
+    expect(items.map((item) => item.id)).toEqual([6963861, 2]);
+  });
+
+  it('reads a board whose jobs field is not a list as empty, not as a crash', async () => {
+    const { impl } = routedFetch({ '/boards/stripe/jobs': { jobs: { id: 1 } } });
+    expect(await greenhouseAdapter.listBoard(board, context(impl), query())).toEqual([]);
+  });
+
+  it('falls back to the canonical Greenhouse address for unsafe or blank links', () => {
+    for (const absolute_url of ['javascript:alert(1)', 'https://user:pass@example.test/j', '  ']) {
+      const job = greenhouseAdapter.toRawJob({ ...posting, absolute_url }, board)!;
+      expect(job.sourceUrl, absolute_url).toBe(
+        'https://job-boards.greenhouse.io/stripe/jobs/6963861',
+      );
+      expect(job.applyUrl).toBe(job.sourceUrl);
+    }
+  });
+
+  it('never lets a blank or unreadable publish date shadow the update date', () => {
+    for (const first_published of ['', '   ', 'not-a-date', '2026-02-31T10:00:00Z']) {
+      expect(
+        greenhouseAdapter.toRawJob({ ...posting, first_published }, board)?.postedAt,
+        first_published,
+      ).toBe('2026-08-20T10:00:00-04:00');
+    }
+    expect(
+      greenhouseAdapter.toRawJob(
+        { ...posting, first_published: 'nope', updated_at: 'also-nope' },
+        board,
+      )?.postedAt,
+    ).toBeUndefined();
+  });
+
+  it('rejects blank titles and unreadable ids, and survives non-string fields', () => {
+    expect(greenhouseAdapter.toRawJob({ ...posting, title: '   ' }, board)).toBeNull();
+    expect(greenhouseAdapter.toRawJob({ ...posting, title: 42 } as never, board)).toBeNull();
+    expect(greenhouseAdapter.toRawJob({ ...posting, id: -5 }, board)).toBeNull();
+    expect(greenhouseAdapter.toRawJob({ ...posting, id: Number.NaN }, board)).toBeNull();
+    const job = greenhouseAdapter.toRawJob(
+      { ...posting, company_name: 42, location: { name: 42 } } as never,
+      board,
+    )!;
+    expect(job.companyName).toBe('Stripe');
+    expect(job.location).toBeUndefined();
+    expect(
+      greenhouseAdapter.toRawJob({ ...posting, location: { name: '  ' } }, board)?.location,
+    ).toBeUndefined();
+  });
+
+  it('leaves the job untouched when the detail content is not text', async () => {
+    const { impl } = routedFetch({ '/jobs/': { id: 1, content: 42 } });
+    const listed = greenhouseAdapter.toRawJob(posting, board)!;
+    expect(await greenhouseAdapter.fetchDetail!(listed, context(impl))).toEqual(listed);
+  });
 });
 
 /* -------------------------------------------------------------------------- */
@@ -447,6 +507,149 @@ describe('ashby', () => {
     await ashbyAdapter.listBoard(board, context(impl), query());
     expect(calls[0]).toContain('includeCompensation=true');
   });
+
+  it('does not yield a posting twice, and an unlisted copy does not shadow a listed one', async () => {
+    const { impl } = routedFetch({
+      '/job-board/openai': {
+        jobs: [{ ...posting, isListed: false }, posting, posting, null, { ...posting, id: 'two' }],
+      },
+    });
+    const items = await ashbyAdapter.listBoard(board, context(impl), query());
+    expect(items.map((item) => item.id)).toEqual(['f47ac10b', 'two']);
+  });
+
+  it('reads a board whose jobs field is not a list as empty, not as a crash', async () => {
+    const { impl } = routedFetch({ '/job-board/openai': { jobs: { id: 'x' } } });
+    expect(await ashbyAdapter.listBoard(board, context(impl), query())).toEqual([]);
+  });
+
+  it('keeps every stated location and never lets a blank one shadow the rest', () => {
+    const job = ashbyAdapter.toRawJob(
+      {
+        ...posting,
+        location: '  ',
+        secondaryLocations: [{ location: 'Pune' }, { location: ' pune ' }, { location: 'Goa' }],
+      },
+      board,
+    )!;
+    expect(job.location).toBe('Pune / Goa');
+    const multi = ashbyAdapter.toRawJob(
+      { ...posting, location: 'Hyderabad', secondaryLocations: [{ location: 'Pune' }] },
+      board,
+    )!;
+    expect(multi.location).toBe('Hyderabad / Pune');
+  });
+
+  it('falls back to the canonical Ashby address for unsafe hosted or apply links', () => {
+    const job = ashbyAdapter.toRawJob(
+      { ...posting, jobUrl: 'javascript:alert(1)', applyUrl: 'data:text/html,x' },
+      board,
+    )!;
+    expect(job.sourceUrl).toBe('https://jobs.ashbyhq.com/openai/f47ac10b');
+    expect(job.applyUrl).toBe(job.sourceUrl);
+    const credentialed = ashbyAdapter.toRawJob(
+      { ...posting, applyUrl: 'https://user:pass@example.test/apply' },
+      board,
+    )!;
+    expect(credentialed.applyUrl).toBe(posting.jobUrl);
+    const blank = ashbyAdapter.toRawJob({ ...posting, jobUrl: ' ', applyUrl: '' }, board)!;
+    expect(blank.sourceUrl).toBe('https://jobs.ashbyhq.com/openai/f47ac10b');
+    expect(blank.applyUrl).toBe(blank.sourceUrl);
+  });
+
+  it('drops negative or non-finite salary bounds but keeps an explicit zero', () => {
+    const job = ashbyAdapter.toRawJob(
+      {
+        ...posting,
+        compensation: {
+          summaryComponents: [
+            {
+              compensationType: 'Salary',
+              interval: '1 YEAR',
+              currencyCode: 'USD',
+              minValue: -5,
+              maxValue: 0,
+            },
+            {
+              compensationType: 'EquityPercentage',
+              interval: 'NONE',
+              currencyCode: null,
+              minValue: Number.NaN,
+              maxValue: -1,
+            },
+          ],
+        },
+      },
+      board,
+    )!;
+    expect(job.salaryMin).toBeUndefined();
+    expect(job.salaryMax).toBe(0);
+    expect(job.compensationComponents).toEqual([
+      { kind: 'base', min: null, max: 0, currency: 'USD', period: 'year' },
+      { kind: 'equity', min: null, max: null, currency: null, period: null, unit: 'percent' },
+    ]);
+    const unreadable = ashbyAdapter.toRawJob(
+      {
+        ...posting,
+        compensation: {
+          summaryComponents: [
+            {
+              compensationType: 'Salary',
+              interval: '1 YEAR',
+              currencyCode: 'USD',
+              minValue: Number.POSITIVE_INFINITY,
+              maxValue: -1,
+            },
+          ],
+        },
+      },
+      board,
+    )!;
+    expect(unreadable.salaryMin).toBeUndefined();
+    expect(unreadable.salaryMax).toBeUndefined();
+    expect(unreadable.salaryCurrency).toBeUndefined();
+  });
+
+  it('trims the workplace type, falls back past a blank one, and rejects blank titles', () => {
+    expect(ashbyAdapter.toRawJob({ ...posting, workplaceType: ' Remote ' }, board)?.isRemote).toBe(
+      true,
+    );
+    expect(
+      ashbyAdapter.toRawJob({ ...posting, workplaceType: '  ', isRemote: true }, board)?.isRemote,
+    ).toBe(true);
+    expect(ashbyAdapter.toRawJob({ ...posting, title: '   ' }, board)).toBeNull();
+    expect(ashbyAdapter.toRawJob({ ...posting, id: '  ' }, board)).toBeNull();
+  });
+
+  it('survives non-string fields and blank summaries shadowing readable ones', () => {
+    const job = ashbyAdapter.toRawJob(
+      {
+        ...posting,
+        workplaceType: 42,
+        isRemote: true,
+        employmentType: 42,
+        descriptionHtml: 42,
+        publishedAt: 'not-a-date',
+        compensation: {
+          compensationTierSummary: '  ',
+          scrapeableCompensationSalarySummary: '$100K',
+          summaryComponents: [null, { compensationType: 42, minValue: 'x' }],
+        },
+      } as never,
+      board,
+    )!;
+    expect(job.isRemote).toBe(true);
+    expect(job.employmentType).toBeNull();
+    expect(job.description).toBe('Do research.');
+    expect(job.descriptionIsHtml).toBe(false);
+    expect(job.postedAt).toBeUndefined();
+    expect(job.salaryRaw).toBe('$100K');
+    const noComponents = ashbyAdapter.toRawJob(
+      { ...posting, compensation: { summaryComponents: 'nope' } } as never,
+      board,
+    )!;
+    expect(noComponents.compensationComponents).toEqual([]);
+  });
 });
 
 /* -------------------------------------------------------------------------- */
@@ -545,6 +748,102 @@ describe('workable', () => {
     expect(items.map((item) => item.shortcode)).toEqual(['p1']);
     expect(calls).toBe(3); // first page + one attempt per token form
     expect(ctx.events.some((event) => event.message.includes('first pages only'))).toBe(true);
+  });
+
+  it('does not yield a posting twice within a page, and a blank shortcode keeps its id', async () => {
+    const impl: FetchLike = async (url) => {
+      const body = url.includes('token=tok1')
+        ? {
+            results: [
+              { shortcode: 'p2', title: 'B' },
+              { shortcode: 'p2', title: 'B again' },
+              { shortcode: ' ', id: 9, title: 'C' },
+            ],
+            nextPage: null,
+          }
+        : {
+            results: [
+              { shortcode: 'p1', title: 'A' },
+              { shortcode: ' p1 ', title: 'A again' },
+              null,
+            ],
+            nextPage: 'tok1',
+          };
+      return new Response(JSON.stringify(body), { status: 200 });
+    };
+    const items = await createWorkableAdapter().listBoard(board, context(impl), query());
+    expect(items.map((item) => item.shortcode?.trim() || String(item.id))).toEqual([
+      'p1',
+      'p2',
+      '9',
+    ]);
+  });
+
+  it('reads a board whose results field is not a list as empty, not as a crash', async () => {
+    const impl: FetchLike = async () =>
+      new Response(JSON.stringify({ results: { shortcode: 'p1' } }), { status: 200 });
+    expect(await createWorkableAdapter().listBoard(board, context(impl), query())).toEqual([]);
+  });
+
+  it('trims the workplace type and never lets blank fields shadow readable ones', () => {
+    const adapter = createWorkableAdapter();
+    expect(
+      adapter.toRawJob(
+        {
+          ...listed,
+          location: { city: 'Pune', country: ' ', countryCode: 'IN', workplace: ' Remote ' },
+        },
+        board,
+      ),
+    ).toMatchObject({ location: 'Pune, IN', isRemote: true });
+    expect(
+      adapter.toRawJob({ ...listed, employmentType: ' ', type: 'Full-time' }, board)
+        ?.employmentType,
+    ).toBe('fulltime');
+    expect(
+      adapter.toRawJob(
+        { ...listed, published: 'not-a-date', publishedOn: '2026-08-01', created_at: '2026-07-01' },
+        board,
+      )?.postedAt,
+    ).toBe('2026-08-01');
+    expect(
+      adapter.toRawJob({ ...listed, published: '', publishedOn: 'nope' }, board)?.postedAt,
+    ).toBeUndefined();
+  });
+
+  it('encodes the shortcode into the apply URL and rejects blank titles', () => {
+    const adapter = createWorkableAdapter();
+    const job = adapter.toRawJob({ ...listed, shortcode: 'A/B?x=1#y' }, board)!;
+    expect(job.applyUrl).toBe('https://apply.workable.com/apna/j/A%2FB%3Fx%3D1%23y/');
+    expect(adapter.toRawJob({ ...listed, title: '   ' }, board)).toBeNull();
+    expect(adapter.toRawJob({ ...listed, title: 42 } as never, board)).toBeNull();
+    expect(adapter.toRawJob({ ...listed, shortcode: '  ', id: 9 }, board)?.sourceJobId).toBe(
+      'apna:9',
+    );
+  });
+
+  it('survives non-string location, type and description fields', async () => {
+    const adapter = createWorkableAdapter();
+    const job = adapter.toRawJob(
+      {
+        ...listed,
+        location: { city: 42, country: 'India', workplace: 42 },
+        employmentType: 42,
+        description: 42,
+        requirements: '<p>Node.js</p>',
+        benefits: null,
+      } as never,
+      board,
+    )!;
+    expect(job.location).toBe('India');
+    expect(job.description).toBe('<p>Node.js</p>');
+
+    const { impl } = routedFetch({
+      '/jobs/A1B2C3D4E5': { description: 42, requirements: '<p>Node.js</p>', benefits: null },
+    });
+    const listedJob = adapter.toRawJob(listed, board)!;
+    const full = await adapter.fetchDetail!(listedJob, context(impl));
+    expect(full.description).toBe('<p>Node.js</p>');
   });
 });
 

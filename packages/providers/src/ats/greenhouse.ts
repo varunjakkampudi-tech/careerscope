@@ -19,7 +19,11 @@ import type { JobProvider } from '../types.js';
 import {
   boardJson,
   boardScopedId,
+  cleanText,
   createBoardProvider,
+  dedupePostings,
+  firstValidDate,
+  safeWebUrl,
   splitBoardScopedId,
   type BoardAdapter,
   type BoardProviderOptions,
@@ -48,30 +52,37 @@ const adapter: BoardAdapter<GreenhouseJob> = {
       ctx,
       `${API}/${encodeURIComponent(board.slug)}/jobs`,
     );
-    return payload?.jobs ?? [];
+    const jobs = Array.isArray(payload?.jobs)
+      ? payload.jobs.filter((job) => job !== null && typeof job === 'object')
+      : [];
+    return dedupePostings(jobs, (job) => greenhouseId(job) ?? '');
   },
 
   toRawJob(item, board) {
-    if (!item.id || !item.title) return null;
-    const url =
-      item.absolute_url ?? `https://job-boards.greenhouse.io/${board.slug}/jobs/${item.id}`;
+    const id = greenhouseId(item);
+    const title = cleanText(item.title);
+    if (!id || !title) return null;
+    const url = safeWebUrl(
+      item.absolute_url,
+      `https://job-boards.greenhouse.io/${encodeURIComponent(board.slug)}/jobs/${id}`,
+    );
 
     return {
       source: 'greenhouse',
-      sourceJobId: boardScopedId(board.slug, item.id),
-      title: item.title,
+      sourceJobId: boardScopedId(board.slug, id),
+      title,
       // The board's own `company_name` is more current than our curated label:
       // it follows a rebrand the day it happens.
-      companyName: item.company_name?.trim() || board.company,
-      location: item.location?.name ?? undefined,
+      companyName: cleanText(item.company_name) ?? board.company,
+      location: cleanText(item.location?.name),
       // No description yet — `fetchDetail` supplies it, and until then the
       // matching engine must treat this listing as low confidence.
       hasFullDescription: false,
-      postedAt: item.first_published ?? item.updated_at,
+      postedAt: firstValidDate(item.first_published, item.updated_at),
       applyUrl: url,
       sourceUrl: url,
       atsType: 'greenhouse',
-      companyCareersUrl: `https://job-boards.greenhouse.io/${board.slug}`,
+      companyCareersUrl: `https://job-boards.greenhouse.io/${encodeURIComponent(board.slug)}`,
     };
   },
 
@@ -85,7 +96,7 @@ const adapter: BoardAdapter<GreenhouseJob> = {
     );
     // `content` arrives HTML-escaped — `&lt;p&gt;` rather than `<p>` — so it has
     // to be unescaped before it is HTML at all.
-    const content = detail?.content ? decodeEntities(detail.content) : '';
+    const content = typeof detail?.content === 'string' ? decodeEntities(detail.content) : '';
     if (!content.trim()) return job;
 
     return {
@@ -96,6 +107,13 @@ const adapter: BoardAdapter<GreenhouseJob> = {
     };
   },
 };
+
+/** Greenhouse ids are positive integers; anything else is not a posting address. */
+function greenhouseId(item: GreenhouseJob): string | undefined {
+  return typeof item.id === 'number' && Number.isInteger(item.id) && item.id > 0
+    ? String(item.id)
+    : undefined;
+}
 
 /** Provider for the Greenhouse boards in the curated list, or in `options.boards`. */
 export function createGreenhouseProvider(options: BoardProviderOptions = {}): JobProvider {

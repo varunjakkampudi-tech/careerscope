@@ -255,3 +255,80 @@ export function splitBoardScopedId(value: string): { slug: string; id: string } 
   if (at <= 0 || at === value.length - 1) return null;
   return { slug: value.slice(0, at), id: value.slice(at + 1) };
 }
+
+/* -------------------------------------------------------------------------- */
+/* Malformed-payload guards, shared by the adapters                           */
+/* -------------------------------------------------------------------------- */
+
+/**
+ * A board field as readable text: trimmed, or undefined when it is blank or
+ * not text at all. A blank primary field must never shadow a readable
+ * alternative behind a `??`, and a non-string must never reach a `.trim()`.
+ */
+export function cleanText(value: unknown): string | undefined {
+  return typeof value === 'string' && value.trim() ? value.trim() : undefined;
+}
+
+/**
+ * A plain http(s) URL without embedded credentials, or the fallback. A
+ * `javascript:` or credential-bearing hosted/apply link in a malformed
+ * payload must not discard the posting downstream or reach the candidate;
+ * the adapter falls back to the canonical board address instead.
+ */
+export function safeWebUrl(value: unknown, fallback: string): string {
+  const candidate = cleanText(value);
+  if (!candidate) return fallback;
+  try {
+    const url = new URL(candidate);
+    if (url.protocol !== 'https:' && url.protocol !== 'http:') return fallback;
+    if (url.username || url.password) return fallback;
+    return candidate;
+  } catch {
+    return fallback;
+  }
+}
+
+/** A stated pay bound: finite and non-negative (an explicit zero counts), else unreadable. */
+export function payBound(value: unknown): number | undefined {
+  return typeof value === 'number' && Number.isFinite(value) && value >= 0 ? value : undefined;
+}
+
+/**
+ * The first date a board stated that can actually be read, in the board's own
+ * spelling. A blank or unreadable first date must not shadow a readable
+ * second one, and an impossible calendar day (`2026-02-31`, which
+ * `Date.parse` silently rolls into March) is unreadable, not a posting date.
+ */
+export function firstValidDate(...values: unknown[]): string | undefined {
+  for (const value of values) {
+    const candidate = cleanText(value);
+    if (!candidate) continue;
+    const calendar = /^(\d{4})-(\d{2})-(\d{2})(?=$|[Tt\s])/.exec(candidate);
+    if (calendar) {
+      const dateOnly = new Date(calendar[0]);
+      if (!Number.isFinite(dateOnly.getTime()) || !dateOnly.toISOString().startsWith(calendar[0])) {
+        continue;
+      }
+    }
+    if (Number.isFinite(Date.parse(candidate))) return candidate;
+  }
+  return undefined;
+}
+
+/**
+ * One copy of each posting, by the board's own id. A board that repeats a
+ * posting — within one response or across a page boundary — is describing
+ * one opening, and yielding it twice spends the board's result budget on a
+ * duplicate. Postings with no readable id are kept: `toRawJob` drops them,
+ * and they cannot be told apart here.
+ */
+export function dedupePostings<T>(items: readonly T[], keyOf: (item: T) => string): T[] {
+  const seen = new Set<string>();
+  return items.filter((item) => {
+    const key = keyOf(item);
+    if (!key) return true;
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}
