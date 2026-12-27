@@ -190,7 +190,7 @@ function NotificationCenter() {
                     <div>
                       {item.leadId && (
                         <Link
-                          href={notificationLeadHref(item.leadId, item.payload.status)}
+                          href={notificationLeadHref(item.leadId, item.payload.status, item.kind)}
                           prefetch={false}
                         >
                           {t('openApplication')}

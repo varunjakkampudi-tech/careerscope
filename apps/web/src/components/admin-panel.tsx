@@ -10,7 +10,7 @@
  * for permissions the API confirms for this account; every decision is
  * audited server-side in the same transaction.
  */
-import { useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
   Archive,
   BookOpen,
@@ -49,7 +49,15 @@ import {
   parseReleaseStatus,
   parseSystemHealth,
 } from '@/lib/api-schemas';
-import { contentAdminSummary } from '@/lib/content-registry';
+import {
+  contentAdminSummary,
+  emptyContentEditorForm,
+  NEW_CONTENT_DRAFT_KEY,
+  settleContentEditorFormAfterSave,
+  switchContentEditorForm,
+  type ContentEditorDrafts,
+  type ContentEditorFormDraft,
+} from '@/lib/content-registry';
 import { localizedText, localizedValue, useInterfaceLocale } from '@/lib/locale';
 import { ownerKey, useOwner } from '@/lib/session';
 import { ErrorState, LoadingState, NoticeState } from './ui-states';
@@ -57,6 +65,12 @@ import styles from './insights-admin.module.css';
 
 const post = (path: string, body: unknown) =>
   apiJson(path, { method: 'POST', body: JSON.stringify(body) });
+
+// Layout effects flush synchronously with the commit, so a ref updated
+// here can never lag a keystroke that has already rendered; on the
+// server (where layout effects warn and never run) fall back to a
+// passive effect, which is equally inert there.
+const useIsomorphicLayoutEffect = typeof window !== 'undefined' ? useLayoutEffect : useEffect;
 
 type VerificationStatus = 'unverified' | 'pending' | 'verified' | 'rejected' | 'suspended';
 type VerificationDecision = 'verified' | 'rejected' | 'suspended';
@@ -251,8 +265,9 @@ function ContentEditor({
 }: {
   entries: AdminContentEntry[];
   pending: boolean;
-  onCreate: (payload: unknown) => void;
-  onSave: (id: string, payload: unknown) => void;
+  /** Resolve true only when the server confirms, so a failed save keeps the form. */
+  onCreate: (payload: unknown) => Promise<boolean>;
+  onSave: (id: string, payload: unknown) => Promise<boolean>;
   onTransition: (id: string, to: AdminContentStatus, publishAt?: string) => void;
 }) {
   const locale = useInterfaceLocale();
@@ -266,25 +281,68 @@ function ContentEditor({
   const [sections, setSections] = useState<ContentSectionDraft[]>([{ heading: '', body: '' }]);
   const [scheduleAt, setScheduleAt] = useState<Record<string, string>>({});
   const [scheduleReady, setScheduleReady] = useState<Record<string, boolean>>({});
+  // Unsaved forms for targets the editor has switched away from, so
+  // selecting another guide never discards in-progress edits.
+  const [drafts, setDrafts] = useState<ContentEditorDrafts>({});
 
-  const reset = () => {
-    setEditingId(null);
-    setSlug('');
-    setTitle('');
-    setSummary('');
-    setMetaTitle('');
-    setMetaDescription('');
-    setSections([{ heading: '', body: '' }]);
+  const currentForm = (): ContentEditorFormDraft => ({
+    slug,
+    title,
+    summary,
+    metaTitle,
+    metaDescription,
+    sections,
+  });
+  const applyForm = (form: ContentEditorFormDraft) => {
+    setSlug(form.slug);
+    setTitle(form.title);
+    setSummary(form.summary);
+    setMetaTitle(form.metaTitle);
+    setMetaDescription(form.metaDescription);
+    setSections(form.sections);
   };
-  const startEdit = (entry: AdminContentEntry) => {
-    setEditingId(entry.id);
-    setSlug(entry.slug);
-    setTitle(entry.title);
-    setSummary(entry.summary);
-    setMetaTitle(entry.metaTitle);
-    setMetaDescription(entry.metaDescription);
-    setSections(contentSectionDrafts(entry));
+  // Leave the current target for `nextKey`, stashing the current form
+  // unless it is being discarded (explicit cancel or confirmed save);
+  // a stashed draft for the next target wins over `nextForm`.
+  const leaveFor = (nextKey: string, nextForm: ContentEditorFormDraft, stashCurrent: boolean) => {
+    const switched = switchContentEditorForm({
+      drafts,
+      currentKey: editingId ?? NEW_CONTENT_DRAFT_KEY,
+      currentForm: currentForm(),
+      nextKey,
+      nextForm,
+      stashCurrent,
+    });
+    setDrafts(switched.drafts);
+    setEditingId(nextKey === NEW_CONTENT_DRAFT_KEY ? null : nextKey);
+    applyForm(switched.form);
   };
+  const reset = () => leaveFor(NEW_CONTENT_DRAFT_KEY, emptyContentEditorForm(), false);
+  // Latest editor state for settling a confirmed save: the click
+  // handler's closure predates keystrokes typed while the save is in
+  // flight, so the completion must read current values, not captured
+  // ones, or those keystrokes would be cleared by the success reset.
+  // The ref is refreshed in a layout effect, not a passive one: a save
+  // completing between a keystroke's commit and the passive-effect
+  // flush would otherwise settle against the pre-keystroke snapshot
+  // and wipe that keystroke.
+  const latestEditorRef = useRef({ drafts, editingId, form: currentForm() });
+  useIsomorphicLayoutEffect(() => {
+    latestEditorRef.current = { drafts, editingId, form: currentForm() };
+  });
+  const startEdit = (entry: AdminContentEntry) =>
+    leaveFor(
+      entry.id,
+      {
+        slug: entry.slug,
+        title: entry.title,
+        summary: entry.summary,
+        metaTitle: entry.metaTitle,
+        metaDescription: entry.metaDescription,
+        sections: contentSectionDrafts(entry),
+      },
+      true,
+    );
   const payload = {
     title: title.trim(),
     summary: summary.trim(),
@@ -518,9 +576,36 @@ function ContentEditor({
           type="button"
           disabled={pending || !formReady}
           onClick={() => {
-            if (editingId) onSave(editingId, payload);
-            else onCreate({ slug: slug.trim(), ...payload });
-            reset();
+            // Clear the form only after the server confirms; a failed
+            // save must leave every field intact so it can be retried.
+            // Snapshot the submitted form so edits typed while the save
+            // is in flight survive the success reset.
+            const submittedKey = editingId ?? NEW_CONTENT_DRAFT_KEY;
+            const submittedForm = currentForm();
+            void (async () => {
+              const saved = editingId
+                ? await onSave(editingId, payload)
+                : await onCreate({ slug: slug.trim(), ...payload });
+              if (!saved) return;
+              const latest = latestEditorRef.current;
+              // Switching targets is disabled while a save is in
+              // flight; if the target somehow changed, never clear
+              // another target's form.
+              if ((latest.editingId ?? NEW_CONTENT_DRAFT_KEY) !== submittedKey) return;
+              const settled = settleContentEditorFormAfterSave({
+                drafts: latest.drafts,
+                currentKey: submittedKey,
+                submittedForm,
+                currentForm: latest.form,
+              });
+              setDrafts(settled.drafts);
+              setEditingId(settled.key === NEW_CONTENT_DRAFT_KEY ? null : settled.key);
+              // Staying on the same entry with preserved edits: the
+              // live form already holds them, so do not re-apply a
+              // snapshot over keystrokes still being typed.
+              if (!(settled.preservedEdits && settled.key === submittedKey && editingId !== null))
+                applyForm(settled.form);
+            })();
           }}
         >
           <Save size={16} aria-hidden="true" />{' '}
@@ -1529,10 +1614,23 @@ export default function AdminPanel() {
               </strong>
             </li>
             <li className={styles.row}>
+              <span>{t('adminAiReconciliation')}</span>
+              <strong>
+                {aiUsage.data.settlementReconciliation
+                  ? `${aiUsage.data.settlementReconciliation.status} / ${aiUsage.data.settlementReconciliation.driftMicroUsd ?? t('adminReleaseUnknown')}`
+                  : t('adminReleaseUnknown')}
+              </strong>
+            </li>
+            <li className={styles.row}>
               <span>{t('adminAiBilling')}</span>
               <strong>{t('adminAiBillingNone')}</strong>
             </li>
           </ul>
+          {aiUsage.data.settlementReconciliation?.alerts.map((alert) => (
+            <NoticeState key={alert.code} tone="alert" className={styles.muted}>
+              {alert.severity}: {alert.message}
+            </NoticeState>
+          ))}
           <p className={styles.muted}>{aiUsage.data.billing.note}</p>
           <ul>
             {aiUsage.data.unknowns.map((item) => (
@@ -1582,14 +1680,24 @@ export default function AdminPanel() {
               entries={content.data.entries}
               pending={contentWrite.isPending}
               onCreate={(payload) =>
-                contentWrite.mutate({ path: '/admin/content', method: 'POST', body: payload })
+                contentWrite
+                  .mutateAsync({ path: '/admin/content', method: 'POST', body: payload })
+                  .then(
+                    () => true,
+                    () => false,
+                  )
               }
               onSave={(id, payload) =>
-                contentWrite.mutate({
-                  path: `/admin/content/${id}`,
-                  method: 'PATCH',
-                  body: payload,
-                })
+                contentWrite
+                  .mutateAsync({
+                    path: `/admin/content/${id}`,
+                    method: 'PATCH',
+                    body: payload,
+                  })
+                  .then(
+                    () => true,
+                    () => false,
+                  )
               }
               onTransition={(id, to, publishAt) =>
                 contentWrite.mutate({

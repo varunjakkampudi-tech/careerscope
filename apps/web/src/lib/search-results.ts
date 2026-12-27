@@ -275,3 +275,34 @@ export function similarListingGroups<T extends { id: string; data: SearchResultJ
   }
   return groups;
 }
+
+export interface RetryableSourceOutcome {
+  source: string;
+  status: string;
+  errorCode?: string | null;
+}
+
+/**
+ * Sources a partial/failed run may retry (8.10): only sources that failed
+ * for a transient reason and are still available. A suspended source is
+ * never retried — suspension is a deliberate stop, not a failure to retry
+ * past — and neither is a source whose permission is still pending or that
+ * is no longer offered. The button visibility and the retry request must
+ * use this same list, or a suspended source could ride along in a retry
+ * triggered by another source's failure.
+ */
+export function retryableFailedSources<T extends string>(
+  outcomes: readonly RetryableSourceOutcome[] | null | undefined,
+  availableSources: ReadonlySet<T>,
+): T[] {
+  if (!outcomes) return [];
+  return outcomes
+    .filter(
+      (outcome) =>
+        outcome.status === 'failed' &&
+        outcome.errorCode !== 'source_suspended' &&
+        outcome.errorCode !== 'source_permission_pending' &&
+        availableSources.has(outcome.source as T),
+    )
+    .map((outcome) => outcome.source as T);
+}

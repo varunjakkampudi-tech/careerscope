@@ -2032,6 +2032,25 @@ export const parseAdminAiUsage = parser(
       })
       .nullable()
       .optional(),
+    settlementReconciliation: z
+      .object({
+        status: z.enum(['reconciled', 'counter-ahead', 'ledger-ahead', 'unknown']),
+        ledgerEntries: z.number(),
+        ledgerTotalMicroUsd: z.number(),
+        counterSpentMicroUsd: z.number().nullable(),
+        counterSettledAttempts: z.number().nullable(),
+        counterUpdatedAt: z.string().nullable(),
+        driftMicroUsd: z.number().nullable(),
+        alerts: z.array(
+          z.object({
+            code: z.string(),
+            severity: z.enum(['critical', 'warning']),
+            message: z.string(),
+          }),
+        ),
+      })
+      .nullable()
+      .optional(),
     billing: z.object({
       configured: z.boolean(),
       charges: z.literal('none'),

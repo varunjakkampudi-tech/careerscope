@@ -132,6 +132,7 @@ import {
   buildSystemHealth,
   buildAdminProviders,
   buildAdminAiUsage,
+  readAiSettlementReconciliation,
   readAiUsageLedgerSummary,
   aiUsageDay,
   aiUserDailyQuota,
@@ -139,6 +140,10 @@ import {
   recordAiUserDailySpend,
   reserveAiUserDailySpend,
   settleAiUserDailySpend,
+  readAiGlobalSpend,
+  recordAiGlobalSpend,
+  reserveAiGlobalSpend,
+  settleAiGlobalSpend,
   buildMockInterviewSession,
   buildConsentRegistry,
   sanitisePrivacyExport,
@@ -167,7 +172,7 @@ import {
   networkContactCreateSchema,
   networkContactPatchSchema,
   InAppNotificationRepository,
-  enqueueNotification,
+  enqueueNotificationInTransaction,
   isValidTimeZone,
   type NotificationPreferences,
   ResumeUploadRepository,
@@ -234,6 +239,7 @@ import {
   pipelineTransition,
   postingActions,
   rankConsentingCandidates,
+  effectivePostingStatus,
   postingTransition,
   recruitingAnalytics,
   referralOutcomeTransition,
@@ -2987,8 +2993,58 @@ export async function createApp(
     let userSpentMicroUsd = 0;
     let quotaExhausted = false;
     let reservedMicroUsd = 0;
+    let globalReservedMicroUsd = 0;
+    // Settles (or refunds, with actual 0) both reservations, each
+    // attempted independently (10.14): a failure settling one counter
+    // must neither skip settling the other nor lose the response for a
+    // call the provider already billed. Settlement is a delta, so a
+    // failed settle is never retried blindly — an ambiguous failure
+    // could have landed, and re-applying the delta would refund other
+    // requests' reservations. The failed counter keeps its reservation
+    // counted (fail-closed) and the failure is logged with the request
+    // id only. Returns the per-user counter after settling, or null.
+    const settleReservations = async (actualCostMicroUsd: number): Promise<number | null> => {
+      let settledUserSpentMicroUsd: number | null = null;
+      if (reservedMicroUsd > 0) {
+        const amount = reservedMicroUsd;
+        reservedMicroUsd = 0;
+        try {
+          settledUserSpentMicroUsd = await settleAiUserDailySpend(
+            query,
+            request.ownerId!,
+            usageDay,
+            amount,
+            actualCostMicroUsd,
+          );
+        } catch {
+          request.log.error(
+            { requestId: request.id },
+            'AI per-user reservation settle failed; reservation stays counted',
+          );
+        }
+      }
+      if (globalReservedMicroUsd > 0) {
+        const amount = globalReservedMicroUsd;
+        globalReservedMicroUsd = 0;
+        try {
+          await settleAiGlobalSpend(query, amount, actualCostMicroUsd);
+        } catch {
+          request.log.error(
+            { requestId: request.id },
+            'AI global reservation settle failed; reservation stays counted',
+          );
+        }
+      }
+      return settledUserSpentMicroUsd;
+    };
     if (aiGateway.status().enabled) {
       const worstCaseMicroUsd = bulletRewriteWorstCaseMicroUsd(input.bullet, aiGateway);
+      // Durable global cap (10.14): the configured budget is also reserved
+      // atomically in PostgreSQL (ai_budget_counter, seeded from the ledger
+      // by migration 0040), so a restart or a second API process cannot
+      // reset or duplicate the in-process budget and overspend the cap.
+      const globalCapMicroUsd =
+        aiGateway.status().budget?.capMicroUsd ?? AI_GATEWAY_HARD_CAP_MICRO_USD;
       if (worstCaseMicroUsd === 0) {
         // No reservation can be taken (unusable bullet or zero prices);
         // report the recorded counter without reserving anything. A
@@ -3000,7 +3056,8 @@ export async function createApp(
         // deterministic result.
         userSpentMicroUsd = await readAiUserDailySpend(query, request.ownerId!, usageDay);
         if (
-          aiUserDailyQuota(userSpentMicroUsd).exhausted &&
+          (aiUserDailyQuota(userSpentMicroUsd).exhausted ||
+            (await readAiGlobalSpend(query)) >= globalCapMicroUsd) &&
           deterministicBulletRewrite(input.bullet).suggestion !== null
         )
           quotaExhausted = true;
@@ -3017,6 +3074,29 @@ export async function createApp(
         } else {
           reservedMicroUsd = worstCaseMicroUsd;
           userSpentMicroUsd = reserved;
+          let globalReserved: number | null;
+          try {
+            globalReserved = await reserveAiGlobalSpend(
+              query,
+              globalCapMicroUsd,
+              worstCaseMicroUsd,
+            );
+          } catch (error) {
+            // The per-user reservation is already held: refund it before
+            // surfacing the failure, or it would leak against the
+            // account's daily quota with no provider call ever made.
+            await settleReservations(0);
+            throw error;
+          }
+          if (globalReserved === null) {
+            // Global cap cannot cover this request: refund the per-user
+            // reservation in full and make no provider call.
+            await settleReservations(0);
+            userSpentMicroUsd = await readAiUserDailySpend(query, request.ownerId!, usageDay);
+            quotaExhausted = true;
+          } else {
+            globalReservedMicroUsd = worstCaseMicroUsd;
+          }
         }
       }
     }
@@ -3029,24 +3109,19 @@ export async function createApp(
           }
         : await suggestBulletRewrite(input.bullet, aiGateway);
     } catch (error) {
-      // Refund the reservation in full; nothing settled, nothing billed
-      // through this route's accounting.
-      if (reservedMicroUsd > 0)
-        await settleAiUserDailySpend(query, request.ownerId!, usageDay, reservedMicroUsd, 0).catch(
-          () => null,
-        );
+      // Refund both reservations in full; nothing settled, nothing
+      // billed through this route's accounting.
+      await settleReservations(0);
       throw error;
     }
-    if (reservedMicroUsd > 0) {
-      const settled = await settleAiUserDailySpend(
-        query,
-        request.ownerId!,
-        usageDay,
-        reservedMicroUsd,
-        result.costMicroUsd,
-      );
-      if (settled !== null) userSpentMicroUsd = settled;
-    } else if (aiGateway.status().enabled && result.costMicroUsd > 0) {
+    const hadUserReservation = reservedMicroUsd > 0;
+    const hadGlobalReservation = globalReservedMicroUsd > 0;
+    const settled = await settleReservations(result.costMicroUsd);
+    if (settled !== null) userSpentMicroUsd = settled;
+    if (!hadGlobalReservation && aiGateway.status().enabled && result.costMicroUsd > 0) {
+      await recordAiGlobalSpend(query, result.costMicroUsd).catch(() => null);
+    }
+    if (!hadUserReservation && aiGateway.status().enabled && result.costMicroUsd > 0) {
       // A zero worst case (zero-price model) reserved nothing, but the
       // provider still reported a billed cost: record it against the
       // per-user quota or repeated billed calls would never count there.
@@ -5558,6 +5633,9 @@ export async function createApp(
       durableLedger: await readAiUsageLedgerSummary((sql, params) =>
         database.pool.query(sql, params),
       ),
+      settlementReconciliation: await readAiSettlementReconciliation((sql, params) =>
+        database.pool.query(sql, params),
+      ),
     });
   });
   app.get('/api/admin/me', async (request) => {
@@ -7089,9 +7167,14 @@ export async function createApp(
   // reached, so a scheduled revision never takes the live version down
   // early and no worker is needed. A draft or in-review revision of a
   // published guide therefore changes nothing a reader sees, and
-  // archiving withdraws the snapshot. Audit metadata carries slug, state,
-  // version and any scheduled time only, never article text. Registration
-  // stays closed; reading a published guide needs no account.
+  // archiving withdraws the snapshot. The withdrawal is recorded in
+  // snapshot_withdrawn (set on archiving, cleared only by publishing),
+  // so returning an archived entry to draft never resurrects it; a due
+  // scheduled snapshot is an explicit republication and is served even
+  // while the previous snapshot is withdrawn. Audit metadata carries
+  // slug, state, version and any scheduled time only, never article
+  // text. Registration stays closed; reading a published guide needs
+  // no account.
   type ContentEntryRow = {
     id: string;
     slug: string;
@@ -7135,7 +7218,8 @@ export async function createApp(
               ELSE published_at END AS "publishedAt"
        FROM content_entries
        WHERE status <> 'archived'
-         AND (published_version >= 1 OR scheduled_publish_at <= now())
+         AND (scheduled_publish_at <= now()
+              OR (published_version >= 1 AND NOT snapshot_withdrawn))
        ORDER BY "publishedAt" DESC, slug ASC LIMIT 100`,
     );
     return { guides: result.rows };
@@ -7165,7 +7249,8 @@ export async function createApp(
               ELSE published_at END AS "publishedAt"
        FROM content_entries
        WHERE slug = $1 AND status <> 'archived'
-         AND (published_version >= 1 OR scheduled_publish_at <= now())`,
+         AND (scheduled_publish_at <= now()
+              OR (published_version >= 1 AND NOT snapshot_withdrawn))`,
       [slug],
     );
     const guide = result.rows[0];
@@ -7336,11 +7421,13 @@ export async function createApp(
           );
       }
       // Publishing now (including from scheduled) copies the working copy
-      // into the published snapshot and clears any schedule; scheduling
-      // freezes it into the scheduled snapshot and leaves the published
-      // snapshot live; every other move clears the schedule, so returning
-      // a scheduled entry to review cancels it and archiving withdraws
-      // both snapshots from public reads.
+      // into the published snapshot, clears any schedule and clears any
+      // withdrawal; scheduling freezes it into the scheduled snapshot and
+      // leaves the published snapshot as it was (live, or withdrawn
+      // until the scheduled time); every other move clears the schedule,
+      // so returning a scheduled entry to review cancels it, archiving
+      // withdraws the snapshot, and returning an archived entry to draft
+      // keeps that withdrawal until explicit republication.
       const clearSchedule = `scheduled_title = NULL, scheduled_summary = NULL,
                    scheduled_meta_title = NULL,
                    scheduled_meta_description = NULL,
@@ -7355,7 +7442,8 @@ export async function createApp(
                    published_meta_description = meta_description,
                    published_sections = sections,
                    published_version = published_version + 1,
-                   published_at = now(), ${clearSchedule},
+                   published_at = now(), snapshot_withdrawn = false,
+                   ${clearSchedule},
                    updated_by = $2, updated_at = now()
                WHERE id = $1
                RETURNING ${contentEntryColumns}`,
@@ -7377,7 +7465,9 @@ export async function createApp(
               )
             : await client.query<ContentEntryRow>(
                 `UPDATE content_entries
-                 SET status = $2, ${clearSchedule},
+                 SET status = $2,
+                     snapshot_withdrawn = snapshot_withdrawn OR $2 = 'archived',
+                     ${clearSchedule},
                      updated_by = $3, updated_at = now()
                  WHERE id = $1
                  RETURNING ${contentEntryColumns}`,
@@ -8012,8 +8102,10 @@ export async function createApp(
   app.get('/api/recruiter/dashboard', async (request) => {
     requireRecruiterPortal();
     // Membership-scoped summary only (13.04): employers the caller belongs to,
-    // with posting counts by the schema's actual statuses. No candidate,
-    // contact or photo data is selected here.
+    // with posting counts by effective status: a pending, published or paused
+    // posting whose expiry has passed counts as expired, never as live, while
+    // draft and rejected postings keep their status. No candidate, contact or
+    // photo data is selected here.
     if (!(await consumeRateLimit(request, `recruiter-dashboard:${request.ownerId!}`, 60, 60)))
       throw new HttpError(429, 'Too many requests');
     const result = await database.pool.query<{
@@ -8035,10 +8127,15 @@ export async function createApp(
               m.team_role AS "teamRole",
               count(p.id)::int AS "totalPostings",
               count(p.id) FILTER (WHERE p.status = 'draft')::int AS draft,
-              count(p.id) FILTER (WHERE p.status = 'pending_approval')::int AS "pendingApproval",
-              count(p.id) FILTER (WHERE p.status = 'published')::int AS published,
-              count(p.id) FILTER (WHERE p.status = 'paused')::int AS paused,
-              count(p.id) FILTER (WHERE p.status = 'expired')::int AS expired,
+              count(p.id) FILTER (WHERE p.status = 'pending_approval'
+                AND (p.expires_at IS NULL OR p.expires_at > now()))::int AS "pendingApproval",
+              count(p.id) FILTER (WHERE p.status = 'published'
+                AND (p.expires_at IS NULL OR p.expires_at > now()))::int AS published,
+              count(p.id) FILTER (WHERE p.status = 'paused'
+                AND (p.expires_at IS NULL OR p.expires_at > now()))::int AS paused,
+              count(p.id) FILTER (WHERE p.status = 'expired'
+                OR (p.status IN ('pending_approval', 'published', 'paused')
+                  AND p.expires_at <= now()))::int AS expired,
               count(p.id) FILTER (WHERE p.status = 'rejected')::int AS rejected
        FROM employer_members m
        JOIN employers e ON e.id = m.employer_id
@@ -8446,6 +8543,25 @@ export async function createApp(
         [id],
       );
       recipients = members.rows.map((row) => row.userId);
+      // Enqueue inside this transaction (12.06): the notification events
+      // commit or roll back with the audited decision, so an enqueue
+      // failure can never leave a committed decision whose notification
+      // was silently lost — the decision is refused and can be retried.
+      // Preferences, quiet hours and digest holding resolve under the
+      // per-owner advisory lock in the same transaction. The dedupe key
+      // carries the decision time, so the same decision in a later cycle
+      // (verified, suspended, verified again) notifies again instead of
+      // being swallowed as a duplicate. Recipients are already ordered
+      // by user id, so concurrent decisions take the locks in one order.
+      for (const recipient of recipients) {
+        await enqueueNotificationInTransaction(database, client, {
+          ownerId: recipient,
+          kind: 'recruiter',
+          template: 'recruiter_update',
+          payload: { employerId: id },
+          dedupeKey: `recruiter:employer:${id}:verification:${input.decision}:${decisionAt}`,
+        });
+      }
       await client.query('COMMIT');
       committed = true;
     } catch (error) {
@@ -8453,29 +8569,6 @@ export async function createApp(
       throw error;
     } finally {
       client.release();
-    }
-    // Enqueue after commit: enqueueNotification opens its own transaction and
-    // per-owner advisory lock (preferences, quiet hours and digest holding
-    // resolve there), and no in-transaction path is exported. A notification
-    // failure therefore cannot roll back the audited decision; it is logged
-    // with the request id only. The dedupe key carries the decision time,
-    // so the same decision in a later cycle (verified, suspended, verified
-    // again) notifies again instead of being swallowed as a duplicate.
-    for (const recipient of recipients) {
-      try {
-        await enqueueNotification(database, {
-          ownerId: recipient,
-          kind: 'recruiter',
-          template: 'recruiter_update',
-          payload: { employerId: id },
-          dedupeKey: `recruiter:employer:${id}:verification:${input.decision}:${decisionAt}`,
-        });
-      } catch {
-        request.log.error(
-          { requestId: request.id },
-          'Employer verification notification enqueue failed',
-        );
-      }
     }
     return { id, verificationStatus: input.decision };
   });
@@ -8485,7 +8578,9 @@ export async function createApp(
     // creation and approval screens. Only this employer's postings are
     // selected, with no candidate, contact or photo data; the submitter
     // is exposed only as whether it was the caller, so the approval
-    // screen can explain the four-eyes rule without naming anyone.
+    // screen can explain the four-eyes rule without naming anyone. The
+    // returned status is the effective status: a pending, published or
+    // paused posting past its expiry reads as expired, not live.
     // While the portal flag is off the 403 above fires before any
     // database query.
     const { id } = identifier.parse(request.params);
@@ -8514,7 +8609,20 @@ export async function createApp(
        LIMIT 100`,
       [id, request.ownerId!],
     );
-    return { employerId: id, items: result.rows };
+    const now = new Date();
+    return {
+      employerId: id,
+      items: result.rows.map((row) => {
+        const status = effectivePostingStatus(
+          row.status,
+          row.expiresAt === null ? null : new Date(row.expiresAt),
+          now,
+        );
+        // An unrecognised stored status is never presented as live.
+        if (status === null) throw new HttpError(409, 'Posting data is not recognised');
+        return { ...row, status };
+      }),
+    };
   });
   app.post('/api/recruiter/employers/:id/postings', async (request, reply) => {
     requireRecruiterPortal();
@@ -8575,8 +8683,9 @@ export async function createApp(
         employerId: string;
         status: PostingStatus;
         submittedBy: string | null;
+        expiresAt: Date | null;
       }>(
-        'SELECT employer_id AS "employerId", status, submitted_by AS "submittedBy" FROM employer_postings WHERE id = $1 FOR UPDATE',
+        'SELECT employer_id AS "employerId", status, submitted_by AS "submittedBy", expires_at AS "expiresAt" FROM employer_postings WHERE id = $1 FOR UPDATE',
         [id],
       );
       const posting = found.rows[0];
@@ -8584,7 +8693,12 @@ export async function createApp(
       const membership = await employerMembership(posting.employerId, request.ownerId!, client);
       if (!membership || !employerCan(membership.teamRole, 'postings:write'))
         throw new HttpError(403, 'You do not have permission to do this');
-      const next = postingTransition(posting.status, input.action);
+      // Expiry is enforced on every move: a pending, published or paused
+      // posting past its expiry can only be expired — never approved,
+      // paused, resumed, rejected or edited back towards live.
+      const now = new Date();
+      const expiresAt = posting.expiresAt === null ? null : new Date(posting.expiresAt);
+      const next = postingTransition(posting.status, input.action, { expiresAt, now });
       if (!next) throw new HttpError(409, 'This posting cannot move to that state');
       nextStatus = next;
       // Resume is publishing again: it needs the same verified employer,
@@ -8597,6 +8711,8 @@ export async function createApp(
           role: membership.teamRole,
           submittedBy: posting.submittedBy ?? '',
           approverId: request.ownerId!,
+          expiresAt,
+          now,
         })
       )
         throw new HttpError(403, 'Publishing needs a verified employer and a second approver');
@@ -8647,6 +8763,23 @@ export async function createApp(
           )
           .map((row) => row.userId);
       }
+      // Enqueue inside this transaction, as with employer verification
+      // decisions (12.06): the notification events commit or roll back
+      // with the audited decision, so an enqueue failure refuses the
+      // decision for retry instead of silently losing the notification.
+      // The dedupe key carries the decision time, so approving or
+      // rejecting the same posting again in a later cycle notifies again
+      // instead of being swallowed as a duplicate. Recipients are
+      // already ordered by user id (one lock order, no deadlock).
+      for (const recipient of recipients) {
+        await enqueueNotificationInTransaction(database, client, {
+          ownerId: recipient,
+          kind: 'recruiter',
+          template: 'recruiter_update',
+          payload: { employerId, postingId: id },
+          dedupeKey: `recruiter:posting:${id}:${input.action}:${decisionAt}`,
+        });
+      }
       await client.query('COMMIT');
       committed = true;
     } catch (error) {
@@ -8654,29 +8787,6 @@ export async function createApp(
       throw error;
     } finally {
       client.release();
-    }
-    // Enqueue after commit, as with employer verification decisions:
-    // enqueueNotification opens its own transaction (preferences, quiet
-    // hours and digest holding resolve there), so a notification
-    // failure cannot roll back the audited decision; it is logged with
-    // the request id only. The dedupe key carries the decision time,
-    // so approving or rejecting the same posting again in a later
-    // cycle notifies again instead of being swallowed as a duplicate.
-    for (const recipient of recipients) {
-      try {
-        await enqueueNotification(database, {
-          ownerId: recipient,
-          kind: 'recruiter',
-          template: 'recruiter_update',
-          payload: { employerId, postingId: id },
-          dedupeKey: `recruiter:posting:${id}:${input.action}:${decisionAt}`,
-        });
-      } catch {
-        request.log.error(
-          { requestId: request.id },
-          'Posting decision notification enqueue failed',
-        );
-      }
     }
     return { id, status: nextStatus };
   });
@@ -8686,6 +8796,9 @@ export async function createApp(
     // postings are editable, per the lifecycle transition table; editing
     // a rejected or paused posting returns it to draft and clears the
     // submitter/approver so approval starts fresh (four-eyes included).
+    // A paused posting past its expiry is effectively expired and cannot
+    // be edited back to draft, while a draft or rejected posting past its
+    // expiry may still be edited so the expiry can be fixed or cleared.
     // Published, pending-approval and expired postings are 409, so a
     // live posting can never be silently changed. While the portal flag
     // is off the 403 above fires before any database query. The audit
@@ -8716,7 +8829,10 @@ export async function createApp(
       const membership = await employerMembership(posting.employerId, request.ownerId!, client);
       if (!membership || !employerCan(membership.teamRole, 'postings:write'))
         throw new HttpError(403, 'You do not have permission to do this');
-      const next = postingTransition(posting.status, 'edit');
+      const next = postingTransition(posting.status, 'edit', {
+        expiresAt: posting.expiresAt === null ? null : new Date(posting.expiresAt),
+        now: new Date(),
+      });
       if (!next) throw new HttpError(409, 'This posting cannot be edited in its current state');
       const title = input.title ?? posting.title;
       const description = input.description ?? posting.description;

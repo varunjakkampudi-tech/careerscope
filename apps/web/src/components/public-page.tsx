@@ -16,10 +16,13 @@ export default function PublicPage({
   bodyKey,
   cards,
   showContact,
+  currentPath,
   children,
 }: {
   titleKey: InterfaceMessage;
   bodyKey: InterfaceMessage;
+  /** Route this page is served at, so the closing CTA never links to itself. */
+  currentPath?: string;
   // Icons arrive as rendered nodes: component functions cannot cross the
   // server-to-client boundary (prerendering /about failed at Batch 164).
   cards?: { titleKey: InterfaceMessage; bodyKey: InterfaceMessage; icon?: ReactNode }[];
@@ -95,9 +98,15 @@ export default function PublicPage({
               <Link href="/sign-in" prefetch={false} className={styles.primary}>
                 {t('publicSignIn')}
               </Link>
-              <Link href="/features" prefetch={false} className={styles.secondary}>
-                {t('publicLandingExplore')}
-              </Link>
+              {currentPath === '/features' ? (
+                <Link href="/how-it-works" prefetch={false} className={styles.secondary}>
+                  {t('publicSeeHow')}
+                </Link>
+              ) : (
+                <Link href="/features" prefetch={false} className={styles.secondary}>
+                  {t('publicLandingExplore')}
+                </Link>
+              )}
             </div>
           </div>
         </section>

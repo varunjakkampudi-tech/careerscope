@@ -440,6 +440,10 @@ const messages = {
     referralsDirectorySearchLabel: 'Search by company',
     referralsDirectoryEmpty: 'No available referrers match right now.',
     referralsDirectoryUse: 'Use this referrer',
+    referralsDirectoryLoadError: 'Available referrers could not be loaded. Try again.',
+    referralsDirectoryRefreshError:
+      'Available referrers could not be refreshed. Showing the previous results.',
+    referralsDirectoryUpdating: 'Updating available referrers…',
     referralsIntro:
       'Requests you sent and requests sent to you. The other person is not identified here — only the company name on a request you sent.',
     referralsUnavailableTitle: 'Referrals are not available',
@@ -452,7 +456,7 @@ const messages = {
       'Only a verified referrer who has signalled availability can receive a request. Paid referrals are not allowed.',
     referralsReferrerIdLabel: 'Referrer reference',
     referralsReferrerIdHelp:
-      'Enter the reference the referrer shared with you. There is no directory to search.',
+      'Enter the reference the referrer shared with you, or choose an available referrer above.',
     referralsMessageLabel: 'Message (optional)',
     referralsCreateSubmit: 'Send request',
     referralsCreated: 'Request sent.',
@@ -2347,6 +2351,7 @@ const messages = {
     adminAiConfiguredCap: 'Configured cap (micro-USD)',
     adminAiLedger: 'In-process ledger spent / remaining (micro-USD)',
     adminAiDurableLedger: 'Durable ledger entries / total cost (micro-USD)',
+    adminAiReconciliation: 'Settlement reconciliation (counter − ledger, micro-USD)',
     adminAiBilling: 'Billing',
     adminAiBillingNone: 'Not configured — no charges',
     adminAiZdr: 'Zero-data-retention routing required',
@@ -2502,6 +2507,8 @@ const messages = {
       'Find roles that fit, save the ones worth your time, and track every application yourself. Nothing is sent or shared on your behalf — you decide what to apply to, and when.',
     publicClosedNote:
       'Registration is not open yet. This page explains the product; it does not collect your details.',
+    signInClosedNote:
+      'Registration is not open yet. Sign in only if you already have access — a one-time code is sent to your email.',
     publicFeature1Title: 'Matching you can inspect',
     publicFeature1Body:
       'Every match shows its signals — skills, experience, location and more — with reasons, not just a number. Unknown details stay unknown instead of being guessed. Salary, bonus and equity are shown only where the source discloses them, with the source named; undisclosed pay is labelled undisclosed, never estimated.',
@@ -3026,6 +3033,10 @@ const messages = {
     referralsDirectorySearchLabel: 'కంపెనీ ద్వారా వెతకండి',
     referralsDirectoryEmpty: 'ప్రస్తుతం సరిపోలే రెఫరర్లు లేరు.',
     referralsDirectoryUse: 'ఈ రెఫరర్‌ను ఉపయోగించండి',
+    referralsDirectoryLoadError: 'అందుబాటులో ఉన్న రెఫరర్లు లోడ్ కాలేదు. మళ్లీ ప్రయత్నించండి.',
+    referralsDirectoryRefreshError:
+      'అందుబాటులో ఉన్న రెఫరర్లను నవీకరించలేకపోయాము. మునుపటి ఫలితాలు చూపబడుతున్నాయి.',
+    referralsDirectoryUpdating: 'అందుబాటులో ఉన్న రెఫరర్లు నవీకరించబడుతున్నారు…',
     referralsIntro:
       'మీరు పంపిన అభ్యర్థనలు మరియు మీకు వచ్చిన అభ్యర్థనలు. ఇక్కడ మరో వ్యక్తి గుర్తింపు చూపబడదు — మీరు పంపిన అభ్యర్థనపై కంపెనీ పేరు మాత్రమే.',
     referralsUnavailableTitle: 'రెఫరల్స్ అందుబాటులో లేవు',
@@ -3037,7 +3048,7 @@ const messages = {
       'అందుబాటులో ఉన్నట్లు తెలిపిన ధృవీకరించిన రెఫరర్ మాత్రమే అభ్యర్థన పొందగలరు. చెల్లింపు రెఫరల్స్ అనుమతించబడవు.',
     referralsReferrerIdLabel: 'రెఫరర్ రిఫరెన్స్',
     referralsReferrerIdHelp:
-      'రెఫరర్ మీతో పంచుకున్న రిఫరెన్స్ నమోదు చేయండి. వెతకడానికి జాబితా లేదు.',
+      'రెఫరర్ మీతో పంచుకున్న రిఫరెన్స్ నమోదు చేయండి, లేదా పైన అందుబాటులో ఉన్న రెఫరర్‌ను ఎంచుకోండి.',
     referralsMessageLabel: 'సందేశం (ఐచ్ఛికం)',
     referralsCreateSubmit: 'అభ్యర్థన పంపండి',
     referralsCreated: 'అభ్యర్థన పంపబడింది.',
@@ -4959,6 +4970,7 @@ const messages = {
     adminAiConfiguredCap: 'కాన్ఫిగర్ చేసిన పరిమితి (మైక్రో-USD)',
     adminAiLedger: 'ప్రాసెస్‌లో లెడ్జర్ ఖర్చు / మిగిలినది (మైక్రో-USD)',
     adminAiDurableLedger: 'శాశ్వత లెడ్జర్ ఎంట్రీలు / మొత్తం ఖర్చు (మైక్రో-USD)',
+    adminAiReconciliation: 'సెటిల్‌మెంట్ సరిపోలిక (కౌంటర్ − లెడ్జర్, మైక్రో-USD)',
     adminAiBilling: 'బిల్లింగ్',
     adminAiBillingNone: 'కాన్ఫిగర్ చేయలేదు — ఛార్జీలు లేవు',
     adminAiZdr: 'జీరో-డేటా-రిటెన్షన్ రూటింగ్ అవసరం',
@@ -5113,6 +5125,8 @@ const messages = {
       'సరిపోయే ఉద్యోగాలను కనుగొనండి, విలువైనవి సేవ్ చేయండి, ప్రతి దరఖాస్తును మీరే ట్రాక్ చేయండి. మీ తరఫున ఏదీ పంపబడదు లేదా పంచుకోబడదు — దేనికి, ఎప్పుడు దరఖాస్తు చేయాలో మీరే నిర్ణయిస్తారు.',
     publicClosedNote:
       'నమోదు ఇంకా ప్రారంభం కాలేదు. ఈ పేజీ ఉత్పత్తిని వివరిస్తుంది; మీ వివరాలను సేకరించదు.',
+    signInClosedNote:
+      'నమోదు ఇంకా ప్రారంభం కాలేదు. మీకు ఇప్పటికే యాక్సెస్ ఉంటే మాత్రమే సైన్ ఇన్ చేయండి — మీ ఇమెయిల్‌కు ఒకసారి వాడే కోడ్ పంపబడుతుంది.',
     publicFeature1Title: 'మీరు పరిశీలించగల మ్యాచింగ్',
     publicFeature1Body:
       'ప్రతి మ్యాచ్ నైపుణ్యాలు, అనుభవం, ప్రదేశం వంటి సంకేతాలను కారణాలతో చూపుతుంది, కేవలం సంఖ్యను కాదు. తెలియని వివరాలు ఊహించకుండా తెలియనివిగానే ఉంటాయి. జీతం, బోనస్, ఈక్విటీ మూలం వెల్లడించిన చోట మాత్రమే, మూలం పేరుతో చూపబడతాయి; వెల్లడించని జీతం అంచనా వేయకుండా వెల్లడించలేదని చూపబడుతుంది.',
@@ -5637,6 +5651,10 @@ const messages = {
     referralsDirectorySearchLabel: 'कंपनी से खोजें',
     referralsDirectoryEmpty: 'अभी कोई उपलब्ध रेफरर मेल नहीं खाता।',
     referralsDirectoryUse: 'इस रेफरर का उपयोग करें',
+    referralsDirectoryLoadError: 'उपलब्ध रेफरर लोड नहीं हो सके। फिर कोशिश करें।',
+    referralsDirectoryRefreshError:
+      'उपलब्ध रेफरर रीफ़्रेश नहीं हो सके। पिछले परिणाम दिखाए जा रहे हैं।',
+    referralsDirectoryUpdating: 'उपलब्ध रेफरर अपडेट हो रहे हैं…',
     referralsIntro:
       'आपके भेजे गए अनुरोध और आपको आए अनुरोध। यहाँ दूसरे व्यक्ति की पहचान नहीं दिखाई जाती — आपके भेजे अनुरोध पर केवल कंपनी का नाम।',
     referralsUnavailableTitle: 'रेफरल उपलब्ध नहीं हैं',
@@ -5649,7 +5667,7 @@ const messages = {
       'केवल सत्यापित रेफरर, जिसने उपलब्धता बताई हो, अनुरोध पा सकता है। भुगतान वाले रेफरल की अनुमति नहीं है।',
     referralsReferrerIdLabel: 'रेफरर संदर्भ',
     referralsReferrerIdHelp:
-      'रेफरर ने जो संदर्भ आपके साथ साझा किया है, वह डालें। खोजने के लिए कोई सूची नहीं है।',
+      'रेफरर ने जो संदर्भ आपके साथ साझा किया है, वह डालें, या ऊपर उपलब्ध रेफरर चुनें।',
     referralsMessageLabel: 'संदेश (वैकल्पिक)',
     referralsCreateSubmit: 'अनुरोध भेजें',
     referralsCreated: 'अनुरोध भेज दिया गया।',
@@ -7554,6 +7572,7 @@ const messages = {
     adminAiConfiguredCap: 'कॉन्फ़िगर की गई सीमा (माइक्रो-USD)',
     adminAiLedger: 'प्रोसेस में लेज़र खर्च / शेष (माइक्रो-USD)',
     adminAiDurableLedger: 'स्थायी लेज़र प्रविष्टियाँ / कुल लागत (माइक्रो-USD)',
+    adminAiReconciliation: 'निपटान मिलान (काउंटर − लेज़र, माइक्रो-USD)',
     adminAiBilling: 'बिलिंग',
     adminAiBillingNone: 'कॉन्फ़िगर नहीं — कोई शुल्क नहीं',
     adminAiZdr: 'शून्य-डेटा-प्रतिधारण रूटिंग आवश्यक',
@@ -7707,6 +7726,8 @@ const messages = {
       'अपने लिए सही भूमिकाएँ खोजें, उपयोगी भूमिकाएँ सहेजें और हर आवेदन को स्वयं ट्रैक करें। आपकी ओर से कुछ भी भेजा या साझा नहीं किया जाता — किसके लिए और कब आवेदन करना है, यह आप तय करते हैं।',
     publicClosedNote:
       'पंजीकरण अभी खुला नहीं है। यह पेज उत्पाद की जानकारी देता है; यह आपके विवरण एकत्र नहीं करता।',
+    signInClosedNote:
+      'पंजीकरण अभी खुला नहीं है। केवल तभी साइन इन करें जब आपके पास पहले से पहुँच हो — आपके ईमेल पर एक बार का कोड भेजा जाता है।',
     publicFeature1Title: 'जाँचने योग्य मैचिंग',
     publicFeature1Body:
       'हर मैच कौशल, अनुभव, स्थान जैसे संकेत कारणों के साथ दिखाता है, केवल एक संख्या नहीं। अज्ञात विवरण अनुमान के बिना अज्ञात ही रहते हैं। वेतन, बोनस और इक्विटी केवल वहीं दिखाए जाते हैं जहाँ स्रोत उन्हें बताता है, स्रोत के नाम के साथ; न बताया गया वेतन अनुमान के बिना न बताया गया ही दिखाया जाता है।',

@@ -116,3 +116,182 @@ export function contentAdminSummary(
     problems: validateContentEntry(guide),
   }));
 }
+
+/** One editable section in the database-backed content editor (16.11). */
+export interface ContentEditorSectionDraft {
+  heading: string;
+  body: string;
+}
+
+/** The full in-progress state of the content editor form (16.11). */
+export interface ContentEditorFormDraft {
+  slug: string;
+  title: string;
+  summary: string;
+  metaTitle: string;
+  metaDescription: string;
+  sections: ContentEditorSectionDraft[];
+}
+
+/**
+ * Unsaved editor forms keyed by target: an entry id for an existing
+ * guide, or {@link NEW_CONTENT_DRAFT_KEY} for a guide being composed.
+ * Switching targets stashes the form being left instead of discarding
+ * it, so selecting another guide never wipes in-progress edits.
+ */
+export type ContentEditorDrafts = Readonly<Record<string, ContentEditorFormDraft>>;
+
+/** Draft key for the not-yet-created guide; entry ids are never empty. */
+export const NEW_CONTENT_DRAFT_KEY = '';
+
+export function emptyContentEditorForm(): ContentEditorFormDraft {
+  return {
+    slug: '',
+    title: '',
+    summary: '',
+    metaTitle: '',
+    metaDescription: '',
+    sections: [{ heading: '', body: '' }],
+  };
+}
+
+function cloneContentEditorForm(form: ContentEditorFormDraft): ContentEditorFormDraft {
+  return { ...form, sections: form.sections.map((section) => ({ ...section })) };
+}
+
+/**
+ * Move the editor from one target to another without losing work.
+ * The current form is stashed under its key (unless `stashCurrent` is
+ * false, for an explicit cancel or a confirmed save, which discards
+ * it), and the next form is the stashed draft for the next key when
+ * one exists, otherwise `nextForm` (the stored entry, or a blank
+ * form). Re-selecting the current target keeps the form untouched.
+ */
+export function switchContentEditorForm(args: {
+  drafts: ContentEditorDrafts;
+  currentKey: string;
+  currentForm: ContentEditorFormDraft;
+  nextKey: string;
+  nextForm: ContentEditorFormDraft;
+  stashCurrent?: boolean;
+}): { drafts: ContentEditorDrafts; form: ContentEditorFormDraft } {
+  const { drafts, currentKey, currentForm, nextKey, nextForm } = args;
+  if (nextKey === currentKey) {
+    if (args.stashCurrent !== false) return { drafts, form: currentForm };
+    const next: Record<string, ContentEditorFormDraft> = { ...drafts };
+    delete next[currentKey];
+    return { drafts: next, form: cloneContentEditorForm(nextForm) };
+  }
+  const next: Record<string, ContentEditorFormDraft> = { ...drafts };
+  if (args.stashCurrent === false) delete next[currentKey];
+  else next[currentKey] = cloneContentEditorForm(currentForm);
+  const restored = next[nextKey];
+  if (restored) {
+    delete next[nextKey];
+    return { drafts: next, form: cloneContentEditorForm(restored) };
+  }
+  return { drafts: next, form: cloneContentEditorForm(nextForm) };
+}
+
+function contentEditorSectionsEqual(
+  left: readonly ContentEditorSectionDraft[],
+  right: readonly ContentEditorSectionDraft[],
+): boolean {
+  return (
+    left.length === right.length &&
+    left.every(
+      (section, index) =>
+        section.heading === right[index]!.heading && section.body === right[index]!.body,
+    )
+  );
+}
+
+function contentEditorFormsEqual(
+  left: ContentEditorFormDraft,
+  right: ContentEditorFormDraft,
+): boolean {
+  return (
+    left.slug === right.slug &&
+    left.title === right.title &&
+    left.summary === right.summary &&
+    left.metaTitle === right.metaTitle &&
+    left.metaDescription === right.metaDescription &&
+    contentEditorSectionsEqual(left.sections, right.sections)
+  );
+}
+
+/**
+ * Settle the editor after the server confirms a save or create.
+ * `submittedForm` is the snapshot taken when the save started and
+ * `currentForm` is the live form, so keystrokes typed while the save
+ * was in flight are never cleared by the success reset:
+ *
+ * - No edits since submit: the usual reset to the new-guide form,
+ *   restoring a stashed composing draft when one exists.
+ * - Editing an entry with edits since submit: stay on that entry with
+ *   the live form untouched; those edits are still unsaved and the
+ *   next save persists them. Clearing only the unchanged fields would
+ *   corrupt the entry form they belong to.
+ * - Creating with edits since submit: keep only the fields changed
+ *   since submit (per section heading/body) and clear the rest, so
+ *   the saved guide is not composed again by accident while the new
+ *   typing survives.
+ */
+export function settleContentEditorFormAfterSave(args: {
+  drafts: ContentEditorDrafts;
+  currentKey: string;
+  submittedForm: ContentEditorFormDraft;
+  currentForm: ContentEditorFormDraft;
+}): {
+  drafts: ContentEditorDrafts;
+  form: ContentEditorFormDraft;
+  key: string;
+  preservedEdits: boolean;
+} {
+  const { drafts, currentKey, submittedForm, currentForm } = args;
+  if (contentEditorFormsEqual(submittedForm, currentForm)) {
+    const switched = switchContentEditorForm({
+      drafts,
+      currentKey,
+      currentForm,
+      nextKey: NEW_CONTENT_DRAFT_KEY,
+      nextForm: emptyContentEditorForm(),
+      stashCurrent: false,
+    });
+    return {
+      drafts: switched.drafts,
+      form: switched.form,
+      key: NEW_CONTENT_DRAFT_KEY,
+      preservedEdits: false,
+    };
+  }
+  if (currentKey !== NEW_CONTENT_DRAFT_KEY)
+    return {
+      drafts,
+      form: cloneContentEditorForm(currentForm),
+      key: currentKey,
+      preservedEdits: true,
+    };
+  const cleared = emptyContentEditorForm();
+  const keepChanged = (submitted: string, current: string) =>
+    current === submitted ? '' : current;
+  const sections = contentEditorSectionsEqual(submittedForm.sections, currentForm.sections)
+    ? cleared.sections
+    : currentForm.sections.map((section, index) => ({
+        heading: keepChanged(submittedForm.sections[index]?.heading ?? '', section.heading),
+        body: keepChanged(submittedForm.sections[index]?.body ?? '', section.body),
+      }));
+  return {
+    drafts,
+    form: {
+      slug: keepChanged(submittedForm.slug, currentForm.slug),
+      title: keepChanged(submittedForm.title, currentForm.title),
+      summary: keepChanged(submittedForm.summary, currentForm.summary),
+      metaTitle: keepChanged(submittedForm.metaTitle, currentForm.metaTitle),
+      metaDescription: keepChanged(submittedForm.metaDescription, currentForm.metaDescription),
+      sections: sections.length > 0 ? sections : cleared.sections,
+    },
+    key: NEW_CONTENT_DRAFT_KEY,
+    preservedEdits: true,
+  };
+}

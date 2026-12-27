@@ -2879,6 +2879,24 @@ function contracts(options: {
             lastRecordedAt: nullable(timestamp),
           }),
         ),
+        settlementReconciliation: nullable(
+          object({
+            status: text({ enum: ['reconciled', 'counter-ahead', 'ledger-ahead', 'unknown'] }),
+            ledgerEntries: integer({ minimum: 0 }),
+            ledgerTotalMicroUsd: integer({ minimum: 0 }),
+            counterSpentMicroUsd: nullable(integer({ minimum: 0 })),
+            counterSettledAttempts: nullable(integer({ minimum: 0 })),
+            counterUpdatedAt: nullable(timestamp),
+            driftMicroUsd: nullable(integer()),
+            alerts: array(
+              object({
+                code: text(),
+                severity: text({ enum: ['critical', 'warning'] }),
+                message: text(),
+              }),
+            ),
+          }),
+        ),
         billing: object({
           configured: bool,
           charges: text({ enum: ['none'] }),
@@ -2890,7 +2908,7 @@ function contracts(options: {
         querystring: object({}),
         failures: [400, 403, 429],
         description:
-          'Gateway posture from configuration only: provider/model identifiers only when configured, credential boolean (never values), recorded US$1 hard cap and zero-data-retention routing, in-process ledger when a gateway runs, and durable append-only ledger totals across processes. Billing is not configured and no charges are made; nothing here activates a provider.',
+          'Gateway posture from configuration only: provider/model identifiers only when configured, credential boolean (never values), recorded US$1 hard cap and zero-data-retention routing, in-process ledger when a gateway runs, durable append-only ledger totals across processes, and ledger-vs-counter settlement reconciliation with drift alerts (report-only; spend is never rewritten). Billing is not configured and no charges are made; nothing here activates a provider.',
       },
     ),
     'GET /api/admin/me': operation(

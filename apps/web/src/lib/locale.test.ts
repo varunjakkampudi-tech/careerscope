@@ -1494,3 +1494,34 @@ test('admin content copy carries no process wording in any language', () => {
     assert.doesNotMatch(note, /code[- ]review|కోడ్ సమీక్ష|कोड-समीक्षित/i);
   }
 });
+
+test('sign-in closed note is sign-in copy in every language, not product-page copy', () => {
+  for (const locale of interfaceLocales) {
+    const note = localizedText(locale, 'signInClosedNote');
+    assert.ok(note.length > 0);
+    assert.notEqual(note, localizedText(locale, 'publicClosedNote'));
+  }
+  assert.match(localizedText('en', 'signInClosedNote'), /already have access/);
+  assert.match(localizedText('en', 'signInClosedNote'), /one-time code/);
+  assert.doesNotMatch(localizedText('en', 'signInClosedNote'), /does not collect/);
+  const signInPage = readFileSync(
+    fileURLToPath(new URL('../app/sign-in/page.tsx', import.meta.url)),
+    'utf8',
+  );
+  assert.ok(signInPage.includes("t('signInClosedNote')"));
+  assert.ok(!signInPage.includes("t('publicClosedNote')"));
+});
+
+test('features closing CTA never links to the features page itself', () => {
+  const publicPage = readFileSync(
+    fileURLToPath(new URL('../components/public-page.tsx', import.meta.url)),
+    'utf8',
+  );
+  assert.ok(publicPage.includes("currentPath === '/features'"));
+  assert.ok(publicPage.includes('href="/how-it-works"'));
+  const featuresPage = readFileSync(
+    fileURLToPath(new URL('../app/features/page.tsx', import.meta.url)),
+    'utf8',
+  );
+  assert.ok(featuresPage.includes('currentPath="/features"'));
+});

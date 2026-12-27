@@ -3,6 +3,7 @@ import test from 'node:test';
 import {
   emptySearchResultFilters,
   filterSearchResults,
+  retryableFailedSources,
   similarListingGroups,
   type SearchResultJob,
 } from './search-results.js';
@@ -176,4 +177,20 @@ test('default order uses stored hybrid ranking when present (7.15)', () => {
     filtered.items.map((item) => item.data.title),
     ['Headline higher'],
   );
+});
+
+test('retryable failed sources exclude suspended, permission-pending and unavailable sources (8.10)', () => {
+  const available = new Set(['greenhouse', 'lever', 'ashby', 'workable']);
+  const outcomes = [
+    { source: 'greenhouse', status: 'failed', errorCode: 'source_timeout' },
+    { source: 'lever', status: 'failed', errorCode: 'source_suspended' },
+    { source: 'ashby', status: 'failed', errorCode: 'source_permission_pending' },
+    { source: 'workable', status: 'completed', errorCode: null },
+    { source: 'himalayas', status: 'failed', errorCode: 'source_timeout' },
+  ];
+  // A suspended source must not ride along in a retry another failure triggers.
+  assert.deepEqual(retryableFailedSources(outcomes, available), ['greenhouse']);
+  assert.deepEqual(retryableFailedSources(null, available), []);
+  assert.deepEqual(retryableFailedSources(undefined, available), []);
+  assert.deepEqual(retryableFailedSources([], available), []);
 });

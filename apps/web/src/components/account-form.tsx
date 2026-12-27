@@ -396,7 +396,7 @@ export default function AccountForm({
         <>
           <h1 id="account-heading">{t('signInUnavailable')}</h1>
           <NoticeState tone="status" message={t('noSignInMethod')} />
-          <NoticeState tone="status" message={t('publicClosedNote')} />
+          <NoticeState tone="status" message={t('signInClosedNote')} />
           {/* Batch 150: the expired/rate-limited notices render in this
               branch too, in the same position as the other branches; the
               rate-limited notice was silently dropped here. */}

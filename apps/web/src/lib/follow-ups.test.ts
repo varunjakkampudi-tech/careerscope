@@ -44,8 +44,13 @@ test('follow-up filter keeps API order and narrows by priority (9.10)', () => {
 test('unknown follow-up actions and priorities stay visible with generic labels (9.10)', () => {
   assert.equal(followUpActionKey('review_offer'), 'followUpActionReviewOffer');
   assert.equal(followUpActionKey('decide_or_apply'), 'followUpActionDecideOrApply');
+  assert.equal(followUpActionKey('check_application_status'), 'followUpActionCheckStatus');
+  assert.equal(followUpActionKey('follow_up_with_employer'), 'followUpActionWithEmployer');
+  assert.equal(followUpActionKey('follow_up_after_interview'), 'followUpActionAfterInterview');
   assert.equal(followUpActionKey('something_new'), 'followUpActionGeneric');
   assert.equal(followUpPriorityKey('high'), 'followUpPriorityHigh');
+  assert.equal(followUpPriorityKey('medium'), 'followUpPriorityMedium');
+  assert.equal(followUpPriorityKey('low'), 'followUpPriorityLow');
   assert.equal(followUpPriorityKey('urgent'), 'followUpPriorityGeneric');
   // An unknown priority is counted nowhere but never removed from "all".
   const items = [item({ priority: 'urgent' })];

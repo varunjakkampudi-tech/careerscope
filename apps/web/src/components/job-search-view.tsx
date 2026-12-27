@@ -53,6 +53,7 @@ import { paginateSearchResults } from '@/lib/search-pagination';
 import {
   emptySearchResultFilters,
   filterSearchResults,
+  retryableFailedSources,
   similarListingGroups,
   type SearchResultFilters,
   type SearchResultSort,
@@ -1079,12 +1080,7 @@ function JobSearchWorkspace() {
                   ))}
                 </ul>
               )}
-              {detail.data.sourceOutcomes?.some(
-                (outcome) =>
-                  outcome.status === 'failed' &&
-                  outcome.errorCode !== 'source_suspended' &&
-                  availableSources.has(outcome.source as LaunchSource),
-              ) && (
+              {retryableFailedSources(detail.data.sourceOutcomes, availableSources).length > 0 && (
                 <button
                   type="button"
                   lang={locale}
@@ -1094,13 +1090,10 @@ function JobSearchWorkspace() {
                       query: detail.data!.request.query,
                       origin: 'manual',
                       ...(detail.data!.request.useProfileTitles ? { useProfileTitles: true } : {}),
-                      sources: detail
-                        .data!.sourceOutcomes!.filter(
-                          (outcome) =>
-                            outcome.status === 'failed' &&
-                            availableSources.has(outcome.source as LaunchSource),
-                        )
-                        .map((outcome) => outcome.source),
+                      sources: retryableFailedSources(
+                        detail.data!.sourceOutcomes,
+                        availableSources,
+                      ),
                     })
                   }
                 >

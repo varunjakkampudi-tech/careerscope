@@ -104,13 +104,21 @@ export function appendDictation(
   event: SpeechRecognitionResultEventLike,
   maxLength = 5000,
 ): string {
-  let addition = '';
-  for (let index = event.resultIndex; index < event.results.length; index += 1) {
+  // Final segments are separate utterances: join them with a space so
+  // 'first part' + 'second part' never lands as 'first partsecond part'
+  // when a segment carries no leading space of its own.
+  const segments: string[] = [];
+  const start = Math.max(0, Math.min(event.resultIndex, event.results.length));
+  for (let index = start; index < event.results.length; index += 1) {
     const result = event.results[index];
-    if (result?.isFinal) addition += result[0]?.transcript ?? '';
+    if (result?.isFinal) {
+      const segment = (result[0]?.transcript ?? '').trim();
+      if (segment) segments.push(segment);
+    }
   }
-  const text = addition.trim();
+  const text = segments.join(' ');
   if (!text) return current;
   const joined = current.trim() ? `${current.trimEnd()} ${text}` : text;
-  return joined.slice(0, maxLength);
+  const cap = Number.isFinite(maxLength) ? Math.max(0, maxLength) : 5000;
+  return joined.slice(0, cap);
 }

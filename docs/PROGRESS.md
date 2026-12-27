@@ -1,8 +1,8 @@
 # Program progress
 
-Current status (2026-12-22, Batch 166 checklist prep): the
+Current status (2026-12-26): the
 [owner roadmap](requirements/OWNER-ROADMAP-TRACEABILITY.json) records
-**177/328 verified (54.0%), 138 partial, 12 gated, 1 not-started**
+**181/328 verified (55.2%), 134 partial, 12 gated, 1 not-started**
 (5.06 Workday, de-scoped). **Stages 1–4 are 50/57**; the seven remaining
 items are external gates only — 2.05 registration (legal B-03),
 2.06/2.10/2.12/4.11 (native Telugu/Hindi review), 4.06 (native
@@ -10,9 +10,86 @@ assistive-technology check) and 4.02 (deploy-time backfill + host-volume
 encryption proof). Complete stages: 01 (15/15) and 03 (16/16). The public
 landing is at `/`, sign-in at `/sign-in`, registration stays closed, no
 provider is activated, and recruiter/referral surfaces stay flagged off.
-The isolated VM deployment live-verified 2026-12-22 (Batch 127/136) runs an
-earlier revision; the current head still needs exact-head CI, and no
-release candidate has been cut. Next-promotion evidence requirements are
+Exact-head CI run 51768424761 is green on develop `06685ed4` (Quality
+gates and Services/integration/browser suites success), closing the
+visual-baseline failure on `9052f8f7` (run 51737290903; 96 baselines
+regenerated). 7.16 relevance/fairness evaluation and 10.15 hallucination
+prevention/evaluation are promoted under delegated acceptance on that
+green head (labelled synthetic-corpus limits recorded; no live-provider
+claim), taking the inventory to 181/328. The 2026-12-25 16:52 batch
+then fixed reproduced defects without further promotion: 16.11 archived
+guide no longer resurrects publicly on archived-to-draft
+(snapshot_withdrawn, migration 0041); 12.14/12.15 email event signals
+complete for runner-up events and deduplicated, 12.17 gap text
+corrected; 10.14 AI reservation settle/refund symmetric and leak-free,
+12.06 decision notifications enqueued inside the decision transaction;
+stage 6-7 shared-tenant suffix trust, BGV/UPI/kit scam signals,
+tokenizer/skill aliases (R, C, C++, C#, ASP.NET, underscore compounds),
+multi-city and remote-restriction location grading, and one-sided
+compensation totals. Exact-head CI on that batch head `6edbe4d4` (run 51788706449) failed Quality gates on stale release-report count pins;
+the pin fix `f04d7a93` then failed Quality gates on file-audit manifest
+formatting. The 2026-12-25 20:52 batch fixed the formatting and three
+reproduced defects without promotion: a scam warning joined by "and"
+no longer launders a fee/bank/chat demand (6.08), provider title
+pre-filter folds Front-End/Full Stack/Machine Learning compounds so
+matching jobs are not silently dropped (8.01), and a completed referral
+thread no longer offers a send form the API always rejects (14.06).
+Exact-head CI on the 20:52 head `2eb45b97` (run 51809788196) and on the 2026-12-26 00:52 head `b6a48fa1` (run 51838273776) is green (Quality gates and Services/integration/browser suites success, Production image build skipped). Main sync remains blocked: PR #226 is dirty because main squash `2de212db` is not an ancestor of develop; resolution needs an owner/browser git push of the merge record or an approved chunked snapshot. The 2026-12-26 04:52 batch fixed reproduced defects without promotion: recruiter posting expires_at enforcement in core and API routes (13.06/13.07), Gmail Sender/duplicate-From trust (12.12), durable anti-invention in ai-evaluation (10.07), scheduled-checks env narrowing plus release total pins at 328 (19.18/22.15 sibling), and CMS editor form preservation (16.11). The 2026-12-26 08:52 batch pushed the 04:52 batch to develop (snapshot split after an HTTP 413 on the 20-file payload; heads `ad3b3e90` then `7ca13fcb`) and fixed further reproduced defects without promotion: employer-domain/suspicious-URL trust hardening (6.03/6.07), referral directory search debounce (14.04), work-authorisation, exclusion/timezone and city-level location-fit siblings (7.05), anti-invention noun-binding (10.07), and CMS in-flight-save keystroke preservation (16.11). Exact-head CI
+on the 08:52+12:52 head `33e5cf22` is green (run 51924028992: Quality
+gates and Services/integration/browser suites success, Production
+image build skipped; Pages build/deploy run 51924028995 success). The
+2026-12-26 16:52 batch fixed further reproduced defects without
+promotion: Darwinbox `.com` and Zoho Recruit `.eu` tenant suffixes no
+longer read as one employer domain across tenants, and bare vendor
+marketing hosts no longer excuse an email display mismatch
+(6.03/6.07); a known home city narrows timezone eligibility to that
+city's offset range instead of the whole multi-zone country range,
+scoring version deterministic-v6/weights-v6 with weights unchanged
+(7.05); the rewrite guardrail now judges range direction, subject
+value swaps, HR/MS/5G/M/Mb case conflations, preceding-noun
+laundering and pound weight versus GBP (10.07); and the referral
+directory renders loading and error states in en/te/hi instead of a
+silent blank section (14.04). Exact-head CI on the 16:52 head
+`43a5a6dd` is green (run 51960036689: Quality gates and
+Services/integration/browser suites success, Production image build
+skipped; Pages build/deploy run 51960036697 success). The
+2026-12-26 20:52 batch fixed further reproduced defects without
+promotion: multiplier and ordinal rewrite claims now bind to their
+subject and occurrence, so swapped, transferred and duplicated
+claims reject while same-subject restatement stays acceptable
+(10.07); a known home state/province narrows timezone eligibility
+to that subdivision's offset range with city precedence, and a bare
+state/province name resolves its country, scoring version
+deterministic-v7/weights-v7 with weights unchanged (7.05); and
+referral directory, profile and thread load errors carry a retry
+control, with a visible updating indicator and refresh-error
+labelling over previous directory results in en/te/hi (14.04).
+Exact-head CI on the 20:52 head `e7db996e` is green (run
+51988216066: Quality gates and Services/integration/browser suites
+success, Production image build skipped). The 2026-12-27 00:52 batch
+fixed further reproduced defects without promotion: subdivision
+timezone narrowing extends to Mexico, Brazil and Indonesia
+state/province names with collision exclusions, scoring version
+deterministic-v8/weights-v8 with weights unchanged (7.05); percent
+and currency rewrite claims now bind to their subject and occurrence
+like multiplier/ordinal claims, including bound, coordinated,
+elliptical and range forms (10.07); and the referral directory panel
+has server-rendered component tests for its success, refresh-error,
+retrying, load-error and empty states, with stale directory copy
+corrected in en/te/hi (14.04).
+7.03 experience matching and 7.04 education
+eligibility are promoted under delegated acceptance (labelled synthetic
+corpus limit recorded, as for 7.08). 7.06 industry fit stays partial:
+native review of its strings is outstanding and was not waived. The
+2026-12-25 batch audited 7.14/7.15/7.16, 10.15, 11.10/11.11,
+8.11/9.10/9.14 and 22.10/22.12/22.15, fixed real defects in similarity
+synonym bridging, the rewrite guardrail, voice dictation joining,
+job-card touch targets and the interview-reminder deep link, and
+corrected stale current-status documentation. The other audited items keep
+named external limits (native review, real device, live email,
+conditional semantic route, model-generated mock/coaching scope). The
+isolated VM deployment live-verified 2026-12-22 runs an earlier revision,
+and no release candidate has been cut. Next-promotion evidence requirements are
 in [PROMOTION-EVIDENCE-PACK](readiness/PROMOTION-EVIDENCE-PACK.md).
 Everything below this header is the historical batch log; counts and
 server/landing statements in older entries describe their own checkpoint

@@ -79,7 +79,7 @@ function SignIn() {
               draggable={false}
             />
           </div>
-          <p className={styles.panelNote}>{t('publicClosedNote')}</p>
+          <p className={styles.panelNote}>{t('signInClosedNote')}</p>
         </aside>
         <div className={styles.formColumn}>
           {session.isPending ? (

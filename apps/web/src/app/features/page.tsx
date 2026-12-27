@@ -12,6 +12,7 @@ export const metadata: Metadata = publicPageMetadata(
 export default function Page() {
   return (
     <PublicPage
+      currentPath="/features"
       titleKey="publicFeatures"
       bodyKey="publicHeroBody"
       cards={[
