@@ -30,7 +30,7 @@ import {
   type CreateSearch,
   type JobFeedbackReason,
 } from '@careerscope/shared';
-import { ApiError, apiJson, apiParsed, SESSION_EXPIRED_EVENT } from '@/lib/api';
+import { apiJson, apiParsed, SESSION_EXPIRED_EVENT } from '@/lib/api';
 import {
   parseJobFeedback,
   parseJobSourceCatalog,
@@ -48,7 +48,12 @@ import {
   sourceProgressRows,
 } from '@/lib/search-progress';
 import type { SearchSourceProgress } from '@/lib/api-schemas';
-import { localizedText, localizedValue, useInterfaceLocale } from '@/lib/locale';
+import {
+  localizedErrorDetail,
+  localizedText,
+  localizedValue,
+  useInterfaceLocale,
+} from '@/lib/locale';
 import { paginateSearchResults } from '@/lib/search-pagination';
 import {
   emptySearchResultFilters,
@@ -557,11 +562,7 @@ function JobSearchWorkspace() {
         {runs.error && (
           <ErrorState
             title={t('searchHistoryErrorTitle')}
-            message={
-              locale === 'en' && runs.error instanceof ApiError
-                ? runs.error.message
-                : t('searchHistoryErrorDetail')
-            }
+            message={localizedErrorDetail(locale, runs.error) ?? t('searchHistoryErrorDetail')}
             onRetry={() => runs.refetch()}
             retryLabel={t('retry')}
           />
@@ -687,9 +688,11 @@ function JobSearchWorkspace() {
                 variant="inline"
                 what={t('searchHistoryActionError')}
                 detail={
-                  locale === 'en'
-                    ? (deleteRun.error?.message ?? clearHistory.error?.message ?? '')
-                    : ''
+                  (deleteRun.error
+                    ? localizedErrorDetail(locale, deleteRun.error)
+                    : clearHistory.error
+                      ? localizedErrorDetail(locale, clearHistory.error)
+                      : undefined) ?? ''
                 }
               />
             )}
@@ -830,9 +833,7 @@ function JobSearchWorkspace() {
               variant="inline"
               what={t('jobSourcesErrorTitle')}
               detail={
-                locale === 'en' && sourceCatalog.error instanceof ApiError
-                  ? sourceCatalog.error.message
-                  : t('searchConnectionError')
+                localizedErrorDetail(locale, sourceCatalog.error) ?? t('searchConnectionError')
               }
               action={
                 <button type="button" onClick={() => void sourceCatalog.refetch()}>
@@ -878,9 +879,8 @@ function JobSearchWorkspace() {
             <ErrorState
               title={search.error ? t('searchStartError') : t('searchCancelError')}
               message={
-                locale === 'en' && (search.error ?? cancel.error) instanceof ApiError
-                  ? (search.error ?? cancel.error)!.message
-                  : t('searchConnectionError')
+                localizedErrorDetail(locale, (search.error ?? cancel.error)!) ??
+                t('searchConnectionError')
               }
               retryLabel={t('retry')}
             />
@@ -890,11 +890,7 @@ function JobSearchWorkspace() {
           <div lang={locale}>
             <ErrorState
               title={t('searchResultsError')}
-              message={
-                locale === 'en' && detail.error instanceof ApiError
-                  ? detail.error.message
-                  : t('searchConnectionError')
-              }
+              message={localizedErrorDetail(locale, detail.error) ?? t('searchConnectionError')}
               onRetry={() => detail.refetch()}
               retryLabel={t('retry')}
             />
@@ -989,7 +985,7 @@ function JobSearchWorkspace() {
                   <ErrorState
                     variant="inline"
                     what={t('searchExportError')}
-                    detail={locale === 'en' ? exportSearch.error.message : ''}
+                    detail={localizedErrorDetail(locale, exportSearch.error) ?? ''}
                   />
                 </div>
               )}

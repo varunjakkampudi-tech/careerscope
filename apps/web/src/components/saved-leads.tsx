@@ -45,6 +45,7 @@ import { stageEmailTemplate } from '../lib/email-templates';
 import { useOwner, ownerKey } from '../lib/session';
 import {
   interfaceLocaleTag,
+  localizedErrorDetail,
   localizedText,
   localizedValue,
   localizedValues,
@@ -348,14 +349,16 @@ export function SaveJob({
         <ErrorState
           variant="inline"
           what={localizedText(locale, 'saveJobError')}
-          detail={save.error.message}
+          detail={localizedErrorDetail(locale, save.error) ?? localizedText(locale, 'saveJobError')}
         />
       )}
       {undo.error && (
         <ErrorState
           variant="inline"
           what={localizedText(locale, 'saveJobUndoError')}
-          detail={undo.error.message}
+          detail={
+            localizedErrorDetail(locale, undo.error) ?? localizedText(locale, 'saveJobUndoError')
+          }
         />
       )}
     </div>
@@ -939,7 +942,10 @@ function LeadEditor({
             <ErrorState
               variant="inline"
               what={localizedText(locale, 'savedLeadTimelineError')}
-              detail={history.error.message}
+              detail={
+                localizedErrorDetail(locale, history.error) ??
+                localizedText(locale, 'savedLeadTimelineError')
+              }
               action={
                 <button onClick={() => history.refetch()}>
                   <RefreshCw size={16} aria-hidden="true" />
@@ -1234,7 +1240,10 @@ function LeadEditor({
               <ErrorState
                 variant="inline"
                 what={localizedText(locale, 'acknowledgementError')}
-                detail={recordAcknowledgement.error.message}
+                detail={
+                  localizedErrorDetail(locale, recordAcknowledgement.error) ??
+                  localizedText(locale, 'acknowledgementError')
+                }
               />
             )}
           </section>
@@ -1456,7 +1465,13 @@ function LeadEditor({
               <ErrorState
                 variant="inline"
                 what={localizedText(locale, 'savedLeadSaveError')}
-                detail={save.error?.message ?? reload.error?.message ?? ''}
+                detail={
+                  (save.error
+                    ? localizedErrorDetail(locale, save.error)
+                    : reload.error
+                      ? localizedErrorDetail(locale, reload.error)
+                      : undefined) ?? ''
+                }
               />
             )}
             {/* CS-35: a reload only repairs a stale record, so it is offered
@@ -1904,7 +1919,9 @@ function ManualLeadForm({ csrf }: { csrf: string }) {
         <ErrorState
           variant="inline"
           what={localizedText(locale, 'manualLeadError')}
-          detail={save.error.message}
+          detail={
+            localizedErrorDetail(locale, save.error) ?? localizedText(locale, 'manualLeadError')
+          }
         />
       )}
     </section>
@@ -2172,7 +2189,10 @@ export default function SavedLeads({
           <ErrorState
             variant="inline"
             what={localizedText(locale, 'bulkArchiveError')}
-            detail={bulkArchive.error.message}
+            detail={
+              localizedErrorDetail(locale, bulkArchive.error) ??
+              localizedText(locale, 'bulkArchiveError')
+            }
           />
         )}
       </div>
@@ -2202,7 +2222,15 @@ export default function SavedLeads({
                   ? 'savedLeadLoadApplicationsError'
                   : 'savedLeadLoadSavedError',
               )}
-              detail={leads.error.message}
+              detail={
+                localizedErrorDetail(locale, leads.error) ??
+                localizedText(
+                  locale,
+                  scope === 'applications'
+                    ? 'savedLeadLoadApplicationsError'
+                    : 'savedLeadLoadSavedError',
+                )
+              }
               action={
                 <button onClick={() => leads.refetch()}>
                   <RefreshCw size={16} />
@@ -2350,7 +2378,10 @@ export default function SavedLeads({
           <ErrorState
             variant="inline"
             what={localizedText(locale, 'savedLeadOpenError')}
-            detail={detail.error.message}
+            detail={
+              localizedErrorDetail(locale, detail.error) ??
+              localizedText(locale, 'savedLeadOpenError')
+            }
             action={
               <button onClick={() => detail.refetch()}>
                 <RefreshCw size={16} />

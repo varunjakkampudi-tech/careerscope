@@ -13,6 +13,7 @@ import {
 import { apiParsed } from '../lib/api';
 import { parseResumeCorrections, type ResumeProposal } from '../lib/api-schemas';
 import {
+  localizedErrorDetail,
   localizedText,
   localizedValue,
   useInterfaceLocale,
@@ -241,7 +242,7 @@ export default function ResumeFieldCorrections({
         <ErrorState
           variant="inline"
           what={t('resumeCorrectionSaveError')}
-          detail={save.error.message}
+          detail={localizedErrorDetail(locale, save.error) ?? t('resumeCorrectionSaveError')}
         />
       )}
     </form>

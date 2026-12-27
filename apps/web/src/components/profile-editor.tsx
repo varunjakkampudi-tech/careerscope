@@ -12,6 +12,7 @@ import {
 import { apiJson, apiParsed, offersDiscardAndReload } from '../lib/api';
 import { parseProfileResponse, type ProfileResponse } from '../lib/api-schemas';
 import {
+  localizedErrorDetail,
   localizedText,
   localizedValue,
   localizedValues,
@@ -510,7 +511,10 @@ function ProfileForm({
           </div>
           {(photoValidationError || photoUpload.error || photoDelete.error) && (
             <NoticeState tone="alert" className={styles.photoError}>
-              {(photoValidationError || (photoUpload.error ?? photoDelete.error)?.message) ??
+              {photoValidationError ||
+                ((photoUpload.error ?? photoDelete.error)
+                  ? localizedErrorDetail(locale, (photoUpload.error ?? photoDelete.error)!)
+                  : undefined) ||
                 localizedText(locale, 'profilePhotoUpdateError')}
             </NoticeState>
           )}
@@ -956,7 +960,9 @@ function ProfileForm({
         <ErrorState
           variant="inline"
           what={localizedText(locale, 'profileSaveError')}
-          detail={save.error.message}
+          detail={
+            localizedErrorDetail(locale, save.error) ?? localizedText(locale, 'profileSaveError')
+          }
         />
       )}
     </form>
@@ -1076,7 +1082,10 @@ export default function ProfileEditor({
         <NoticeState as="div" tone="alert" lang={locale}>
           <p>
             {localizedText(locale, 'profileLoadError')}{' '}
-            <span lang="und">{profile.error.message}</span>
+            <span>
+              {localizedErrorDetail(locale, profile.error) ??
+                localizedText(locale, 'apiErrorDefault')}
+            </span>
           </p>
           <button onClick={reload}>
             <RefreshCw size={16} />

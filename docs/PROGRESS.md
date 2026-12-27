@@ -128,7 +128,24 @@ the palette and interview drawer, never the blocking legal dialog
 (2.11/4.06/17.07); and month abbreviation and full name restate the
 same date in the rewrite guardrail (`Jan` supports `January` and the
 reverse), while a different month still rejects as an invented date
-(10.07).
+(10.07). The 2026-12-28 00:52 batch fixed further reproduced defects
+without promotion: recovery-email verification stores the address
+inside the code-consume transaction, so a refused or failed store
+answers 409/503 with the code still usable instead of burning it
+(2.17); API error detail is localised in Telugu/Hindi at the
+component sites that previously rendered the English client message,
+with catalogue messages for every known conflict code (native review
+of the new strings outstanding); the public header navigation
+landmark is labelled from the catalogue like the footer navigation
+(4.06); and the Ashby, Workable and Greenhouse adapters received the
+Lever hardening classes — duplicate postings, blank fields shadowing
+readable alternatives, unsafe or credential-bearing links, negative
+salary bounds and non-string payload fields — while every provider
+stays disabled under the permitted-use gate (5.03/5.05). Exact-head
+CI for the 20:52 develop head `573ce9d2` and the promoted main head
+`9df70180` could not be read in this batch (unauthenticated Actions
+API rate limit exhausted on the shared egress address), so neither
+head is claimed green and no main sync was attempted.
 7.03 experience matching and 7.04 education
 eligibility are promoted under delegated acceptance (labelled synthetic
 corpus limit recorded, as for 7.08). 7.06 industry fit stays partial:

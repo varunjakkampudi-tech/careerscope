@@ -17,7 +17,12 @@ import {
   parseSavedBuilderDocuments,
   type BulletRewrite,
 } from '../lib/api-schemas';
-import { localizedText, localizedValue, useInterfaceLocale } from '../lib/locale';
+import {
+  localizedErrorDetail,
+  localizedText,
+  localizedValue,
+  useInterfaceLocale,
+} from '../lib/locale';
 import {
   builderAnalysisInputKey,
   builderBulletRewriteInputKey,
@@ -258,7 +263,7 @@ export default function ResumeBuilderPanel() {
     } catch (failure) {
       setError({
         inputKey,
-        result: failure instanceof Error ? failure.message : t('builderError'),
+        result: localizedErrorDetail(locale, failure) ?? t('builderError'),
       });
     } finally {
       setBusy(null);

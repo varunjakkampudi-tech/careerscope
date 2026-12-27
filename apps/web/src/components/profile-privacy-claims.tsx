@@ -8,7 +8,12 @@ import {
   parseVerificationClaims,
   type VerificationClaim,
 } from '../lib/api-schemas';
-import { localizedText, useInterfaceLocale, type InterfaceMessage } from '../lib/locale';
+import {
+  localizedErrorDetail,
+  localizedText,
+  useInterfaceLocale,
+  type InterfaceMessage,
+} from '../lib/locale';
 import { useOwner, ownerKey } from '../lib/session';
 import styles from './profile-editor.module.css';
 import { ErrorState, NoticeState } from './ui-states';
@@ -158,7 +163,10 @@ export default function ProfilePrivacyClaims({ csrf }: { csrf: string }) {
           <ErrorState
             variant="inline"
             what={localizedText(locale, 'privacyClaimsLoadError')}
-            detail={claims.error.message}
+            detail={
+              localizedErrorDetail(locale, claims.error) ??
+              localizedText(locale, 'privacyClaimsLoadError')
+            }
           />
         ) : claims.data.claims.length === 0 ? (
           <p>{localizedText(locale, 'privacyClaimsNone')}</p>
@@ -254,7 +262,7 @@ export default function ProfilePrivacyClaims({ csrf }: { csrf: string }) {
         </form>
         {error && (
           <NoticeState tone="alert" className={styles.photoError}>
-            {error.message}
+            {localizedErrorDetail(locale, error) ?? localizedText(locale, 'privacyError')}
           </NoticeState>
         )}
         {message && (

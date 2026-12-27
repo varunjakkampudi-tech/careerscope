@@ -13,6 +13,7 @@ import {
 import { ownerKey, useOwner } from '../lib/session';
 import {
   interfaceLocaleTag,
+  localizedErrorDetail,
   localizedText,
   localizedValue,
   useInterfaceLocale,
@@ -342,7 +343,10 @@ export default function InterviewOrganizer({ leadId, csrf }: { leadId: string; c
               ? localizedText(locale, 'interviewRoundsRefreshError')
               : localizedText(locale, 'interviewRoundsLoadError')
           }
-          detail={rounds.error.message}
+          detail={
+            localizedErrorDetail(locale, rounds.error) ??
+            localizedText(locale, 'interviewRoundsLoadError')
+          }
           action={
             <>
               {' '}
@@ -794,7 +798,11 @@ export default function InterviewOrganizer({ leadId, csrf }: { leadId: string; c
             <ErrorState
               variant="inline"
               what={localizedText(locale, 'interviewSaveError')}
-              detail={formError ?? mutation.error?.message ?? ''}
+              detail={
+                formError ??
+                (mutation.error ? localizedErrorDetail(locale, mutation.error) : undefined) ??
+                ''
+              }
             />
           )}
           <div className={styles.formActions}>

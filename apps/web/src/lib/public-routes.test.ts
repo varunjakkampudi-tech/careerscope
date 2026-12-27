@@ -184,6 +184,19 @@ describe('public routes', () => {
     assert.match(layout, /images: \[publicOgImage\]/);
     assert.doesNotMatch(layout, /brand\/og-image\.png/);
   });
+  it('labels every public chrome nav landmark for assistive tech', () => {
+    // Source-level contract, as above: the header nav and each footer
+    // column nav are sibling landmarks, so each needs its own
+    // catalogue-backed aria-label to be distinguishable.
+    const chrome = readFileSync(
+      new URL('../components/public-chrome.tsx', import.meta.url),
+      'utf8',
+    );
+    const navs = chrome.match(/<nav\b[^>]*>/g) ?? [];
+    assert.equal(navs.length, 2, 'header nav plus footer column nav template');
+    for (const nav of navs) assert.match(nav, /aria-label=\{t\(/, nav);
+    assert.match(chrome, /<nav aria-label=\{t\('publicPrimaryNav'\)\}>/);
+  });
   it('ships a real 1200x630 OG asset and caches brand assets for crawlers', () => {
     const png = Buffer.from(
       readFileSync(new URL('../../public/brand/og-image.png.b64', import.meta.url), 'utf8').replace(

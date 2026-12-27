@@ -25,7 +25,12 @@ import {
   parseSystemDesignReview,
   type PreparationReport,
 } from '../lib/api-schemas';
-import { localizedText, localizedValue, useInterfaceLocale } from '../lib/locale';
+import {
+  localizedErrorDetail,
+  localizedText,
+  localizedValue,
+  useInterfaceLocale,
+} from '../lib/locale';
 import {
   appendDictation,
   nextVoiceActivity,
@@ -94,7 +99,11 @@ export default function PreparationPanel({ onProfile }: { onProfile: () => void 
         <ErrorState
           variant="inline"
           what={t('preparationPrepareError')}
-          detail={localizedValue(locale, 'preparationPrepareErrorDetail', report.error.message)}
+          detail={localizedValue(
+            locale,
+            'preparationPrepareErrorDetail',
+            localizedErrorDetail(locale, report.error) ?? t('preparationPrepareError'),
+          )}
         />
       ) : (
         report.data && (

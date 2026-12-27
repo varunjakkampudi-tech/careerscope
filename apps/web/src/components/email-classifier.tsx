@@ -13,7 +13,12 @@ import { useMutation } from '@tanstack/react-query';
 import { MailSearch } from 'lucide-react';
 import { apiParsed } from '@/lib/api';
 import { parseEmailClassification } from '@/lib/api-schemas';
-import { localizedText, localizedValue, useInterfaceLocale } from '@/lib/locale';
+import {
+  localizedErrorDetail,
+  localizedText,
+  localizedValue,
+  useInterfaceLocale,
+} from '@/lib/locale';
 import styles from './insights-admin.module.css';
 import ownStyles from './email-classifier.module.css';
 import { ErrorState, NoticeState } from './ui-states';
@@ -90,7 +95,11 @@ export default function EmailClassifier() {
         </button>
       </div>
       {classify.isError && (
-        <ErrorState variant="inline" what={t('emailCheckError')} detail={classify.error.message} />
+        <ErrorState
+          variant="inline"
+          what={t('emailCheckError')}
+          detail={localizedErrorDetail(locale, classify.error) ?? t('emailCheckError')}
+        />
       )}
       {result && (
         <div aria-live="polite">

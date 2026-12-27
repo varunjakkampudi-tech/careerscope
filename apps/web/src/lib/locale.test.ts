@@ -9,6 +9,7 @@ import {
   isInterfaceLocale,
   localizedApiErrorMessage,
   localizedAuthErrorMessage,
+  localizedErrorDetail,
   localizedText,
   localizedValue,
   localizedValues,
@@ -192,6 +193,166 @@ test('account-security API error categories are localized with a generic unknown
   }
   assert.notEqual(localizedApiErrorMessage('te', 503), localizedApiErrorMessage('hi', 503));
   assert.equal(localizedApiErrorMessage('en', 599), localizedText('en', 'apiErrorDefault'));
+});
+
+test('known conflict codes localise by code, with English matching the API client copy', () => {
+  // English must stay byte-identical to CONFLICT_MESSAGES in api.ts, so a
+  // conflict reads the same in English whichever path surfaces it.
+  const conflicts = [
+    [
+      'PROFILE_REVISION_CONFLICT',
+      'apiConflictProfileRevision',
+      'This record changed in another session. Your edits have not been saved.',
+    ],
+    [
+      'LEAD_REVISION_CONFLICT',
+      'apiConflictLeadRevision',
+      'This record changed in another session. Your edits have not been saved.',
+    ],
+    [
+      'PROFILE_NOT_SAVED',
+      'apiConflictProfileNotSaved',
+      'Save your profile before enabling this option. Your edits are still here.',
+    ],
+    [
+      'CLAIM_LIMIT_REACHED',
+      'apiConflictClaimLimitReached',
+      'Remove a verification claim before adding another. Your edits are still here.',
+    ],
+    [
+      'MISSING_TARGET_ROLES',
+      'apiConflictMissingTargetRoles',
+      'Add target roles to your profile before starting this search.',
+    ],
+    [
+      'IDEMPOTENCY_KEY_REUSED',
+      'apiConflictIdempotencyKeyReused',
+      'This request already completed with different details. Try again.',
+    ],
+    ['UPLOAD_CANCELLED', 'apiConflictUploadCancelled', 'This upload was already cancelled.'],
+    [
+      'UPLOAD_NOT_CANCELLABLE',
+      'apiConflictUploadNotCancellable',
+      'This upload can no longer be cancelled.',
+    ],
+    [
+      'UPLOAD_VERSION_CONFLICT',
+      'apiConflictUploadVersion',
+      'This upload changed. Refresh and try again.',
+    ],
+    [
+      'ACKNOWLEDGEMENT_REQUIRES_APPLICATION',
+      'apiConflictAcknowledgementRequiresApplication',
+      'Record the application before recording an employer acknowledgement.',
+    ],
+    [
+      'SEARCH_STILL_ACTIVE',
+      'apiConflictSearchStillActive',
+      'Cancel the search before deleting it.',
+    ],
+  ] as const;
+  for (const [code, key, english] of conflicts) {
+    assert.equal(localizedText('en', key), english, code);
+    assert.equal(localizedApiErrorMessage('en', 409, code), english, code);
+    const values = interfaceLocales.map((locale) => localizedApiErrorMessage(locale, 409, code));
+    assert.ok(
+      values.every((value) => value.trim().length > 0),
+      code,
+    );
+    assert.equal(new Set(values).size, interfaceLocales.length, code);
+    for (const locale of interfaceLocales) {
+      assert.equal(localizedApiErrorMessage(locale, 409, code), localizedText(locale, key), code);
+      // The specific guidance replaces the generic 409, never repeats it.
+      assert.notEqual(
+        localizedApiErrorMessage(locale, 409, code),
+        localizedApiErrorMessage(locale, 409),
+        code,
+      );
+    }
+  }
+  // The regression this guards: the code used to be ignored entirely.
+  assert.notEqual(
+    localizedApiErrorMessage('te', 409, 'PROFILE_NOT_SAVED'),
+    localizedApiErrorMessage('te', 409),
+  );
+});
+
+test('an unknown or absent conflict code keeps the status behaviour unchanged', () => {
+  for (const locale of interfaceLocales) {
+    assert.equal(
+      localizedApiErrorMessage(locale, 409, 'SOME_FUTURE_CODE'),
+      localizedText(locale, 'apiError409'),
+    );
+    assert.equal(
+      localizedApiErrorMessage(locale, 409, undefined),
+      localizedText(locale, 'apiError409'),
+    );
+    assert.equal(
+      localizedApiErrorMessage(locale, 599, 'SOME_FUTURE_CODE'),
+      localizedText(locale, 'apiErrorDefault'),
+    );
+    assert.equal(localizedApiErrorMessage(locale, 429), localizedText(locale, 'apiError429'));
+  }
+  // Prototype property names are not conflict codes.
+  for (const code of ['toString', 'constructor', '__proto__', 'profile_not_saved', '']) {
+    assert.equal(
+      localizedApiErrorMessage('en', 409, code),
+      localizedText('en', 'apiError409'),
+      code,
+    );
+  }
+});
+
+test('localizedErrorDetail reads status and code structurally and never echoes the message', () => {
+  const conflict = Object.assign(new Error('English client copy that must not surface'), {
+    status: 409,
+    code: 'PROFILE_NOT_SAVED',
+  });
+  for (const locale of interfaceLocales) {
+    const detail = localizedErrorDetail(locale, conflict);
+    assert.equal(detail, localizedText(locale, 'apiConflictProfileNotSaved'));
+    assert.ok(!detail!.includes('English client copy'));
+  }
+  assert.equal(localizedErrorDetail('te', { status: 503 }), localizedText('te', 'apiError503'));
+  assert.equal(
+    localizedErrorDetail('hi', { status: 409, code: 'SEARCH_STILL_ACTIVE' }),
+    localizedText('hi', 'apiConflictSearchStillActive'),
+  );
+  // A non-string or unknown code falls back to the status message.
+  assert.equal(
+    localizedErrorDetail('en', { status: 409, code: 42 }),
+    localizedText('en', 'apiError409'),
+  );
+  assert.equal(
+    localizedErrorDetail('en', { status: 409, code: 'SOME_FUTURE_CODE' }),
+    localizedText('en', 'apiError409'),
+  );
+  // Anything without a usable numeric status leaves the fallback to the caller.
+  for (const error of [
+    undefined,
+    null,
+    'failed',
+    409,
+    true,
+    new Error('plain failure'),
+    {},
+    { code: 'PROFILE_NOT_SAVED' },
+    { status: '409', code: 'PROFILE_NOT_SAVED' },
+    { status: Number.NaN },
+    { status: Number.POSITIVE_INFINITY },
+    [],
+  ]) {
+    assert.equal(localizedErrorDetail('en', error), undefined, String(error));
+  }
+});
+
+test('the public primary navigation label is localised for the header landmark', () => {
+  assert.equal(localizedText('en', 'publicPrimaryNav'), 'Primary');
+  const values = interfaceLocales.map((locale) => localizedText(locale, 'publicPrimaryNav'));
+  assert.ok(values.every((value) => value.trim().length > 0));
+  assert.equal(new Set(values).size, interfaceLocales.length);
+  assert.match(localizedText('te', 'publicPrimaryNav'), /[\u0C00-\u0C7F]/);
+  assert.match(localizedText('hi', 'publicPrimaryNav'), /[\u0900-\u097F]/);
 });
 
 test('job-search controls, empty states, and feedback labels have locale-specific copy', () => {

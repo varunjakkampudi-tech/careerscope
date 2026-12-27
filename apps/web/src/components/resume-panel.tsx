@@ -16,6 +16,7 @@ import {
 import {
   interfaceLocaleTag,
   localizedApiErrorMessage,
+  localizedErrorDetail,
   localizedText,
   localizedValue,
   localizedValues,
@@ -128,7 +129,7 @@ function ResumeDraftSelection({
     </form>
   );
 }
-/** User-facing text for a failed resume call: 507 and 409 come from localized copy, anything else keeps the client message. */
+/** User-facing text for a failed resume call: 507, the action-specific 409 and every other API failure come from localized copy; anything else uses the caller's catalogue fallback. */
 function failureText(
   locale: ReturnType<typeof useInterfaceLocale>,
   failure: unknown,
@@ -143,7 +144,7 @@ function failureText(
         action === 'cancel' ? 'resumeCancelUnavailable' : 'resumeUploadChanged',
       );
   }
-  return failure instanceof Error ? failure.message : fallback;
+  return localizedErrorDetail(locale, failure) ?? fallback;
 }
 
 export default function ResumePanel({
@@ -340,7 +341,10 @@ export default function ResumePanel({
         <NoticeState as="div" tone="alert">
           <p>
             {localizedText(locale, resumeList ? 'resumePanelRefreshError' : 'resumePanelLoadError')}{' '}
-            <span lang="und">{resumes.error.message}</span>
+            <span>
+              {localizedErrorDetail(locale, resumes.error) ??
+                localizedText(locale, 'apiErrorDefault')}
+            </span>
           </p>
           <button
             type="button"
@@ -549,7 +553,10 @@ export default function ResumePanel({
             <ErrorState
               variant="inline"
               what={localizedText(locale, 'resumePanelDeleteError')}
-              detail={remove.error.message}
+              detail={
+                localizedErrorDetail(locale, remove.error) ??
+                localizedText(locale, 'resumePanelDeleteError')
+              }
             />
           )}
           {recover.isPending && (
@@ -561,7 +568,12 @@ export default function ResumePanel({
             <ErrorState
               variant="inline"
               what={localizedText(locale, 'resumePanelRecoverError')}
-              detail={failureText(locale, recover.error, 'upload', recover.error.message)}
+              detail={failureText(
+                locale,
+                recover.error,
+                'upload',
+                localizedText(locale, 'resumePanelRecoverError'),
+              )}
             />
           )}
           {cancel.isPending && (
@@ -573,7 +585,12 @@ export default function ResumePanel({
             <ErrorState
               variant="inline"
               what={localizedText(locale, 'resumePanelCancelError')}
-              detail={failureText(locale, cancel.error, 'cancel', cancel.error.message)}
+              detail={failureText(
+                locale,
+                cancel.error,
+                'cancel',
+                localizedText(locale, 'resumePanelCancelError'),
+              )}
             />
           )}
           {recover.data?.status === 'uploading' && (
@@ -591,7 +608,10 @@ export default function ResumePanel({
               <ErrorState
                 variant="inline"
                 what={localizedText(locale, 'resumePanelLoadOneError')}
-                detail={detail.error.message}
+                detail={
+                  localizedErrorDetail(locale, detail.error) ??
+                  localizedText(locale, 'resumePanelLoadOneError')
+                }
                 action={
                   <>
                     {' '}

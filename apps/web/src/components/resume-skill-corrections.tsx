@@ -8,7 +8,12 @@ import { Ban, RotateCcw } from 'lucide-react';
 import { resumeSkillKey, type ResumeSkillCorrection } from '@careerscope/shared';
 import { apiParsed } from '../lib/api';
 import { parseResumeSkillCorrections, type ResumeProposal } from '../lib/api-schemas';
-import { localizedText, localizedValue, useInterfaceLocale } from '../lib/locale';
+import {
+  localizedErrorDetail,
+  localizedText,
+  localizedValue,
+  useInterfaceLocale,
+} from '../lib/locale';
 import styles from './resume-panel.module.css';
 import { ErrorState, NoticeState } from './ui-states';
 
@@ -168,7 +173,7 @@ export default function ResumeSkillCorrections({
         <ErrorState
           variant="inline"
           what={t('resumeSkillCorrectionSaveError')}
-          detail={save.error.message}
+          detail={localizedErrorDetail(locale, save.error) ?? t('resumeSkillCorrectionSaveError')}
         />
       )}
     </form>

@@ -2002,6 +2002,23 @@ const messages = {
     apiError503: 'The service is temporarily unavailable. Please try again shortly.',
     apiError507: 'Resume storage is full. Remove an unneeded completed resume or try again later.',
     apiErrorDefault: 'Request failed. Please try again.',
+    apiConflictProfileRevision:
+      'This record changed in another session. Your edits have not been saved.',
+    apiConflictLeadRevision:
+      'This record changed in another session. Your edits have not been saved.',
+    apiConflictProfileNotSaved:
+      'Save your profile before enabling this option. Your edits are still here.',
+    apiConflictClaimLimitReached:
+      'Remove a verification claim before adding another. Your edits are still here.',
+    apiConflictMissingTargetRoles: 'Add target roles to your profile before starting this search.',
+    apiConflictIdempotencyKeyReused:
+      'This request already completed with different details. Try again.',
+    apiConflictUploadCancelled: 'This upload was already cancelled.',
+    apiConflictUploadNotCancellable: 'This upload can no longer be cancelled.',
+    apiConflictUploadVersion: 'This upload changed. Refresh and try again.',
+    apiConflictAcknowledgementRequiresApplication:
+      'Record the application before recording an employer acknowledgement.',
+    apiConflictSearchStillActive: 'Cancel the search before deleting it.',
     resumeUploadChanged:
       'This upload changed while it was being saved. Check your resume list, then upload again if needed.',
     resumeCancelUnavailable:
@@ -2413,6 +2430,7 @@ const messages = {
     paletteEmpty: 'No matching page.',
     paletteHint: 'Use arrow keys and Enter. Press Escape to close.',
     shortcutsTitle: 'Keyboard shortcuts',
+    publicPrimaryNav: 'Primary',
     publicFeatures: 'Features',
     publicHow: 'How it works',
     publicAbout: 'About',
@@ -4610,6 +4628,23 @@ const messages = {
       'రెజ్యూమ్ నిల్వ నిండింది. అనవసరమైన పూర్తయిన రెజ్యూమ్‌ను తొలగించండి లేదా తర్వాత మళ్లీ ప్రయత్నించండి.',
     apiErrorDefault: 'అభ్యర్థనను పూర్తి చేయలేకపోయాం. మళ్లీ ప్రయత్నించండి.',
     // Machine-drafted: requires native-speaker review before release.
+    apiConflictProfileRevision: 'ఈ రికార్డు మరో సెషన్‌లో మారింది. మీ మార్పులు సేవ్ కాలేదు.',
+    apiConflictLeadRevision: 'ఈ రికార్డు మరో సెషన్‌లో మారింది. మీ మార్పులు సేవ్ కాలేదు.',
+    apiConflictProfileNotSaved:
+      'ఈ ఎంపికను ప్రారంభించే ముందు మీ ప్రొఫైల్‌ను సేవ్ చేయండి. మీ మార్పులు ఇక్కడే ఉన్నాయి.',
+    apiConflictClaimLimitReached:
+      'మరో ధృవీకరణ క్లెయిమ్‌ను జోడించే ముందు ఒకదాన్ని తొలగించండి. మీ మార్పులు ఇక్కడే ఉన్నాయి.',
+    apiConflictMissingTargetRoles:
+      'ఈ శోధనను ప్రారంభించే ముందు మీ ప్రొఫైల్‌కు లక్ష్య పాత్రలను జోడించండి.',
+    apiConflictIdempotencyKeyReused:
+      'ఈ అభ్యర్థన ఇప్పటికే వేరే వివరాలతో పూర్తయింది. మళ్లీ ప్రయత్నించండి.',
+    apiConflictUploadCancelled: 'ఈ అప్‌లోడ్ ఇప్పటికే రద్దు చేయబడింది.',
+    apiConflictUploadNotCancellable: 'ఈ అప్‌లోడ్‌ను ఇకపై రద్దు చేయలేరు.',
+    apiConflictUploadVersion: 'ఈ అప్‌లోడ్ మారింది. రిఫ్రెష్ చేసి మళ్లీ ప్రయత్నించండి.',
+    apiConflictAcknowledgementRequiresApplication:
+      'యజమాని గుర్తింపును నమోదు చేసే ముందు దరఖాస్తును నమోదు చేయండి.',
+    apiConflictSearchStillActive: 'శోధనను తొలగించే ముందు దాన్ని రద్దు చేయండి.',
+    // Machine-drafted: requires native-speaker review before release.
     resumeUploadChanged:
       'సేవ్ అవుతున్నప్పుడు ఈ అప్‌లోడ్ మారింది. మీ రెజ్యూమ్ జాబితాను చూసి, అవసరమైతే మళ్లీ అప్‌లోడ్ చేయండి.',
     // Machine-drafted: requires native-speaker review before release.
@@ -5031,6 +5066,7 @@ const messages = {
     paletteEmpty: 'సరిపోయే పేజీ లేదు.',
     paletteHint: 'బాణం కీలు మరియు Enter వాడండి. మూయడానికి Escape నొక్కండి.',
     shortcutsTitle: 'కీబోర్డ్ షార్ట్‌కట్‌లు',
+    publicPrimaryNav: 'ప్రధాన నావిగేషన్',
     publicFeatures: 'ఫీచర్లు',
     publicHow: 'ఇది ఎలా పనిచేస్తుంది',
     publicAbout: 'గురించి',
@@ -7218,6 +7254,23 @@ const messages = {
       'रिज़्यूमे स्टोरेज भर गया है। कोई अनावश्यक पूरा रिज़्यूमे हटाएँ या बाद में कोशिश करें।',
     apiErrorDefault: 'अनुरोध पूरा नहीं हो सका। फिर कोशिश करें।',
     // Machine-drafted: requires native-speaker review before release.
+    apiConflictProfileRevision: 'यह रिकॉर्ड किसी अन्य सत्र में बदल गया। आपके बदलाव सहेजे नहीं गए।',
+    apiConflictLeadRevision: 'यह रिकॉर्ड किसी अन्य सत्र में बदल गया। आपके बदलाव सहेजे नहीं गए।',
+    apiConflictProfileNotSaved:
+      'यह विकल्प चालू करने से पहले अपनी प्रोफ़ाइल सहेजें। आपके बदलाव यहीं हैं।',
+    apiConflictClaimLimitReached:
+      'एक और सत्यापन दावा जोड़ने से पहले कोई एक दावा हटाएँ। आपके बदलाव यहीं हैं।',
+    apiConflictMissingTargetRoles:
+      'यह खोज शुरू करने से पहले अपनी प्रोफ़ाइल में लक्ष्य भूमिकाएँ जोड़ें।',
+    apiConflictIdempotencyKeyReused:
+      'यह अनुरोध अलग विवरणों के साथ पहले ही पूरा हो चुका है। फिर कोशिश करें।',
+    apiConflictUploadCancelled: 'यह अपलोड पहले ही रद्द किया जा चुका है।',
+    apiConflictUploadNotCancellable: 'इस अपलोड को अब रद्द नहीं किया जा सकता।',
+    apiConflictUploadVersion: 'यह अपलोड बदल गया। रीफ़्रेश करके फिर कोशिश करें।',
+    apiConflictAcknowledgementRequiresApplication:
+      'नियोक्ता की प्राप्ति-सूचना दर्ज करने से पहले आवेदन दर्ज करें।',
+    apiConflictSearchStillActive: 'खोज हटाने से पहले उसे रद्द करें।',
+    // Machine-drafted: requires native-speaker review before release.
     resumeUploadChanged:
       'सहेजते समय यह अपलोड बदल गया। अपनी रिज़्यूमे सूची देखें और ज़रूरत हो तो फिर अपलोड करें।',
     // Machine-drafted: requires native-speaker review before release.
@@ -7633,6 +7686,7 @@ const messages = {
     paletteEmpty: 'कोई मेल खाता पेज नहीं।',
     paletteHint: 'तीर कुंजियों और Enter का उपयोग करें। बंद करने के लिए Escape दबाएँ।',
     shortcutsTitle: 'कीबोर्ड शॉर्टकट',
+    publicPrimaryNav: 'प्राथमिक नेविगेशन',
     publicFeatures: 'विशेषताएँ',
     publicHow: 'यह कैसे काम करता है',
     publicAbout: 'परिचय',
@@ -7884,8 +7938,33 @@ export function localizedValues(
   });
 }
 
-/** Localised message for an HTTP status, with a generic fallback for statuses without one. */
-export function localizedApiErrorMessage(locale: InterfaceLocale, status: number): string {
+/**
+ * Localised message for an HTTP status, with a generic fallback for
+ * statuses without one. A recognised conflict `code` (the stable codes
+ * the API client carries on its errors) wins over the status message, so
+ * the specific recovery guidance reads in the interface language too; an
+ * unknown or absent code keeps the status behaviour exactly as before.
+ */
+export function localizedApiErrorMessage(
+  locale: InterfaceLocale,
+  status: number,
+  code?: string,
+): string {
+  const keyByConflictCode = new Map<string, InterfaceMessage>([
+    ['PROFILE_REVISION_CONFLICT', 'apiConflictProfileRevision'],
+    ['LEAD_REVISION_CONFLICT', 'apiConflictLeadRevision'],
+    ['PROFILE_NOT_SAVED', 'apiConflictProfileNotSaved'],
+    ['CLAIM_LIMIT_REACHED', 'apiConflictClaimLimitReached'],
+    ['MISSING_TARGET_ROLES', 'apiConflictMissingTargetRoles'],
+    ['IDEMPOTENCY_KEY_REUSED', 'apiConflictIdempotencyKeyReused'],
+    ['UPLOAD_CANCELLED', 'apiConflictUploadCancelled'],
+    ['UPLOAD_NOT_CANCELLABLE', 'apiConflictUploadNotCancellable'],
+    ['UPLOAD_VERSION_CONFLICT', 'apiConflictUploadVersion'],
+    ['ACKNOWLEDGEMENT_REQUIRES_APPLICATION', 'apiConflictAcknowledgementRequiresApplication'],
+    ['SEARCH_STILL_ACTIVE', 'apiConflictSearchStillActive'],
+  ]);
+  const conflictKey = code === undefined ? undefined : keyByConflictCode.get(code);
+  if (conflictKey !== undefined) return localizedText(locale, conflictKey);
   const keyByStatus: Partial<Record<number, InterfaceMessage>> = {
     400: 'apiError400',
     401: 'apiError401',
@@ -7898,6 +7977,21 @@ export function localizedApiErrorMessage(locale: InterfaceLocale, status: number
     507: 'apiError507',
   };
   return localizedText(locale, keyByStatus[status] ?? 'apiErrorDefault');
+}
+
+/**
+ * Localised detail for a caught error, or `undefined` when the error
+ * carries no usable HTTP status and the caller should show its own
+ * fallback copy. The check is structural — a numeric `status` and an
+ * optional string `code` — so this module never imports the API client
+ * (which would be a cycle) and never echoes `error.message`, whose text
+ * is English client copy.
+ */
+export function localizedErrorDetail(locale: InterfaceLocale, error: unknown): string | undefined {
+  if (typeof error !== 'object' || error === null) return undefined;
+  const { status, code } = error as { status?: unknown; code?: unknown };
+  if (typeof status !== 'number' || !Number.isFinite(status)) return undefined;
+  return localizedApiErrorMessage(locale, status, typeof code === 'string' ? code : undefined);
 }
 
 /**

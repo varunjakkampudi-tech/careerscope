@@ -37,7 +37,7 @@ export function PublicHeader() {
       <Link href="/" prefetch={false} className={styles.brand} aria-label={t('brandName')}>
         <BrandLogo />
       </Link>
-      <nav>
+      <nav aria-label={t('publicPrimaryNav')}>
         {nav.map((item) => {
           const current = pathname === item.href || pathname?.startsWith(`${item.href}/`) === true;
           return (
