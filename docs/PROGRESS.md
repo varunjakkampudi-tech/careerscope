@@ -100,7 +100,35 @@ explicit junior/intern title marker wins over a senior role noun, so
 a junior architect posting no longer scores a junior candidate 0
 (7.05); and public pages gain the catalogue skip link to
 `#main-content`, with long email/device strings wrapping in Settings
-and Admin (4.06/8.11).
+and Admin (4.06/8.11). The 2026-12-27 19:04 Lever batch fixed reproduced
+provider defects without promotion or activation: a board shifting between
+pages no longer yields a posting twice, a blank primary location no longer
+shadows `allLocations` and every stated city is kept, unsafe or
+credential-bearing hosted/apply links fall back to the canonical Lever
+address instead of discarding the posting, negative/non-finite salary bounds
+are dropped while an explicit zero stays, section headings are escaped, and
+the workplace type is trimmed (5.04). Lever stays partial and disabled:
+permitted use B-06 is unchanged and no live provider claim is made.
+Exact-head CI on the 16:52 develop head `7c5a0d44` is green (run
+52107443523; the superseded 12:52-head run 52104595117 was cancelled),
+and that proven tree was promoted to main in the 2026-12-27 20:52 batch
+as snapshot parts `229cf20b` and `9df70180`. The 20:52 batch fixed
+further reproduced defects without promotion: unstorable text (NUL or a
+lone surrogate) in moderation, investigation, privacy, candidate-claim
+and content free-text fields is refused at parse time with 400 instead
+of failing the write as a 500, a saved-search rename or content slug
+create losing the unique-index race answers the same 409 as its
+pre-check, and a privacy decision carrying a profile patch or erasure
+confirmation that does not match the request type is refused with 409
+instead of silently ignoring the field while completing (16.11/16.12);
+every `aria-modal` dialog now traps focus through one shared hook, so
+the legal-acceptance dialog and command palette cycle Tab inside, pull
+escaped focus back and restore the trigger, with Escape closing only
+the palette and interview drawer, never the blocking legal dialog
+(2.11/4.06/17.07); and month abbreviation and full name restate the
+same date in the rewrite guardrail (`Jan` supports `January` and the
+reverse), while a different month still rejects as an invented date
+(10.07).
 7.03 experience matching and 7.04 education
 eligibility are promoted under delegated acceptance (labelled synthetic
 corpus limit recorded, as for 7.08). 7.06 industry fit stays partial:

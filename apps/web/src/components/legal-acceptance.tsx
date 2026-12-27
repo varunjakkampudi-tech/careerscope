@@ -1,10 +1,11 @@
 'use client';
 
-import { useState, type FormEvent } from 'react';
+import { useRef, useState, type FormEvent } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ApiError, apiJson, apiParsed } from '../lib/api';
 import { parseLegalStatus } from '../lib/api-schemas';
 import { NO_OWNER, useSession } from '../lib/session';
+import { useFocusTrap } from '../lib/focus-trap';
 import { localizedApiErrorMessage, localizedText, useInterfaceLocale } from '../lib/locale';
 import styles from './legal-acceptance.module.css';
 import { NoticeState } from './ui-states';
@@ -31,6 +32,11 @@ export default function LegalAcceptance() {
     retry: false,
   });
   const legal = query.data;
+  const panelRef = useRef<HTMLFormElement>(null);
+  // Blocking dialog: Tab cycles inside it and focus returns to the
+  // trigger afterwards, but Escape never dismisses it — acceptance is
+  // the only way forward.
+  useFocusTrap(legal?.acceptanceRequired === true, panelRef);
   if (!legal?.acceptanceRequired) return null;
 
   async function accept(event: FormEvent<HTMLFormElement>) {
@@ -62,6 +68,7 @@ export default function LegalAcceptance() {
   return (
     <div className={styles.overlay}>
       <form
+        ref={panelRef}
         className={styles.panel}
         role="dialog"
         aria-modal="true"

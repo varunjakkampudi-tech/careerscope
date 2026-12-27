@@ -10,11 +10,9 @@
 
 import { useEffect, useId, useRef, type ReactNode } from 'react';
 import { X } from 'lucide-react';
+import { useFocusTrap } from '../lib/focus-trap';
 import { localizedText, useInterfaceLocale } from '../lib/locale';
 import styles from './interview-drawer.module.css';
-
-const focusableSelector =
-  'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
 export default function InterviewDrawer({
   open,
@@ -30,9 +28,6 @@ export default function InterviewDrawer({
   const drawerRef = useRef<HTMLDivElement>(null);
   const backdropRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
-  // The element that opened the drawer, captured when it opens so focus can
-  // be restored to the exact trigger on close.
-  const triggerRef = useRef<HTMLElement | null>(null);
   // Latest close callback without re-running the open effect (which would
   // recapture the trigger and reset focus) when the parent re-renders.
   const onCloseRef = useRef(onClose);
@@ -40,55 +35,20 @@ export default function InterviewDrawer({
     onCloseRef.current = onClose;
   }, [onClose]);
 
+  useFocusTrap(open, drawerRef, {
+    onEscape: () => onCloseRef.current(),
+    initialFocusRef: closeRef,
+  });
+
   useEffect(() => {
     if (!open) return;
-    triggerRef.current =
-      document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    closeRef.current?.focus();
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    // Document-level handlers: Escape and the Tab trap must hold even if
-    // focus somehow leaves the drawer, and a backdrop press closes only
-    // when it lands on the backdrop itself, never on drawer content.
-    function onKeyDown(event: KeyboardEvent): void {
-      if (event.key === 'Escape') {
-        event.preventDefault();
-        onCloseRef.current();
-        return;
-      }
-      if (event.key !== 'Tab' || !drawerRef.current) return;
-      const focusable = [
-        ...drawerRef.current.querySelectorAll<HTMLElement>(focusableSelector),
-      ].filter((element) => element.getClientRects().length > 0);
-      if (!focusable.length) {
-        event.preventDefault();
-        return;
-      }
-      const first = focusable[0]!;
-      const last = focusable[focusable.length - 1]!;
-      if (event.shiftKey && document.activeElement === first) {
-        event.preventDefault();
-        last.focus();
-      } else if (!event.shiftKey && document.activeElement === last) {
-        event.preventDefault();
-        first.focus();
-      } else if (!drawerRef.current.contains(document.activeElement)) {
-        event.preventDefault();
-        first.focus();
-      }
-    }
+    // A backdrop press closes only when it lands on the backdrop itself,
+    // never on drawer content.
     function onMouseDown(event: MouseEvent): void {
       if (event.target === backdropRef.current) onCloseRef.current();
     }
-    document.addEventListener('keydown', onKeyDown);
     document.addEventListener('mousedown', onMouseDown);
-    return () => {
-      document.removeEventListener('keydown', onKeyDown);
-      document.removeEventListener('mousedown', onMouseDown);
-      document.body.style.overflow = previousOverflow;
-      triggerRef.current?.focus();
-      triggerRef.current = null;
-    };
+    return () => document.removeEventListener('mousedown', onMouseDown);
   }, [open]);
 
   if (!open) return null;

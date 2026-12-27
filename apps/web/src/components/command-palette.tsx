@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { useFocusTrap } from '@/lib/focus-trap';
 import { localizedText, useInterfaceLocale } from '@/lib/locale';
 import {
   OPEN_COMMAND_PALETTE_EVENT,
@@ -21,7 +22,7 @@ export default function CommandPalette() {
   const [query, setQuery] = useState('');
   const [active, setActive] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
-  const restoreFocus = useRef<HTMLElement | null>(null);
+  const paletteRef = useRef<HTMLDivElement>(null);
 
   const commands = useMemo(
     () => [
@@ -60,14 +61,12 @@ export default function CommandPalette() {
     const onKey = (event: KeyboardEvent) => {
       if (isPaletteShortcut(event)) {
         event.preventDefault();
-        restoreFocus.current = document.activeElement as HTMLElement | null;
         setQuery('');
         setActive(0);
         setOpen((value) => !value);
       }
     };
     const onOpenRequest = () => {
-      restoreFocus.current = document.activeElement as HTMLElement | null;
       setQuery('');
       setActive(0);
       setOpen(true);
@@ -80,15 +79,12 @@ export default function CommandPalette() {
     };
   }, []);
 
-  useEffect(() => {
-    if (open) inputRef.current?.focus();
-  }, [open]);
+  const close = () => setOpen(false);
+  // Modal trap: initial focus on the search input, Tab cycles inside the
+  // palette, Escape closes, focus returns to the trigger.
+  useFocusTrap(open, paletteRef, { onEscape: close, initialFocusRef: inputRef });
 
   if (!open) return null;
-  const close = () => {
-    setOpen(false);
-    restoreFocus.current?.focus();
-  };
   const go = (href: string) => {
     close();
     router.push(href);
@@ -96,6 +92,7 @@ export default function CommandPalette() {
   return (
     <div className={styles.backdrop}>
       <div
+        ref={paletteRef}
         className={styles.palette}
         role="dialog"
         aria-modal="true"
@@ -110,7 +107,6 @@ export default function CommandPalette() {
             setActive(0);
           }}
           onKeyDown={(event) => {
-            if (event.key === 'Escape') close();
             if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
               event.preventDefault();
               setActive((value) =>
