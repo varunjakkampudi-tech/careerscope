@@ -19,7 +19,9 @@ import type { JobProvider } from '../types.js';
 export interface OutlookMessage {
   id: string;
   receivedDateTime?: string;
+  /** Principal the message claims to be from; a delegate may send for it. */
   from?: { emailAddress?: { name?: string; address?: string } };
+  /** Account that actually sent the message; differs from `from` on behalf sends. */
   sender?: { emailAddress?: { name?: string; address?: string } };
   body?: { contentType?: string; content?: string };
   hasAttachments?: boolean;
@@ -43,10 +45,13 @@ export const OUTLOOK_UNAVAILABLE_REASON =
  * keeps them outside `body`, and this parser only ever looks at `body`.
  */
 export function parseOutlookMessage(message: OutlookMessage): RawJob[] {
-  // `from` is the actual sender and wins outright; `sender` (sent on behalf
-  // of) is only a fallback when `from` carries no address, so a message from
-  // an unknown domain cannot borrow an allowlisted on-behalf identity.
-  const address = message.from?.emailAddress?.address || message.sender?.emailAddress?.address;
+  // `sender` is the account that actually sent the message and wins
+  // outright; `from` is the principal it may have sent on behalf of, so it
+  // is only a fallback when `sender` carries no address. Trusting `from`
+  // first would let an unknown actual sender borrow an allowlisted
+  // on-behalf identity, so a present-but-untrusted `sender` fails closed
+  // rather than falling back.
+  const address = message.sender?.emailAddress?.address || message.from?.emailAddress?.address;
   if (!address || !isAlertSender(address)) return [];
   const body = message.body;
   if (!body || body.contentType?.toLowerCase() !== 'html' || !body.content) return [];

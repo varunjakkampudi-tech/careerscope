@@ -67,8 +67,18 @@ describe('titleRelevance', () => {
   });
 
   it('scores partial overlap proportionally', () => {
-    // One shared token ("engineer") out of the target's three.
-    expect(titleRelevance('Data Engineer', ['Machine Learning Engineer'])).toBeCloseTo(1 / 3, 5);
+    // "Machine Learning" folds to one token, so one shared token
+    // ("engineer") out of the target's two.
+    expect(titleRelevance('Data Engineer', ['Machine Learning Engineer'])).toBeCloseTo(1 / 2, 5);
+  });
+
+  it('folds compound spellings to the same token', () => {
+    expect(titleAllowed('Front-End Engineer', ['Frontend'])).toBe(true);
+    expect(titleAllowed('Front End Developer', ['Frontend Engineer'])).toBe(true);
+    expect(titleAllowed('Full Stack Developer', ['Fullstack'])).toBe(true);
+    expect(titleAllowed('ML Engineer', ['Machine Learning Engineer'])).toBe(true);
+    expect(titleAllowed('Golang Engineer', ['Go Engineer'])).toBe(true);
+    expect(titleAllowed('ReactJS Developer', ['React Developer'])).toBe(true);
   });
 
   it('takes the best of several targets', () => {

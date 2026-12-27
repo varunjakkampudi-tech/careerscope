@@ -102,7 +102,26 @@ const TITLE_SYNONYMS: Record<string, string> = {
   scientist: 'data',
   qa: 'quality',
   sdi: 'engineer',
+  golang: 'go',
+  js: 'javascript',
+  reactjs: 'react',
+  nodejs: 'node',
+  k8s: 'kubernetes',
 };
+
+/**
+ * Compound titles written as two words or hyphenated must fold to the same
+ * token as the one-word spelling before tokenising: "Front-End"/"Front End"
+ * vs target "Frontend", "Full Stack" vs "Fullstack" (where "full" alone is
+ * a stopword), "Machine Learning" vs "ML". Splitting first made those
+ * pairs share no token, silently dropping matching jobs.
+ */
+const TITLE_PHRASES: [RegExp, string][] = [
+  [/\bfront[-\s]?end\b/g, 'frontend'],
+  [/\bback[-\s]?end\b/g, 'backend'],
+  [/\bfull[-\s]?stack\b/g, 'fullstack'],
+  [/\bmachine[-\s]?learning\b/g, 'ml'],
+];
 
 /* -------------------------------------------------------------------------- */
 /* The filter                                                                 */
@@ -177,7 +196,11 @@ function fold(value: string): string {
 
 export function titleTokens(title: string): Set<string> {
   const tokens = new Set<string>();
-  for (const word of fold(title).split(/[^\p{L}\p{N}+#]+/u)) {
+  let folded = fold(title);
+  for (const [phrase, replacement] of TITLE_PHRASES) {
+    folded = folded.replace(phrase, replacement);
+  }
+  for (const word of folded.split(/[^\p{L}\p{N}+#]+/u)) {
     if (!word || TITLE_STOPWORDS.has(word)) continue;
     tokens.add(TITLE_SYNONYMS[word] ?? word);
   }

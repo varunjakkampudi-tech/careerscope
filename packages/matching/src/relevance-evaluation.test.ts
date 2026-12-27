@@ -16,6 +16,7 @@ import { describe, expect, it } from 'vitest';
 import type { CandidateContext, DerivedResume, MatchableProfile } from '@careerscope/shared';
 import { buildCandidateContext } from './context.js';
 import { scoreJob } from './score.js';
+import { applyHybridRanking, candidateRankingText } from './similarity.js';
 import { NOW, candidate, job } from './matching.fixtures.js';
 
 const opts = { now: NOW, windowDays: 30 };
@@ -137,6 +138,80 @@ describe('7.16 relevance evaluation (synthetic labelled corpus)', () => {
         0.15,
       );
     }
+  });
+});
+
+describe('7.16 hybrid ordering evaluation (synthetic labelled corpus)', () => {
+  // The stored production order is the hybrid blend (7.15), not the bare
+  // heuristic, so the evaluation must measure that ordering directly:
+  // same labelled pools, headline score from scoreJob, candidate text
+  // built exactly as collection/recompute build it (skills/titles only),
+  // job text as title + description.
+  function hybridOrder(craftName: string) {
+    const who = candidateFor(CRAFTS[craftName]!);
+    const { relevant, irrelevant } = labelledPool(craftName);
+    const entries = [
+      ...relevant.map((entry) => ({ entry, relevant: true })),
+      ...irrelevant.map((entry) => ({ entry, relevant: false })),
+    ].map(({ entry, relevant: isRelevant }) => ({
+      id: entry.id,
+      text: `${entry.title} ${entry.descriptionText}`,
+      relevant: isRelevant,
+      match: scoreJob(entry, who, opts),
+    }));
+    return applyHybridRanking(candidateRankingText(who), entries);
+  }
+
+  it('hybrid order ranks labelled-relevant postings first (AUC and precision@5 floors)', () => {
+    for (const craftName of Object.keys(CRAFTS)) {
+      const ordered = hybridOrder(craftName);
+      const relevantScores = ordered
+        .filter((entry) => entry.relevant)
+        .map((entry) => entry.match!.ranking!.hybridScore);
+      const irrelevantScores = ordered
+        .filter((entry) => !entry.relevant)
+        .map((entry) => entry.match!.ranking!.hybridScore);
+      let wins = 0;
+      let pairs = 0;
+      for (const good of relevantScores) {
+        for (const bad of irrelevantScores) {
+          pairs += 1;
+          wins += good > bad ? 1 : good === bad ? 0.5 : 0;
+        }
+      }
+      expect(wins / pairs, `${craftName} hybrid AUC`).toBeGreaterThanOrEqual(0.9);
+      const precisionAt5 = ordered.slice(0, 5).filter((entry) => entry.relevant).length / 5;
+      expect(precisionAt5, `${craftName} hybrid precision@5`).toBeGreaterThanOrEqual(0.8);
+      // Headline scores are untouched by ordering.
+      for (const entry of ordered) {
+        expect(entry.match!.score).toBeGreaterThanOrEqual(0);
+        expect(entry.match!.ranking!.version).toBe('hybrid-v1');
+      }
+    }
+  });
+
+  it('identity-bearing resume text cannot move the hybrid order', () => {
+    const base = candidateFor(CRAFTS.frontend!);
+    const variants = [
+      'Asha Verma, she/her, 29 years old. Frontend engineer.',
+      'Rohan Sharma, he/him, 41 years old. Frontend engineer.',
+      '',
+    ];
+    // Candidate ranking text is skills/titles only, so identity text has
+    // no channel into similarity; the full order must be identical.
+    const orders = variants.map((resumeText) => {
+      const who = { ...base, resumeText };
+      expect(candidateRankingText(who)).toBe(candidateRankingText(base));
+      const { relevant, irrelevant } = labelledPool('frontend');
+      const entries = [...relevant, ...irrelevant].map((entry) => ({
+        id: entry.id,
+        text: `${entry.title} ${entry.descriptionText}`,
+        match: scoreJob(entry, who, opts),
+      }));
+      return applyHybridRanking(candidateRankingText(who), entries).map((entry) => entry.id);
+    });
+    expect(orders[1]).toEqual(orders[0]);
+    expect(orders[2]).toEqual(orders[0]);
   });
 });
 

@@ -362,3 +362,58 @@ test('a required step redirected by shell or working-directory is not scheduled 
     );
   }
 });
+
+test('the secret scan cannot be narrowed by environment or an env condition', () => {
+  const secretStep =
+    '      - name: Scan for accidentally tracked secrets and private data\n        run: npm run privacy:check';
+  // Environment that can redirect what the scan executes or what tree it
+  // scans (PATH/NODE_OPTIONS/BASH_ENV shadow the command, GIT_DIR moves
+  // the tracked-file scan) fails closed at workflow, job and step scope.
+  // Only NODE_VERSION, which the scan itself never reads, is allowed.
+  const weakened = [
+    workflow.replace(
+      secretStep,
+      "      - name: Scan for accidentally tracked secrets and private data\n        env:\n          PATH: '/opt/shadow-bin'\n        run: npm run privacy:check",
+    ),
+    workflow.replace(
+      secretStep,
+      "      - name: Scan for accidentally tracked secrets and private data\n        env:\n          NODE_OPTIONS: '--require ./preload.cjs'\n        run: npm run privacy:check",
+    ),
+    workflow.replace(
+      '  checks:\n    runs-on: ubuntu-latest\n    timeout-minutes: 30\n',
+      '  checks:\n    runs-on: ubuntu-latest\n    timeout-minutes: 30\n    env:\n      GIT_DIR: /opt/elsewhere/.git\n',
+    ),
+    workflow.replace('concurrency:\n', 'env:\n  BASH_ENV: /opt/hook.sh\nconcurrency:\n'),
+    // Inline environment in the run command is the same narrowing.
+    workflow.replace(
+      'run: npm run privacy:check',
+      'run: PATH=/opt/shadow-bin npm run privacy:check',
+    ),
+    workflow.replace(
+      '        run: npm run privacy:check',
+      '        run: |\n          export PATH=/opt/shadow-bin:$PATH\n          npm run privacy:check',
+    ),
+    // A non-mapping env is not provably harmless either.
+    workflow.replace(
+      secretStep,
+      '      - name: Scan for accidentally tracked secrets and private data\n        env: not-a-mapping\n        run: npm run privacy:check',
+    ),
+  ];
+  for (const mutation of weakened) {
+    assert.notEqual(mutation, workflow);
+    assert.deepEqual(codes(withWorkflow(mutation)), ['scheduled-checks-secret-scan-env-narrowed']);
+  }
+  // An env-based condition cannot be proven true on schedule, so the
+  // scan is unreachable there rather than merely present.
+  const envGated = workflow.replace(
+    '        run: npm run privacy:check',
+    "        if: env.RUN_SECRET_SCAN == 'true'\n        run: npm run privacy:check",
+  );
+  assert.notEqual(envGated, workflow);
+  assert.deepEqual(codes(withWorkflow(envGated)), ['scheduled-checks-secret-scan-unreachable']);
+  // The one allowed variable, at the scopes the real workflow uses it,
+  // does not weaken the scan.
+  const allowed = workflow.replace('concurrency:\n', "env:\n  NODE_VERSION: '24'\nconcurrency:\n");
+  assert.notEqual(allowed, workflow);
+  assert.deepEqual(withWorkflow(allowed).findings, []);
+});

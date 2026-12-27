@@ -382,3 +382,281 @@ export async function settleAiUserDailySpend(
   const spent = Number(result.rows[0]?.spentMicroUsd ?? Number.NaN);
   return Number.isInteger(spent) && spent >= 0 ? spent : null;
 }
+
+/**
+ * Durable global budget counter (10.14): the shared configured cap (at most
+ * the US$1 hard cap) enforced in PostgreSQL, not only in one process's
+ * memory. The append-only ledger above records settled attempts, but on its
+ * own it enforced nothing: a restart reset the in-process ledger to its
+ * manual env seed and a second API process each held its own budget, so
+ * concurrent processes or a restart could collectively overspend the cap.
+ * This singleton counter is seeded from the ledger total by migration 0040
+ * and then reserved/settled atomically exactly like the per-user daily
+ * quota, so the cap survives restarts and holds across processes. A
+ * reservation never settled (crash mid-call) stays counted: fail-closed.
+ */
+export async function readAiGlobalSpend(query: Query): Promise<number> {
+  const result = await query(
+    `SELECT spent_micro_usd AS "spentMicroUsd" FROM ai_budget_counter WHERE id = 1`,
+  );
+  const spent = Number(result.rows[0]?.spentMicroUsd ?? 0);
+  // A malformed counter reads as the hard cap, never as safely low spend.
+  return Number.isInteger(spent) && spent >= 0 ? spent : 1_000_000;
+}
+
+/**
+ * Atomically reserves a request's worst-case cost against the global cap
+ * before any provider call. Returns the counter after reserving, or null
+ * when the reservation does not fit under `capMicroUsd` — including a
+ * single request whose worst case exceeds the whole cap.
+ */
+export async function reserveAiGlobalSpend(
+  query: Query,
+  capMicroUsd: number,
+  reserveMicroUsd: number,
+): Promise<number | null> {
+  if (!Number.isInteger(capMicroUsd) || capMicroUsd <= 0 || capMicroUsd > 1_000_000) return null;
+  if (!Number.isInteger(reserveMicroUsd) || reserveMicroUsd <= 0 || reserveMicroUsd > capMicroUsd)
+    return null;
+  const result = await query(
+    `INSERT INTO ai_budget_counter (id, spent_micro_usd, settled_attempts)
+     VALUES (1, $1, 0)
+     ON CONFLICT (id) DO UPDATE SET
+       spent_micro_usd = ai_budget_counter.spent_micro_usd + EXCLUDED.spent_micro_usd,
+       updated_at = now()
+     WHERE ai_budget_counter.spent_micro_usd + EXCLUDED.spent_micro_usd <= $2
+     RETURNING spent_micro_usd AS "spentMicroUsd"`,
+    [reserveMicroUsd, capMicroUsd],
+  );
+  const spent = Number(result.rows[0]?.spentMicroUsd ?? Number.NaN);
+  return Number.isInteger(spent) && spent >= 0 ? spent : null;
+}
+
+/**
+ * Settles a global reservation by its (actual − reserved) delta in one
+ * atomic update; concurrent reservations/settlements commute. Returns the
+ * counter after settling, or null when there is no counter row.
+ */
+export async function settleAiGlobalSpend(
+  query: Query,
+  reserveMicroUsd: number,
+  actualCostMicroUsd: number,
+): Promise<number | null> {
+  if (!Number.isInteger(reserveMicroUsd) || reserveMicroUsd <= 0 || reserveMicroUsd > 1_000_000)
+    return null;
+  if (!Number.isInteger(actualCostMicroUsd) || actualCostMicroUsd < 0) return null;
+  const actual = Math.min(actualCostMicroUsd, 1_000_000);
+  const result = await query(
+    `UPDATE ai_budget_counter SET
+       spent_micro_usd = LEAST(1000000, GREATEST(0, spent_micro_usd + $1 - $2)),
+       settled_attempts = settled_attempts + CASE WHEN $1 > 0 THEN 1 ELSE 0 END,
+       updated_at = now()
+     WHERE id = 1
+     RETURNING spent_micro_usd AS "spentMicroUsd"`,
+    [actual, reserveMicroUsd],
+  );
+  const spent = Number(result.rows[0]?.spentMicroUsd ?? Number.NaN);
+  return Number.isInteger(spent) && spent >= 0 ? spent : null;
+}
+
+/**
+ * Records a billed cost that reserved nothing (zero-price model reporting a
+ * charge) against the global counter, so repeated billed calls still count
+ * toward the cap. Zero/malformed costs record nothing.
+ */
+export async function recordAiGlobalSpend(
+  query: Query,
+  costMicroUsd: number,
+): Promise<number | null> {
+  if (!Number.isInteger(costMicroUsd) || costMicroUsd <= 0) return null;
+  const bounded = Math.min(costMicroUsd, 1_000_000);
+  const result = await query(
+    `INSERT INTO ai_budget_counter (id, spent_micro_usd, settled_attempts)
+     VALUES (1, $1, 1)
+     ON CONFLICT (id) DO UPDATE SET
+       spent_micro_usd = LEAST(1000000, ai_budget_counter.spent_micro_usd + EXCLUDED.spent_micro_usd),
+       settled_attempts = ai_budget_counter.settled_attempts + 1,
+       updated_at = now()
+     RETURNING spent_micro_usd AS "spentMicroUsd"`,
+    [bounded],
+  );
+  const spent = Number(result.rows[0]?.spentMicroUsd ?? Number.NaN);
+  return Number.isInteger(spent) && spent >= 0 ? spent : null;
+}
+
+/**
+ * Settlement reconciliation: the durable ledger (append-only settled
+ * attempts) and the global budget counter (reservations settled by delta,
+ * seeded from the ledger by migration 0040) must agree once nothing is in
+ * flight. Counter ahead of ledger is expected only while a reservation is
+ * in flight; counter behind ledger means a settled attempt reached the
+ * ledger without the counter, so the cap could be overspent. This module
+ * only reports and alerts — it never rewrites either total, because
+ * silently "fixing" spend would hide exactly the failure it detects.
+ */
+export interface AiSettlementAlert {
+  code:
+    | 'ledger-ahead-of-counter'
+    | 'counter-ahead-stale'
+    | 'counter-ahead-in-flight'
+    | 'counter-missing'
+    | 'cap-reached';
+  severity: 'critical' | 'warning';
+  message: string;
+}
+
+export interface AiSettlementReconciliation {
+  status: 'reconciled' | 'counter-ahead' | 'ledger-ahead' | 'unknown';
+  ledgerEntries: number;
+  ledgerTotalMicroUsd: number;
+  /** Null when the counter row is missing or malformed. */
+  counterSpentMicroUsd: number | null;
+  counterSettledAttempts: number | null;
+  counterUpdatedAt: string | null;
+  /** counter − ledger; null when the counter is unknown. */
+  driftMicroUsd: number | null;
+  alerts: AiSettlementAlert[];
+}
+
+/** A counter-ahead drift older than this is not an in-flight reservation. */
+export const AI_SETTLEMENT_STALE_MS = 15 * 60 * 1000;
+
+export function reconcileAiSettlement(
+  input: {
+    ledgerEntries: number;
+    ledgerTotalMicroUsd: number;
+    counterSpentMicroUsd: number | null;
+    counterSettledAttempts?: number | null;
+    counterUpdatedAt?: string | null;
+  },
+  now: Date = new Date(),
+): AiSettlementReconciliation {
+  const ledgerEntries =
+    Number.isSafeInteger(input.ledgerEntries) && input.ledgerEntries >= 0 ? input.ledgerEntries : 0;
+  const ledgerTotalMicroUsd =
+    Number.isSafeInteger(input.ledgerTotalMicroUsd) && input.ledgerTotalMicroUsd >= 0
+      ? input.ledgerTotalMicroUsd
+      : 1_000_000;
+  const counterSpentMicroUsd =
+    typeof input.counterSpentMicroUsd === 'number' &&
+    Number.isInteger(input.counterSpentMicroUsd) &&
+    input.counterSpentMicroUsd >= 0
+      ? Math.min(input.counterSpentMicroUsd, 1_000_000)
+      : null;
+  const counterSettledAttempts =
+    typeof input.counterSettledAttempts === 'number' &&
+    Number.isInteger(input.counterSettledAttempts) &&
+    input.counterSettledAttempts >= 0
+      ? input.counterSettledAttempts
+      : null;
+  const counterUpdatedAt = isAiUsageTimestamp(input.counterUpdatedAt)
+    ? input.counterUpdatedAt
+    : null;
+  const alerts: AiSettlementAlert[] = [];
+  if (counterSpentMicroUsd === null) {
+    alerts.push({
+      code: 'counter-missing',
+      severity: 'critical',
+      message:
+        'AI budget counter is missing or malformed; settlement cannot be reconciled and spend must be treated as at the cap.',
+    });
+    return {
+      status: 'unknown',
+      ledgerEntries,
+      ledgerTotalMicroUsd,
+      counterSpentMicroUsd,
+      counterSettledAttempts,
+      counterUpdatedAt,
+      driftMicroUsd: null,
+      alerts,
+    };
+  }
+  const driftMicroUsd = counterSpentMicroUsd - ledgerTotalMicroUsd;
+  if (driftMicroUsd < 0) {
+    alerts.push({
+      code: 'ledger-ahead-of-counter',
+      severity: 'critical',
+      message:
+        'Settled AI spend in the durable ledger exceeds the budget counter; a settlement missed the counter and the cap may be overspent. Do not enable further AI calls until reconciled manually.',
+    });
+  } else if (driftMicroUsd > 0) {
+    const updatedMs = counterUpdatedAt ? Date.parse(counterUpdatedAt) : Number.NaN;
+    const stale =
+      !Number.isFinite(updatedMs) ||
+      !Number.isFinite(now.getTime()) ||
+      now.getTime() - updatedMs > AI_SETTLEMENT_STALE_MS;
+    alerts.push(
+      stale
+        ? {
+            code: 'counter-ahead-stale',
+            severity: 'critical',
+            message:
+              'AI budget counter is ahead of the durable ledger with no recent counter update; a reservation was likely orphaned by a crash or a ledger append failed. The drift stays counted (fail-closed) until reconciled manually.',
+          }
+        : {
+            code: 'counter-ahead-in-flight',
+            severity: 'warning',
+            message:
+              'AI budget counter is ahead of the durable ledger; this is expected only while a reservation is in flight. Recheck after it settles.',
+          },
+    );
+  }
+  if (counterSpentMicroUsd >= 1_000_000) {
+    alerts.push({
+      code: 'cap-reached',
+      severity: 'warning',
+      message: 'AI spend has reached the US$1 hard cap; further AI calls are blocked.',
+    });
+  }
+  return {
+    status:
+      driftMicroUsd === 0 ? 'reconciled' : driftMicroUsd > 0 ? 'counter-ahead' : 'ledger-ahead',
+    ledgerEntries,
+    ledgerTotalMicroUsd,
+    counterSpentMicroUsd,
+    counterSettledAttempts,
+    counterUpdatedAt,
+    driftMicroUsd,
+    alerts,
+  };
+}
+
+/** Reads ledger totals and the global counter in one query and reconciles them. */
+export async function readAiSettlementReconciliation(
+  query: Query,
+  now: Date = new Date(),
+): Promise<AiSettlementReconciliation> {
+  const result = await query(
+    `SELECT (SELECT count(*)::text FROM ai_usage_ledger) AS "ledgerEntries",
+            (SELECT COALESCE(sum(cost_micro_usd), 0)::text FROM ai_usage_ledger)
+              AS "ledgerTotalMicroUsd",
+            counter.spent_micro_usd AS "counterSpentMicroUsd",
+            counter.settled_attempts AS "counterSettledAttempts",
+            counter.updated_at AS "counterUpdatedAt"
+     FROM (SELECT 1 AS singleton) seed
+     LEFT JOIN ai_budget_counter counter ON counter.id = seed.singleton`,
+  );
+  const row = result.rows[0] ?? {};
+  const updated = row.counterUpdatedAt;
+  return reconcileAiSettlement(
+    {
+      ledgerEntries: Number(row.ledgerEntries ?? Number.NaN),
+      ledgerTotalMicroUsd: Number(row.ledgerTotalMicroUsd ?? Number.NaN),
+      counterSpentMicroUsd:
+        row.counterSpentMicroUsd === null || row.counterSpentMicroUsd === undefined
+          ? null
+          : Number(row.counterSpentMicroUsd),
+      counterSettledAttempts:
+        row.counterSettledAttempts === null || row.counterSettledAttempts === undefined
+          ? null
+          : Number(row.counterSettledAttempts),
+      counterUpdatedAt:
+        updated instanceof Date && Number.isFinite(updated.getTime())
+          ? updated.toISOString()
+          : typeof updated === 'string'
+            ? updated
+            : null,
+    },
+    now,
+  );
+}

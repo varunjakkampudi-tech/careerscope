@@ -10,6 +10,12 @@
 //     integration tests and the browser suite) present, reachable on a
 //     scheduled event, and not neutralised with continue-on-error — a
 //     nightly run that silently skips or forgives a suite is not evidence;
+//   - the secret/privacy scan not narrowed by its environment: it runs
+//     exactly `npm run privacy:check` with no workflow/job/step env beyond
+//     NODE_VERSION (which the scan never reads), because PATH,
+//     NODE_OPTIONS, BASH_ENV or GIT_DIR would shadow the command or move
+//     the tracked-file scan, and an env-based `if` is unprovable on
+//     schedule and already fails the reachability check above;
 //   - the browser suite still selecting all engines on scheduled runs;
 //   - read-only workflow/job permissions, checkout without persisted
 //     credentials, bounded job timeouts, and concurrency that never cancels
@@ -64,6 +70,13 @@ const REQUIRED_STEPS = [
     id: 'secret-scan',
     label: 'secret-scan step running privacy:check',
     run: /\bnpm run privacy:check\b/,
+    // The scan reads no environment of its own, so any env beyond the
+    // workflow's NODE_VERSION (consumed by setup-node, never by the scan)
+    // can only redirect what executes or what tree is scanned; likewise
+    // the run command must be exactly the scan, with no inline env
+    // assignment or preceding export narrowing it.
+    exactRun: 'npm run privacy:check',
+    envAllowlist: ['NODE_VERSION'],
   },
   {
     id: 'integration-tests',
@@ -433,13 +446,41 @@ export function analyze(root) {
         });
         continue;
       }
-      const bounded = unredirected.filter(
+      // Environment narrowing (secret scan): workflow, job and step env
+      // all reach the command, so every scope must stay within the
+      // allowlist, and the executable run text must be exactly the scan
+      // command — an inline `PATH=… npm …` or a preceding `export` is
+      // the same narrowing spelled in the shell. A non-mapping env is
+      // not provably harmless and fails closed.
+      const envOk = (env) =>
+        env === undefined ||
+        (env !== null &&
+          typeof env === 'object' &&
+          !Array.isArray(env) &&
+          Object.keys(env).every((name) => required.envAllowlist.includes(name)));
+      const unweakened = required.exactRun
+        ? unredirected.filter(
+            ({ job, step }) =>
+              envOk(workflow.env) &&
+              envOk(job?.env) &&
+              envOk(step?.env) &&
+              executableRunText(step.run).trim() === required.exactRun,
+          )
+        : unredirected;
+      if (unweakened.length === 0) {
+        findings.push({
+          code: `scheduled-checks-${required.id}-env-narrowed`,
+          message: `${required.label} step in job ${unredirected[0].jobName} sets environment beyond ${required.envAllowlist.join(', ')} or does not run exactly \`${required.exactRun}\`, so the scheduled scan could be shadowed or moved to another tree`,
+        });
+        continue;
+      }
+      const bounded = unweakened.filter(
         ({ job }) => typeof job?.['timeout-minutes'] === 'number' && job['timeout-minutes'] > 0,
       );
       if (bounded.length === 0) {
         findings.push({
           code: `scheduled-checks-${required.id}-timeout-missing`,
-          message: `job ${enforced[0].jobName} running ${required.label} has no positive timeout-minutes bound`,
+          message: `job ${unweakened[0].jobName} running ${required.label} has no positive timeout-minutes bound`,
         });
         continue;
       }

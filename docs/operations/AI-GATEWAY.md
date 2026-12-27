@@ -139,3 +139,32 @@ malformed recorded spend fails closed, and the response reports
 `ai.quota.userDaily` (cap/spent/remaining, scope `per-user-daily`).
 The gateway remains disabled by default and no paid activation is
 implied.
+
+## Settlement reconciliation and alerts
+
+Three records must agree once nothing is in flight: the in-process
+ledger, the durable `ai_usage_ledger` (append-only settled attempts) and
+the global `ai_budget_counter` (reservations settled by delta, seeded
+from the ledger by migration 0040). `GET /api/admin/ai-usage` reports
+`settlementReconciliation` — ledger entries/total, counter spend,
+`driftMicroUsd` (counter − ledger) and operator alerts. It is
+report-only: reconciliation never rewrites either total, because silently
+"fixing" spend would hide the failure it exists to detect.
+
+| Drift                                            | Meaning                                                                                | Alert                                                                                           |
+| ------------------------------------------------ | -------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| `0`                                              | Reconciled                                                                             | none                                                                                            |
+| counter ahead, counter updated within 15 minutes | Reservation likely in flight                                                           | `counter-ahead-in-flight` (warning); recheck after it settles                                   |
+| counter ahead, no recent counter update          | Orphaned reservation (crash) or failed ledger append; drift stays counted, fail-closed | `counter-ahead-stale` (critical)                                                                |
+| ledger ahead of counter                          | A settlement reached the ledger without the counter; the cap may be overspent          | `ledger-ahead-of-counter` (critical) — do not enable further AI calls until reconciled manually |
+| counter row missing/malformed                    | Spend cannot be proven below the cap                                                   | `counter-missing` (critical), status `unknown`                                                  |
+| counter at US$1                                  | Hard cap reached, further calls blocked                                                | `cap-reached` (warning)                                                                         |
+
+A settled attempt whose durable-ledger append fails (or is refused)
+alerts immediately, not only at reconciliation time: the gateway emits
+its metadata-only log event with `usageCallbackFailed: true`, and the API
+process logs it at warning level (`AI settlement ledger append failed;
+reconcile AI spend`). No prompt, response, account identifier or key
+material is logged. There is no external alerting channel wired up yet —
+alerts are the admin registry above plus these process logs; do not
+claim paging/email alerting until one is actually configured and tested.

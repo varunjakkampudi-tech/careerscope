@@ -17,3 +17,12 @@ describe('matchesExcludedKeyword', () => {
     expect(matchesExcludedKeyword('Anything', '   ')).toBe(false);
   });
 });
+
+describe('stage 7 keyword separator regressions', () => {
+  it('treats underscore, hyphen and space as the same phrase separator', () => {
+    expect(matchesExcludedKeyword('machine_learning engineer', 'machine learning')).toBe(true);
+    expect(matchesExcludedKeyword('Front-End Engineer', 'front_end')).toBe(true);
+    expect(matchesExcludedKeyword('C++ Developer', 'c++')).toBe(true);
+    expect(matchesExcludedKeyword('Internal Tools', 'intern')).toBe(false);
+  });
+});

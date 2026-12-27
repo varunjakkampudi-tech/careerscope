@@ -4,7 +4,12 @@
  * health insurance, retail discounts) is never read as a requirement or as
  * the employer's industry. Unknown stays unknown and scores neutral.
  */
-import { educationLevelInText, type EducationLevel, type Industry } from '@careerscope/shared';
+import {
+  educationLevelInText,
+  educationLevelsInText,
+  type EducationLevel,
+  type Industry,
+} from '@careerscope/shared';
 
 export type EducationRequirementKind = 'required' | 'preferred' | 'equivalent' | 'not-required';
 
@@ -49,7 +54,7 @@ export function extractEducationRequirement(text: string): EducationRequirement 
   // comma clauses and judge each on its own cues.
   const clauses = sentences(text).flatMap((sentence) =>
     /\b(preferred|nice to have|a plus|ideally|desired|advantage)\b/i.test(sentence) &&
-    /\b(required|must|minimum|eligib\w*)\b/i.test(sentence)
+    /\b(required|must|minimum|mandatory|eligib\w*)\b/i.test(sentence)
       ? sentence.split(/,\s*/).filter(Boolean)
       : [sentence],
   );
@@ -61,12 +66,18 @@ export function extractEducationRequirement(text: string): EducationRequirement 
     const benefitsAt = clause.search(BENEFITS_CUE);
     const sentence = benefitsAt >= 0 ? clause.slice(0, benefitsAt) : clause;
     if (!sentence.trim()) continue;
-    const level = educationLevelInText(sentence);
+    // Alternatives joined by "or"/"/" ("B.Sc. or M.Sc. required",
+    // "BE/BTech/ME/MTech") state a floor, not the highest level named.
+    const levels = educationLevelsInText(sentence);
+    const level =
+      levels.length > 1 && (/\bor\b/i.test(sentence) || sentence.includes('/'))
+        ? levels[0]!
+        : educationLevelInText(sentence);
     const mentionsEducation =
       level !== null || /\b(degree|education|qualification|graduate|diploma)\b/i.test(sentence);
     if (!mentionsEducation) continue;
     if (
-      /\b(no (?:formal )?(?:degree|education|qualification)(?: is)? (?:required|needed|necessary)|degree (?:is )?not required|education (?:is )?not required|regardless of (?:your )?(?:degree|education)|degree optional)\b/i.test(
+      /\b(no (?:formal )?(?:(?:educational|education) )?(?:degree|education|qualification)(?: is)? (?:required|needed|necessary)|degree (?:is )?not required|education (?:is )?not required|regardless of (?:your )?(?:degree|education)|degree optional)\b/i.test(
         sentence,
       )
     ) {
@@ -81,17 +92,21 @@ export function extractEducationRequirement(text: string): EducationRequirement 
       found.push({ kind: 'equivalent', level });
       continue;
     }
-    if (level === null) continue;
+    // A bare "degree" with a requirement cue ("Engineering degree
+    // required") states a bachelor's floor; without a cue it stays a
+    // mention and is never read as a requirement.
+    const effectiveLevel = level ?? (/\bdegree\b/i.test(sentence) ? 'bachelor' : null);
+    if (effectiveLevel === null) continue;
     if (/\b(preferred|nice to have|a plus|ideally|desired|advantage)\b/i.test(sentence)) {
-      found.push({ kind: 'preferred', level });
+      found.push({ kind: 'preferred', level: effectiveLevel });
       continue;
     }
     if (
-      /\b(required|must|minimum|eligib\w*|qualification|you (?:have|hold|bring)|candidates? (?:with|should|must)|degree in|graduate in)\b/i.test(
+      /\b(required|must|minimum|mandatory|acceptable|eligib\w*|qualification|you (?:have|hold|bring)|candidates? (?:with|should|must)|degree in|graduate in)\b|\b(?:education|qualification)\s*[:-]|\b(?:holders?|pass(?:ed)?)(?: candidates?)? (?:can|may) apply\b/i.test(
         sentence,
       )
     ) {
-      found.push({ kind: 'required', level });
+      found.push({ kind: 'required', level: effectiveLevel });
     }
   }
   const rank: Record<EducationLevel, number> = {
@@ -111,49 +126,50 @@ export function extractEducationRequirement(text: string): EducationRequirement 
 
 /**
  * Strong industry phrases only: an inherent term (fintech, edtech) or an
- * industry noun with sector/company/platform context. A lone mention of
+ * industry noun with sector/company/platform/domain context (automotive
+ * counts as manufacturing, its parent preference). A lone mention of
  * "bank", "health" or "retail" in duties/benefits copy classifies nothing.
  */
 const INDUSTRY_PATTERNS: { industry: Industry; pattern: RegExp }[] = [
   {
     industry: 'technology',
     pattern:
-      /\b(saas|software (?:industry|company|platform|products?)|information technology|it services|technology (?:industry|sector|company)|tech (?:company|platform|industry))\b/i,
+      /\b(saas|software (?:industry|compan(?:y|ies)|platforms?|products?)|information technology|it services|technology (?:industry|sector|compan(?:y|ies))|tech (?:compan(?:y|ies)|platforms?|industry))\b/i,
   },
   {
     industry: 'finance',
     pattern:
-      /\b(fintech|banking (?:industry|sector|domain)|financial services|insurance (?:industry|sector|company)|payments (?:platform|company|industry)|capital markets|wealth management (?:firm|company|platform))\b/i,
+      /\b(fintech|banking (?:industry|sector|domain)|financial services|insurance (?:industry|sector|compan(?:y|ies)|domain)|payments (?:platforms?|compan(?:y|ies)|industry)|capital markets|wealth management (?:firm|compan(?:y|ies)|platforms?))\b/i,
   },
   {
     industry: 'healthcare',
     pattern:
-      /\b(healthtech|healthcare (?:industry|sector|company|platform|domain)|health care (?:industry|sector|company)|hospital (?:group|network|system)|pharmaceutical (?:industry|company)|medical devices? (?:industry|company)|clinical (?:platform|software|systems?))\b/i,
+      /\b(healthtech|healthcare (?:industry|sector|compan(?:y|ies)|platforms?|domain)|health care (?:industry|sector|compan(?:y|ies)|domain)|hospital (?:group|network|system)|pharma(?:ceutical)? (?:industry|sector|compan(?:y|ies)|domain)|medical devices? (?:industry|compan(?:y|ies)|domain)|clinical (?:platforms?|software|systems?))\b/i,
   },
   {
     industry: 'education',
     pattern:
-      /\b(edtech|education (?:industry|sector|platform|company)|e-?learning (?:platform|company|industry)|learning management system)\b/i,
+      /\b(edtech|education (?:industry|sector|platforms?|compan(?:y|ies))|e-?learning (?:platforms?|compan(?:y|ies)|industry)|learning management system)\b/i,
   },
   {
     industry: 'retail-ecommerce',
     pattern:
-      /\b(e-?commerce|retail (?:industry|sector|company|brand|chain)|online (?:retail|marketplace|store)|d2c brand)\b/i,
+      /\b(e-?commerce|retail (?:industry|sector|compan(?:y|ies)|brand|chain|domain)|online (?:retail|marketplace|store)|d2c brand)\b/i,
   },
   {
     industry: 'manufacturing',
     pattern:
-      /\b(manufacturing (?:industry|sector|company|plant)|industrial manufacturing|factory automation)\b/i,
+      /\b(manufacturing (?:industry|sector|compan(?:y|ies)|plant|domain)|automotive (?:industry|sector|compan(?:y|ies)|domain)|industrial manufacturing|factory automation)\b/i,
   },
   {
     industry: 'logistics',
     pattern:
-      /\b(logistics (?:industry|sector|company|platform)|supply chain (?:platform|company|industry)|freight (?:company|industry|platform)|shipping (?:industry|company))\b/i,
+      /\b(logistics (?:industry|sector|compan(?:y|ies)|platforms?|domain)|supply chain (?:platforms?|compan(?:y|ies)|industry|domain)|freight (?:compan(?:y|ies)|industry|platforms?)|shipping (?:industry|compan(?:y|ies)))\b/i,
   },
   {
     industry: 'media-entertainment',
     pattern:
-      /\b(media (?:industry|sector|company)|entertainment (?:industry|company)|streaming (?:platform|service|company)|publishing (?:company|industry)|gaming (?:industry|company|studio))\b/i,
+      /\b(media (?:industry|sector|compan(?:y|ies))|entertainment (?:industry|compan(?:y|ies))|streaming (?:platforms?|service|compan(?:y|ies))|publishing (?:compan(?:y|ies)|industry)|gaming (?:industry|compan(?:y|ies)|studio))\b/i,
   },
   {
     industry: 'government-public',
@@ -162,27 +178,27 @@ const INDUSTRY_PATTERNS: { industry: Industry; pattern: RegExp }[] = [
   {
     industry: 'energy-utilities',
     pattern:
-      /\b(energy (?:industry|sector|company)|renewable energy|utilities (?:sector|industry|company)|oil and gas (?:industry|sector|company))\b/i,
+      /\b(energy (?:industry|sector|compan(?:y|ies)|domain)|renewable energy|utilities (?:sector|industry|compan(?:y|ies))|oil and gas (?:industry|sector|compan(?:y|ies)|domain))\b/i,
   },
   {
     industry: 'real-estate-construction',
     pattern:
-      /\b(proptech|real estate (?:industry|sector|platform|company)|construction (?:industry|sector|company))\b/i,
+      /\b(proptech|real estate (?:industry|sector|platforms?|compan(?:y|ies)|domain)|construction (?:industry|sector|compan(?:y|ies)|domain))\b/i,
   },
   {
     industry: 'hospitality-travel',
     pattern:
-      /\b(hospitality (?:industry|sector|company)|travel (?:industry|platform|company|sector)|hotel (?:group|chain|industry)|traveltech)\b/i,
+      /\b(hospitality (?:industry|sector|compan(?:y|ies)|domain)|travel (?:industry|platforms?|compan(?:y|ies)|sector|domain)|hotel (?:group|chain|industry)|traveltech)\b/i,
   },
   {
     industry: 'agriculture-food',
     pattern:
-      /\b(agritech|agriculture (?:industry|sector|company)|food (?:industry|company|sector)|foodtech)\b/i,
+      /\b(agritech|agriculture (?:industry|sector|compan(?:y|ies)|domain)|food (?:industry|compan(?:y|ies)|sector|processing)|foodtech)\b/i,
   },
   {
     industry: 'legal-professional',
     pattern:
-      /\b(legaltech|legal (?:industry|sector|services firm)|law firm|professional services firm)\b/i,
+      /\b(legaltech|legal (?:industry|sector|domain|services firm)|law firm|professional services firm)\b/i,
   },
   {
     industry: 'nonprofit-social',
@@ -192,7 +208,7 @@ const INDUSTRY_PATTERNS: { industry: Industry; pattern: RegExp }[] = [
   {
     industry: 'telecommunications',
     pattern:
-      /\b(telecommunications (?:industry|sector|company|operator)|telecom (?:industry|sector|operator|company))\b/i,
+      /\b(telecommunications (?:industry|sector|compan(?:y|ies)|operator|domain)|telecom (?:industry|sector|operator|compan(?:y|ies)|domain))\b/i,
   },
 ];
 

@@ -227,6 +227,13 @@ test('pasted-text classifier proposes each status from clear phrases (12.16)', (
   assert.equal(rejected.proposedStatus, 'rejected');
   assert.equal(rejected.confidence, 'high');
   assert.ok(rejected.signals.every((signal) => signal.startsWith('rejection:')));
+  // Runner-up statuses keep their own signals for per-status callers
+  // (the email classifier's detected events), even though the proposal
+  // itself only names the winner.
+  assert.deepEqual(rejected.signalsByStatus.interviewing, ['interview:technical-round']);
+  assert.deepEqual(rejected.signalsByStatus.rejected, rejected.signals);
+  assert.deepEqual(rejected.signalsByStatus.applied, []);
+  assert.deepEqual(rejected.signalsByStatus.offer, []);
 });
 
 test('pasted-text classifier proposes nothing when unclear or tied (12.16)', () => {

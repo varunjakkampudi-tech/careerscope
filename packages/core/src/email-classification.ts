@@ -196,12 +196,6 @@ const categorySignals: readonly CategorySignal[] = [
   },
 ];
 
-const statusToCategory: Record<ProposedLeadStatus, Exclude<EmailCategory, 'other'>> = {
-  applied: 'application_received',
-  interviewing: 'interview_invitation',
-  offer: 'offer',
-  rejected: 'rejection',
-};
 const categoryToStatus: Partial<Record<EmailCategory, ProposedLeadStatus>> = {
   application_received: 'applied',
   interview_invitation: 'interviewing',
@@ -382,11 +376,16 @@ export function classifyApplicationEmail(text: string): EmailClassification {
 
   const signalsFor = (value: Exclude<EmailCategory, 'other'>): string[] => {
     const own = matched.filter((signal) => signal.category === value).map((signal) => signal.id);
-    // The 12.16 table reports its winning status signals; include them
-    // when that status is this category.
-    if (base.proposedStatus && statusToCategory[base.proposedStatus] === value)
-      return [...base.signals, ...own];
-    return own;
+    // Every category score includes the 12.16 table's score for the
+    // matching status, so its signals for that status belong here too —
+    // not only when that status won the base classification. Otherwise a
+    // runner-up detected event, or a winner lifted above the base winner
+    // (or out of a base tie) by a supplementary phrase, reports empty or
+    // partial signals for a score the base table produced. A phrase both
+    // tables score ("not shortlisted") is reported once.
+    const status = categoryToStatus[value];
+    const fromBase = status ? base.signalsByStatus[status] : [];
+    return [...new Set([...fromBase, ...own])];
   };
 
   const dates = extractDates(text);

@@ -62,6 +62,49 @@ describe('7.14 deterministic text similarity', () => {
     expect(Math.min(...scores.slice(0, 3))).toBeGreaterThan(Math.max(...scores.slice(3)));
   });
 
+  it('matches spelled-out compound forms to their abbreviations', () => {
+    // Regression: the synonym map alone only bridged the abbreviated
+    // spelling, so these pairs shared no content term at all.
+    const pairs: Array<[string, string]> = [
+      ['Frontend engineer', 'Front end engineer'],
+      ['Fullstack developer', 'Full stack developer'],
+      ['ML engineer', 'Machine learning engineer'],
+      ['AI engineer', 'Artificial intelligence engineer'],
+      ['CI/CD pipelines', 'CI CD pipelines'],
+      ['.NET developer', 'Dotnet developer'],
+      ['Golang services', 'Go services'],
+      ['RESTful APIs', 'REST API'],
+    ];
+    for (const [left, right] of pairs) {
+      expect(tokenizeForSimilarity(left), `${left} vs ${right}`).toEqual(
+        tokenizeForSimilarity(right),
+      );
+      expect(textSimilarity(left, right).score).toBe(1);
+    }
+  });
+
+  it('matches hyphenated compounds to their spaced spelling', () => {
+    expect(tokenizeForSimilarity('data-engineer python')).toEqual(
+      tokenizeForSimilarity('data engineer python'),
+    );
+    // Canonical compounds stay joined for explanation.
+    expect(tokenizeForSimilarity('machine learning')).toEqual(['machine-learning']);
+  });
+
+  it('down-weights boilerplate repeated across the corpus', () => {
+    const boilerplate = 'apply now equal opportunity employer benefits health insurance';
+    const [relevant, boilerplateOnly] = similarityScores(`React TypeScript ${boilerplate}`, [
+      `React TypeScript interfaces ${boilerplate}`,
+      `Java Spring services ${boilerplate}`,
+      `Python Django APIs ${boilerplate}`,
+    ]);
+    expect(relevant!.score).toBeGreaterThan(boilerplateOnly!.score);
+    // Distinctive shared skills explain the match ahead of boilerplate.
+    expect(relevant!.sharedTerms.slice(0, 2)).toEqual(
+      expect.arrayContaining(['react', 'typescript']),
+    );
+  });
+
   it('explains overlap with shared terms and is deterministic', () => {
     const first = textSimilarity(CANDIDATE, 'React and GraphQL front-end role');
     expect(first.sharedTerms).toContain('react');
@@ -168,5 +211,37 @@ describe('hybrid ranking invalid scores', () => {
     expect(ranked[0]!.id).toBe('real');
     expect(ranked[1]!.heuristicScore).toBe(0);
     expect(Number.isFinite(ranked[1]!.hybridScore)).toBe(true);
+  });
+});
+
+describe('stage 7 tokenizer regressions', () => {
+  it('keeps single-letter languages R and C as content tokens', () => {
+    expect(tokenizeForSimilarity('R')).toEqual(['r']);
+    expect(tokenizeForSimilarity('C')).toEqual(['c']);
+    expect(textSimilarity('R developer', 'Python developer').score).toBeLessThan(
+      textSimilarity('R developer', 'R developer').score,
+    );
+    expect(textSimilarity('C', 'C').score).toBe(1);
+  });
+
+  it('matches C++/C#/ASP.NET spellings and underscore compounds', () => {
+    const pairs: Array<[string, string]> = [
+      ['C++ developer', 'cpp developer'],
+      ['C++ developer', 'C plus plus developer'],
+      ['C# developer', 'csharp developer'],
+      ['C# developer', 'C sharp developer'],
+      ['machine_learning engineer', 'machine learning engineer'],
+      ['front_end engineer', 'front-end engineer'],
+      ['front_end engineer', 'frontend engineer'],
+    ];
+    for (const [left, right] of pairs) {
+      expect(tokenizeForSimilarity(left), `${left} vs ${right}`).toEqual(
+        tokenizeForSimilarity(right),
+      );
+      expect(textSimilarity(left, right).score).toBe(1);
+    }
+    // ASP.NET is a .NET stack: overlap, not zero and not identity.
+    expect(textSimilarity('ASP.NET developer', '.NET developer').score).toBeGreaterThan(0);
+    expect(textSimilarity('ASP.NET', 'dotnet').score).toBeGreaterThan(0);
   });
 });

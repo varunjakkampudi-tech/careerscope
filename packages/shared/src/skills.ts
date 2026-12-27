@@ -484,6 +484,15 @@ for (const def of defs) {
     aliasToCanonical.set(alias.toLowerCase(), def.name);
   }
 }
+// Separator-normalised keys, so "machine-learning"/"machine_learning"
+// resolve through the spaced lookup in normalizeSkill. Exact spellings
+// above win; these only fill gaps.
+for (const def of defs) {
+  for (const form of [def.name, ...(def.aliases ?? [])]) {
+    const spaced = form.toLowerCase().replace(/[\s_-]+/g, ' ');
+    if (!aliasToCanonical.has(spaced)) aliasToCanonical.set(spaced, def.name);
+  }
+}
 
 /** Precompiled matchers, built once at module load rather than per job. */
 interface Matcher {
@@ -509,7 +518,10 @@ const matchers: Matcher[] = defs.flatMap((def) => {
  * claiming a hit inside "C++" or "C#". And "react" still won't match "reactive".
  */
 function buildFormRegex(form: string): RegExp {
-  const escaped = form.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  // Multi-word skills are written with spaces, hyphens and underscores
+  // interchangeably ("machine learning" / "machine-learning" /
+  // "machine_learning"); the separator in the form matches any of them.
+  const escaped = form.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/[\s_-]+/g, '[\\s_-]+');
   return new RegExp(`(?<![a-z0-9])${escaped}(?![a-z0-9+#])`, 'gi');
 }
 
@@ -556,7 +568,15 @@ function hasListContext(text: string, start: number, end: number): boolean {
 export function normalizeSkill(input: string): string | null {
   const key = input.trim().toLowerCase();
   if (!key) return null;
-  return aliasToCanonical.get(key) ?? null;
+  // Exact spelling first ("react-query", "material-ui" are aliases as
+  // written), then separator-normalised ("machine_learning" and
+  // "machine-learning" are "Machine Learning").
+  return (
+    aliasToCanonical.get(key) ??
+    aliasToCanonical.get(key.replace(/[\s_-]+/g, ' ')) ??
+    aliasToCanonical.get(key.replace(/[\s_-]+/g, '-')) ??
+    null
+  );
 }
 
 /** Canonicalise a user-entered list, dropping duplicates but keeping unknowns. */
@@ -618,12 +638,15 @@ export function extractSkillsWithOffsets(text: string): { skill: string; index: 
  * than being ignored — a skill we don't recognise is more likely niche.
  */
 export function skillRarity(skill: string): number {
-  return byName.get(skill.toLowerCase())?.rarity ?? 1.3;
+  // Alias spellings ("cpp", "asp.net") carry their canonical skill's weight.
+  const canonical = normalizeSkill(skill);
+  return byName.get((canonical ?? skill).toLowerCase())?.rarity ?? 1.3;
 }
 
 /** Family key used for partial credit, or null when the skill has none or is unknown. */
 export function skillFamily(skill: string): string | null {
-  return byName.get(skill.toLowerCase())?.family ?? null;
+  const canonical = normalizeSkill(skill);
+  return byName.get((canonical ?? skill).toLowerCase())?.family ?? null;
 }
 
 /**
@@ -636,6 +659,8 @@ export const FAMILY_CREDIT = 0.4;
 /** True when two different skills sit in the same family. */
 export function isRelatedSkill(a: string, b: string): boolean {
   if (a.toLowerCase() === b.toLowerCase()) return false;
+  const canonicalA = normalizeSkill(a);
+  if (canonicalA && canonicalA === normalizeSkill(b)) return false;
   const fa = skillFamily(a);
   return fa !== null && fa === skillFamily(b);
 }

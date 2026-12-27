@@ -33,8 +33,12 @@ const LEVEL_PATTERNS: { level: EducationLevel; pattern: RegExp }[] = [
   },
   {
     level: 'bachelor',
+    // Bare "graduate"/"graduation" is the common Indian posting wording for
+    // a bachelor's floor ("Any Graduate", "Graduation is mandatory").
+    // "postgraduate" cannot match it (no word boundary before "graduate"),
+    // and the master pattern above is checked first for "post graduate".
     pattern:
-      /\b(b\.?\s?tech|b\.?\s?sc|b\.?\s?com|bba|bca|bachelor'?s?|under[-\s]?graduate|college degree|university degree)\b|\bb\.\s?[ea]\.?(?![a-z])/i,
+      /\b(b\.?\s?tech|b\.?\s?sc|b\.?\s?com|bba|bca|bachelor'?s?|under[-\s]?graduate|graduates?|graduation|college degree|university degree)\b|\bb\.\s?[ea]\.?(?![a-z])/i,
   },
   { level: 'diploma', pattern: /\b(diploma|polytechnic|iti|associate degree)\b/i },
   {
@@ -51,6 +55,21 @@ export function educationLevelInText(text: string): EducationLevel | null {
     if (pattern.test(text)) return level;
   }
   return null;
+}
+
+/**
+ * Every level named in one text, lowest first. Lets a posting that offers
+ * alternatives ("B.Sc. or M.Sc. required") be read at its floor instead of
+ * its ceiling. "High school diploma" counts as secondary only, and
+ * "post graduate" as master only, never also as bachelor.
+ */
+export function educationLevelsInText(text: string): EducationLevel[] {
+  const normalized = text
+    .replace(/\bhigh school diploma\b/gi, 'high school')
+    .replace(/\bpost[-\s]graduate\b/gi, 'postgraduate');
+  return LEVEL_PATTERNS.filter(({ pattern }) => pattern.test(normalized))
+    .map(({ level }) => level)
+    .sort((a, b) => EDUCATION_LEVEL_RANK[a] - EDUCATION_LEVEL_RANK[b]);
 }
 
 /** Highest level across education lines; null when none is recognisable. */

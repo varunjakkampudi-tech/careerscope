@@ -102,3 +102,22 @@ test('mock review does not count substrings of unrelated words as coverage', () 
     ['result'],
   );
 });
+
+test('mock session ids are unique and whitespace answers count as unanswered (11.10)', () => {
+  const busy = buildMockInterviewSession({
+    ...posting,
+    matchedSkills: ['React', 'TypeScript', 'CSS', 'Testing'],
+    missingSkills: ['GraphQL', 'Docker', 'AWS'],
+    missingRequiredSkills: ['GraphQL', 'Docker', 'AWS'],
+  });
+  assert.ok(busy.questions.length <= 6);
+  assert.equal(new Set(busy.questions.map((item) => item.id)).size, busy.questions.length);
+  const generic = buildMockInterviewSession(null);
+  assert.equal(new Set(generic.questions.map((item) => item.id)).size, generic.questions.length);
+  const review = reviewMockInterview(generic, [
+    { questionId: 'generic-introduction', answer: '   ' },
+  ]);
+  assert.equal(review.answeredQuestions, 0);
+  assert.equal(review.practiceCoverage.covered, 0);
+  assert.equal(review.practiceCoverage.percent, 0);
+});

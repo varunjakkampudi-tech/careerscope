@@ -633,39 +633,47 @@ export class AiGateway {
         at: new Date(this.#now()).toISOString(),
       };
       let usageCallbackFailed = false;
+      const logEvent = (callbackFailed: boolean) => {
+        try {
+          this.#deps.logger?.({
+            event: 'ai_gateway',
+            feature: usage.feature,
+            outcome,
+            model: usage.model,
+            attempts: fields.attempts,
+            latencyMs: Math.max(0, this.#now() - startedAt),
+            promptChars,
+            responseChars: fields.responseText === undefined ? null : fields.responseText.length,
+            costMicroUsd: fields.costMicroUsd,
+            spentMicroUsd: usage.spentMicroUsd,
+            remainingMicroUsd: usage.remainingMicroUsd,
+            ...(fields.errorName ? { errorName: fields.errorName } : {}),
+            ...(callbackFailed ? { usageCallbackFailed: true } : {}),
+            ...(this.#deps.logContentPreview
+              ? {
+                  promptPreview: redactSensitiveText(prompt),
+                  ...(fields.responseText === undefined
+                    ? {}
+                    : { responsePreview: redactSensitiveText(fields.responseText) }),
+                }
+              : {}),
+          });
+        } catch {
+          // Logging must never break the feature path.
+        }
+      };
       try {
         const pending = this.#deps.onUsage?.(usage);
-        if (pending) pending.catch(() => undefined);
+        if (pending) {
+          // A settled attempt whose durable-ledger append fails is a
+          // settlement alert, not a silent drop: emit the same metadata
+          // event with usageCallbackFailed so operators can reconcile.
+          pending.catch(() => logEvent(true));
+        }
       } catch {
         usageCallbackFailed = true;
       }
-      try {
-        this.#deps.logger?.({
-          event: 'ai_gateway',
-          feature: usage.feature,
-          outcome,
-          model: usage.model,
-          attempts: fields.attempts,
-          latencyMs: Math.max(0, this.#now() - startedAt),
-          promptChars,
-          responseChars: fields.responseText === undefined ? null : fields.responseText.length,
-          costMicroUsd: fields.costMicroUsd,
-          spentMicroUsd: usage.spentMicroUsd,
-          remainingMicroUsd: usage.remainingMicroUsd,
-          ...(fields.errorName ? { errorName: fields.errorName } : {}),
-          ...(usageCallbackFailed ? { usageCallbackFailed: true } : {}),
-          ...(this.#deps.logContentPreview
-            ? {
-                promptPreview: redactSensitiveText(prompt),
-                ...(fields.responseText === undefined
-                  ? {}
-                  : { responsePreview: redactSensitiveText(fields.responseText) }),
-              }
-            : {}),
-        });
-      } catch {
-        // Logging must never break the feature path.
-      }
+      logEvent(usageCallbackFailed);
       return outcome === 'ok'
         ? { status: 'ok', text: fields.responseText ?? '', model: usage.model ?? '', usage }
         : { status: 'fallback', reason: outcome, usage };

@@ -131,7 +131,7 @@ export type MatchDimension = keyof typeof MATCH_WEIGHTS;
  * not silently rescore stored results: recompute happens on profile change
  * (7.12) or the next search.
  */
-export const MATCH_WEIGHTS_VERSION = 'weights-v4';
+export const MATCH_WEIGHTS_VERSION = 'weights-v8';
 
 export const MATCH_WEIGHT_HISTORY = [
   {
@@ -145,6 +145,30 @@ export const MATCH_WEIGHT_HISTORY = [
     scoringVersion: 'deterministic-v4',
     weights: MATCH_WEIGHTS,
     note: 'Same weights; work mode is remote/hybrid/onsite/unknown and an unstated work mode no longer hard-excludes remote-only candidates.',
+  },
+  {
+    weightsVersion: 'weights-v5',
+    scoringVersion: 'deterministic-v5',
+    weights: MATCH_WEIGHTS,
+    note: 'Same weights; location dimension now caps for stated work-authorisation, exclusion, timezone-overlap and city-level eligibility rules in the posting.',
+  },
+  {
+    weightsVersion: 'weights-v6',
+    scoringVersion: 'deterministic-v6',
+    weights: MATCH_WEIGHTS,
+    note: 'Same weights; a known home city narrows timezone eligibility to that city offset range instead of the whole multi-zone country range.',
+  },
+  {
+    weightsVersion: 'weights-v7',
+    scoringVersion: 'deterministic-v7',
+    weights: MATCH_WEIGHTS,
+    note: 'Same weights; a known home state/province narrows timezone eligibility to that subdivision offset range (city still takes precedence), and a bare state/province name resolves its country.',
+  },
+  {
+    weightsVersion: 'weights-v8',
+    scoringVersion: 'deterministic-v8',
+    weights: MATCH_WEIGHTS,
+    note: 'Same weights; subdivision timezone narrowing extends to Mexico, Brazil and Indonesia state/province names.',
   },
 ] as const;
 

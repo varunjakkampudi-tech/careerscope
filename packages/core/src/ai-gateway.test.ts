@@ -661,3 +661,21 @@ test('preview redaction covers prose credential assignments', () => {
   assert.equal(redacted.includes('123456'), false);
   assert.equal(redactSensitiveText('password is required'), 'password is required');
 });
+
+test('async usage-ledger failure alerts through the logger instead of vanishing', async () => {
+  const logs: AiGatewayLogEvent[] = [];
+  const gateway = new AiGateway(enabledConfig(), {
+    fetchFn: async () => okResponse(),
+    logger: (event) => logs.push(event),
+    onUsage: async () => {
+      throw new Error('ledger unavailable');
+    },
+  });
+  const result = await gateway.complete(request);
+  assert.equal(result.status, 'ok', 'accounting failure never breaks the feature');
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(logs.length, 2);
+  assert.equal(logs[0]?.usageCallbackFailed, undefined);
+  assert.equal(logs[1]?.usageCallbackFailed, true);
+  assert.equal(logs[1]?.costMicroUsd, result.usage.costMicroUsd);
+});

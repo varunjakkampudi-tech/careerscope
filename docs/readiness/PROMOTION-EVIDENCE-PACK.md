@@ -1,11 +1,18 @@
 # Promotion evidence pack — next exact-head CI (Batch 166)
 
-Preparation only. Nothing in this document promotes a checklist item:
-counts stay **174 verified / 141 partial / 12 gated / 1 not-started**
-(328 items, 53.0%; Stages 1–4 50/57) until the evidence named below
-exists on an exact head and the owner acceptance is recorded.
-Registration stays closed, no provider is activated, recruiter/referral
-surfaces stay flagged off, and no release candidate has been cut.
+Update 2026-12-25: exact-head CI is green on develop `e8e0264` carrying
+the 7.03/7.04/7.06 evaluation batches. 7.03 experience matching and 7.04
+education eligibility are promoted under delegated acceptance, with the
+labelled synthetic-corpus honest limit recorded as for verified 7.08.
+7.06 industry fit is excluded and stays partial: native review of its
+strings is outstanding. Counts are now **181/328 verified (55.2%), 134 partial, 12 gated, 1 not-started; Stages 1–4 50/57**. The tables below are the Batch 166
+preparation record. Registration stays closed, no provider is
+activated, recruiter/referral surfaces stay flagged off, and no
+release candidate has been cut. The candidate tables and promotion
+arithmetic below are that Batch 166 record, not a current candidate list:
+18.01, 20.12 and 20.05 have since been promoted (see the update above and
+[SCREENSHOT-COVERAGE-AND-NEXT-PROMOTABLE](SCREENSHOT-COVERAGE-AND-NEXT-PROMOTABLE.md)),
+so their rows and the 175/328–176/328 figures are historical.
 
 Method: every partial item was re-audited against its recorded gap in
 [OWNER-ROADMAP-TRACEABILITY.json](../requirements/OWNER-ROADMAP-TRACEABILITY.json),

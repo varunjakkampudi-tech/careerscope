@@ -66,8 +66,12 @@ not legal advice and does not approve anything.
 - `https://careerscope.tech/legal/terms` and
   `https://careerscope.tech/legal/privacy` (versioned path or version shown
   on page; immutable per version — publish new version at new URL or keep
-  archived copies). Served by the deployed stack once hosting exists
-  (B-05); until then URLs cannot go live, which is itself part of the gate.
+  archived copies). Hosting exists: the isolated VM deployment was
+  live-verified 2026-12-22 on an earlier revision (apex HTTPS 200,
+  `/api/health` ok, www redirects to apex, registration closed). The URLs
+  cannot go live as approved legal text until the owner self-approves the
+  final text (B-03); deploying the exact candidate with live proofs is the
+  separate B-05 gate.
 - Acceptance UI already links these URLs with version labels
   (`legal-acceptance.tsx`, locale keys `termsOfServiceWithVersion`,
   `privacyNoticeWithVersion`).

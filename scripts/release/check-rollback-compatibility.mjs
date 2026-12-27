@@ -28,7 +28,10 @@ import { join } from 'node:path';
 
 export const MIGRATION_CLASSES = ['additive', 'destructive', 'constraint', 'unknown'];
 
-const SEMVER = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-([0-9A-Za-z.-]+))?$/;
+// Strict SemVer: prerelease identifiers are dot-separated, never empty, and
+// numeric identifiers carry no leading zeroes (SemVer 2.0.0, item 9).
+const SEMVER =
+  /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-((?:0|[1-9]\d*|\d*[A-Za-z-][0-9A-Za-z-]*)(?:\.(?:0|[1-9]\d*|\d*[A-Za-z-][0-9A-Za-z-]*))*))?$/;
 
 function parseVersion(value, field) {
   const text = typeof value === 'string' ? value.trim() : '';
@@ -37,7 +40,7 @@ function parseVersion(value, field) {
   return {
     text,
     parts: [Number(match[1]), Number(match[2]), Number(match[3])],
-    prerelease: match[4] ?? null,
+    prerelease: match[4] ? match[4].split('.') : null,
   };
 }
 
@@ -45,10 +48,28 @@ function compareVersions(a, b) {
   for (let index = 0; index < 3; index += 1) {
     if (a.parts[index] !== b.parts[index]) return a.parts[index] - b.parts[index];
   }
-  if (a.prerelease === b.prerelease) return 0;
-  if (a.prerelease === null) return 1;
-  if (b.prerelease === null) return -1;
-  return a.prerelease < b.prerelease ? -1 : 1;
+  if (a.prerelease === null || b.prerelease === null) {
+    if (a.prerelease === b.prerelease) return 0;
+    return a.prerelease === null ? 1 : -1;
+  }
+  // SemVer 2.0.0 item 11.4: compare identifier by identifier; numeric
+  // identifiers compare numerically (rc.2 < rc.10, never lexically) and
+  // rank below alphanumeric ones; a shorter set ranks below a longer set
+  // with the same prefix.
+  const length = Math.max(a.prerelease.length, b.prerelease.length);
+  for (let index = 0; index < length; index += 1) {
+    const left = a.prerelease[index];
+    const right = b.prerelease[index];
+    if (left === undefined) return -1;
+    if (right === undefined) return 1;
+    if (left === right) continue;
+    const leftNumeric = /^\d+$/.test(left);
+    const rightNumeric = /^\d+$/.test(right);
+    if (leftNumeric && rightNumeric) return BigInt(left) < BigInt(right) ? -1 : 1;
+    if (leftNumeric !== rightNumeric) return leftNumeric ? -1 : 1;
+    return left < right ? -1 : 1;
+  }
+  return 0;
 }
 
 function parseMigration(value, field) {
@@ -195,7 +216,24 @@ function splitAlterActions(rest) {
   return actions;
 }
 
-const QUALIFIED_NAME = String.raw`(?:"?[A-Za-z0-9_]+"?\s*\.\s*)?"?([A-Za-z0-9_]+)"?`;
+const IDENTIFIER = String.raw`(?:"(?:[^"]|"")+"|[A-Za-z0-9_$]+)`;
+const QUALIFIED_NAME = String.raw`(${IDENTIFIER})(?:\s*\.\s*(${IDENTIFIER}))?`;
+
+/**
+ * Identity key for a possibly schema-qualified table name, following
+ * PostgreSQL identifier rules: quoted identifiers keep their case,
+ * unquoted ones fold to lower case. An unqualified name is deliberately
+ * NOT the same key as a qualified one: without knowing the search_path,
+ * `t` cannot be proven to be `public.t`, so freshness never transfers
+ * between the two spellings.
+ */
+function tableKey(first, second) {
+  const normalize = (token) =>
+    token.startsWith('"') ? token.slice(1, -1).replaceAll('""', '"') : token.toLowerCase();
+  return second === undefined
+    ? JSON.stringify([null, normalize(first)])
+    : JSON.stringify([normalize(first), normalize(second)]);
+}
 
 /**
  * Derives a migration class from its SQL, conservatively: the worst
@@ -203,8 +241,12 @@ const QUALIFIED_NAME = String.raw`(?:"?[A-Za-z0-9_]+"?\s*\.\s*)?"?([A-Za-z0-9_]+
  * constraint statements tighten what existing rows and older code may
  * write; additive statements only create new schema or nullable/defaulted
  * columns. Anything unrecognised is unknown, never guessed additive.
- * Constraints and columns on a table created in the same migration are
- * additive: no older code has ever written to that table. Every action of a
+ * Constraints and columns on a table created earlier in the same migration
+ * are additive: no older code has ever written to that table. Freshness is
+ * tracked sequentially, statement by statement: an ALTER that runs before
+ * its table's CREATE touches the pre-existing table, and CREATE TABLE
+ * IF NOT EXISTS proves nothing (it is a no-op when the table already
+ * exists), so neither earns the fresh-table treatment. Every action of a
  * multi-action ALTER TABLE is classified, so an additive first action
  * cannot wave through a destructive or constraining later one.
  */
@@ -214,34 +256,88 @@ export function classifyMigrationSql(sql) {
     .map((statement) => statement.replace(/\s+/g, ' ').trim())
     .filter(Boolean);
   if (statements.length === 0) return 'unknown';
-  const createdTables = new Set();
-  for (const statement of statements) {
-    const created = new RegExp(
-      String.raw`^CREATE TABLE (?:IF NOT EXISTS )?${QUALIFIED_NAME}`,
-      'i',
-    ).exec(statement);
-    if (created) createdTables.add(created[1].toLowerCase());
-  }
+  const freshTables = new Set();
+  const maybeExistingTables = new Set();
   let worst = 'additive';
   const raise = (klass) => {
     if (CLASS_SEVERITY[klass] > CLASS_SEVERITY[worst]) worst = klass;
   };
   for (const statement of statements) {
+    const createTable = new RegExp(
+      String.raw`^CREATE TABLE (IF NOT EXISTS )?${QUALIFIED_NAME}(?=\s|\(|$)(.*)$`,
+      'i',
+    ).exec(statement);
     const alterTable = new RegExp(
       String.raw`^ALTER TABLE (?:ONLY )?${QUALIFIED_NAME}\s+(.*)$`,
       'i',
     ).exec(statement);
-    if (/^DROP (TABLE|COLUMN|INDEX|TYPE|SCHEMA|VIEW|SEQUENCE)\b/i.test(statement))
+    if (/^DROP (TABLE|COLUMN|INDEX|TYPE|SCHEMA|VIEW|SEQUENCE)\b/i.test(statement)) {
       raise('destructive');
-    else if (/^TRUNCATE\b/i.test(statement) || /^DELETE FROM\b/i.test(statement))
+      const dropped = new RegExp(
+        String.raw`^DROP TABLE (?:IF EXISTS )?${QUALIFIED_NAME}(?=\s|,|$)`,
+        'i',
+      ).exec(statement);
+      if (dropped) {
+        const key = tableKey(dropped[1], dropped[2]);
+        freshTables.delete(key);
+        maybeExistingTables.delete(key);
+      }
+    } else if (/^TRUNCATE\b/i.test(statement) || /^DELETE FROM\b/i.test(statement))
       raise('destructive');
+    else if (createTable) {
+      const [, ifNotExists, first, second, rest] = createTable;
+      const key = tableKey(first, second);
+      if (/^\s*PARTITION OF\b/i.test(rest) || /\)\s*INHERITS\s*\(/i.test(rest)) {
+        // Attaching the new table to an existing parent can change what
+        // older code reads and writes through that parent.
+        raise('unknown');
+        if (!freshTables.has(key)) maybeExistingTables.add(key);
+      } else if (ifNotExists) {
+        raise('additive');
+        if (!freshTables.has(key)) maybeExistingTables.add(key);
+      } else if (freshTables.has(key) || maybeExistingTables.has(key)) {
+        // A plain CREATE of a table this migration already created (or may
+        // have found existing) cannot have applied cleanly; never guess.
+        raise('unknown');
+      } else {
+        freshTables.add(key);
+        raise('additive');
+      }
+    } else if (/^CREATE TABLE\b/i.test(statement)) raise('unknown');
     else if (alterTable) {
-      const [, table, rest] = alterTable;
-      const fresh = createdTables.has(table.toLowerCase());
-      for (const action of splitAlterActions(rest)) {
+      const [, first, second, rest] = alterTable;
+      const key = tableKey(first, second);
+      const fresh = freshTables.has(key);
+      const actions = splitAlterActions(rest);
+      for (const action of actions) {
+        const renameTo = new RegExp(String.raw`^RENAME TO (${IDENTIFIER})$`, 'i').exec(action);
         if (/^DROP COLUMN\b/i.test(action)) raise(fresh ? 'additive' : 'destructive');
         else if (/^DROP CONSTRAINT\b/i.test(action)) raise(fresh ? 'additive' : 'constraint');
-        else if (/^RENAME\b/i.test(action)) raise(fresh ? 'additive' : 'destructive');
+        else if (renameTo) {
+          if (actions.length > 1) raise('unknown');
+          else if (!fresh) raise('destructive');
+          else {
+            // Renaming a fresh table moves its freshness to the new name
+            // (same schema); the old name proves nothing afterwards.
+            const [schema] = JSON.parse(key);
+            const targetKey = JSON.stringify([
+              schema,
+              renameTo[1].startsWith('"')
+                ? renameTo[1].slice(1, -1).replaceAll('""', '"')
+                : renameTo[1].toLowerCase(),
+            ]);
+            if (
+              targetKey !== key &&
+              (freshTables.has(targetKey) || maybeExistingTables.has(targetKey))
+            )
+              raise('unknown');
+            else {
+              freshTables.delete(key);
+              freshTables.add(targetKey);
+              raise('additive');
+            }
+          }
+        } else if (/^RENAME\b/i.test(action)) raise(fresh ? 'additive' : 'destructive');
         else if (/^ADD COLUMN\b/i.test(action)) {
           const notNullNoDefault = /\bNOT NULL\b/i.test(action) && !/\bDEFAULT\b/i.test(action);
           // A UNIQUE / PRIMARY KEY column constrains older inserts too: with a
@@ -263,7 +359,7 @@ export function classifyMigrationSql(sql) {
       // An upsert overwrites existing rows; a plain insert only adds.
       raise(/\bON CONFLICT\b[\s\S]*\bDO UPDATE\b/i.test(statement) ? 'constraint' : 'additive');
     else if (
-      /^CREATE (TABLE|INDEX|TYPE|EXTENSION|SCHEMA|SEQUENCE|VIEW)\b/i.test(statement) ||
+      /^CREATE (INDEX|TYPE|EXTENSION|SCHEMA|SEQUENCE|VIEW)\b/i.test(statement) ||
       /^(BEGIN|COMMIT)\b/i.test(statement)
     )
       raise('additive');
@@ -481,30 +577,34 @@ export function renderRollbackCompatibilityMarkdown(report) {
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === resolve(process.argv[1])) {
   const args = process.argv.slice(2);
-  const values = (flag) => {
-    const found = [];
-    args.forEach((arg, index) => {
-      if (arg === flag) found.push(args[index + 1]);
-    });
-    return found;
-  };
-  const value = (flag) => values(flag)[0] ?? null;
   try {
-    const known = new Set([
+    // Strict parsing: every argument must be a known flag with a value.
+    // Only --migration-class may repeat; a duplicated singleton flag or a
+    // stray positional argument is rejected instead of silently ignored,
+    // so the checked rollback is always the one the operator spelled out.
+    const singleton = new Set([
       '--from-version',
       '--to-version',
       '--from-migration',
       '--to-migration',
-      '--migration-class',
       '--migrations-dir',
       '--format',
       '--out',
     ]);
-    for (const arg of args)
-      if (arg.startsWith('--') && !known.has(arg)) throw new Error(`unknown argument: ${arg}`);
-    for (const flag of known)
-      for (const entry of values(flag))
-        if (!entry || entry.startsWith('--')) throw new Error(`${flag} needs a value`);
+    const values = new Map();
+    const migrationClasses = [];
+    for (let index = 0; index < args.length; index += 1) {
+      const flag = args[index];
+      if (flag !== '--migration-class' && !singleton.has(flag))
+        throw new Error(`unknown argument: ${flag}`);
+      const entry = args[index + 1];
+      if (!entry || entry.startsWith('--')) throw new Error(`${flag} needs a value`);
+      index += 1;
+      if (flag === '--migration-class') migrationClasses.push(entry);
+      else if (values.has(flag)) throw new Error(`duplicate argument: ${flag}`);
+      else values.set(flag, entry);
+    }
+    const value = (flag) => values.get(flag) ?? null;
     for (const flag of ['--from-version', '--to-version', '--from-migration', '--to-migration'])
       if (!value(flag)) throw new Error(`${flag} is required; there are no defaults`);
     const format = value('--format') ?? 'json';
@@ -515,7 +615,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === resolve(process.argv[1
       toVersion: value('--to-version'),
       fromMigration: value('--from-migration'),
       toMigration: value('--to-migration'),
-      migrationClasses: values('--migration-class'),
+      migrationClasses,
       migrationsDir: value('--migrations-dir'),
     });
     const text =

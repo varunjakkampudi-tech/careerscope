@@ -5,11 +5,14 @@ import {
   canMessageCandidate,
   canPublishPosting,
   canScheduleRecruiterInterview,
+  effectivePostingStatus,
   employerCan,
   employerVerificationTransition,
   invitationTransition,
   pipelineTransition,
+  postingIsExpired,
   postingTransition,
+  postingVisibleToCandidates,
   recruiterCandidateView,
   rankConsentingCandidates,
   recruitingAnalytics,
@@ -362,5 +365,94 @@ describe('recruiter identity and expiry fail closed', () => {
       teamInvitationIsExpired(new Date(Date.now() + 60_000), new Date(Number.NaN)),
       true,
     );
+  });
+});
+
+describe('posting expiry enforcement', () => {
+  const now = new Date('2026-12-26T00:00:00Z');
+  const past = new Date('2026-12-25T23:59:59Z');
+  const future = new Date('2026-12-27T00:00:00Z');
+
+  it('expiry is reached at the boundary instant, and null never expires', () => {
+    assert.equal(postingIsExpired(past, now), true);
+    assert.equal(postingIsExpired(now, now), true);
+    assert.equal(postingIsExpired(future, now), false);
+    assert.equal(postingIsExpired(null, now), false);
+    // An unreadable expiry or clock fails closed, never reads as live.
+    assert.equal(postingIsExpired(new Date(Number.NaN), now), true);
+    assert.equal(postingIsExpired(future, new Date(Number.NaN)), true);
+    assert.equal(postingIsExpired(undefined as never, now), true);
+  });
+
+  it('a past-expiry posting is effectively expired and invisible to candidates', () => {
+    assert.equal(effectivePostingStatus('published', past, now), 'expired');
+    assert.equal(effectivePostingStatus('published', now, now), 'expired');
+    assert.equal(effectivePostingStatus('paused', past, now), 'expired');
+    assert.equal(effectivePostingStatus('pending_approval', past, now), 'expired');
+    assert.equal(postingVisibleToCandidates('published', past, now), false);
+    assert.equal(postingVisibleToCandidates('published', now, now), false);
+    // Future and null expiries are unaffected; only published is visible.
+    assert.equal(effectivePostingStatus('published', future, now), 'published');
+    assert.equal(effectivePostingStatus('published', null, now), 'published');
+    assert.equal(postingVisibleToCandidates('published', future, now), true);
+    assert.equal(postingVisibleToCandidates('published', null, now), true);
+    assert.equal(postingVisibleToCandidates('paused', future, now), false);
+    assert.equal(postingVisibleToCandidates('draft', null, now), false);
+    // Never-live postings keep their status; unknown stored values fail closed.
+    assert.equal(effectivePostingStatus('draft', past, now), 'draft');
+    assert.equal(effectivePostingStatus('rejected', past, now), 'rejected');
+    assert.equal(effectivePostingStatus('bogus' as never, null, now), null);
+    assert.equal(postingVisibleToCandidates('bogus' as never, null, now), false);
+  });
+
+  it('a past-expiry posting cannot be approved, paused, resumed or edited back', () => {
+    const expiry = { expiresAt: past, now };
+    assert.equal(postingTransition('pending_approval', 'approve', expiry), null);
+    assert.equal(postingTransition('pending_approval', 'reject', expiry), null);
+    assert.equal(postingTransition('published', 'pause', expiry), null);
+    assert.equal(postingTransition('paused', 'resume', expiry), null);
+    assert.equal(postingTransition('paused', 'edit', expiry), null);
+    assert.equal(postingTransition('draft', 'submit', expiry), null);
+    // The only move left for a live-path posting is to record the expiry.
+    assert.equal(postingTransition('pending_approval', 'expire', expiry), 'expired');
+    assert.equal(postingTransition('published', 'expire', expiry), 'expired');
+    assert.equal(postingTransition('paused', 'expire', expiry), 'expired');
+    // A never-live posting may still be edited so its expiry can be fixed.
+    assert.equal(postingTransition('draft', 'edit', expiry), 'draft');
+    assert.equal(postingTransition('rejected', 'edit', expiry), 'draft');
+    // The boundary instant is already expired for transitions too.
+    const boundary = { expiresAt: now, now };
+    assert.equal(postingTransition('pending_approval', 'approve', boundary), null);
+    assert.equal(postingTransition('published', 'pause', boundary), null);
+    assert.equal(postingTransition('paused', 'resume', boundary), null);
+  });
+
+  it('future and null expiries leave every lifecycle transition unaffected', () => {
+    for (const expiresAt of [future, null]) {
+      const expiry = { expiresAt, now };
+      assert.equal(postingTransition('draft', 'submit', expiry), 'pending_approval');
+      assert.equal(postingTransition('pending_approval', 'approve', expiry), 'published');
+      assert.equal(postingTransition('pending_approval', 'reject', expiry), 'rejected');
+      assert.equal(postingTransition('published', 'pause', expiry), 'paused');
+      assert.equal(postingTransition('paused', 'resume', expiry), 'published');
+      assert.equal(postingTransition('paused', 'edit', expiry), 'draft');
+      assert.equal(postingTransition('published', 'expire', expiry), 'expired');
+    }
+  });
+
+  it('publishing refuses a posting whose expiry has passed', () => {
+    const base = {
+      verification: 'verified' as const,
+      role: 'admin' as const,
+      submittedBy: 'a',
+      approverId: 'b',
+    };
+    assert.equal(canPublishPosting({ ...base, expiresAt: past, now }), false);
+    assert.equal(canPublishPosting({ ...base, expiresAt: now, now }), false);
+    assert.equal(canPublishPosting({ ...base, expiresAt: future, now }), true);
+    assert.equal(canPublishPosting({ ...base, expiresAt: null, now }), true);
+    // An expiry without a readable clock, or an unreadable expiry, refuses.
+    assert.equal(canPublishPosting({ ...base, expiresAt: future }), false);
+    assert.equal(canPublishPosting({ ...base, expiresAt: new Date(Number.NaN), now }), false);
   });
 });

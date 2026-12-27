@@ -2229,6 +2229,9 @@ export const aiUsageLedger = pgTable(
  * Publishing copies the working copy into the snapshot in one transaction,
  * so a draft or in-review revision never changes public content, and
  * archiving withdraws the snapshot from public reads without deleting it.
+ * The withdrawal is recorded in `snapshot_withdrawn`, set on archiving
+ * and cleared only by publishing, so returning an archived entry to
+ * draft never makes the withdrawn snapshot public again.
  * Scheduling copies the reviewed working copy into the `scheduled_*`
  * snapshot with a future `scheduled_publish_at`; public reads serve that
  * snapshot as the next version only once the time is reached, and until
@@ -2255,6 +2258,7 @@ export const contentEntries = pgTable(
     publishedSections: jsonb('published_sections').$type<ContentSection[]>(),
     publishedVersion: integer('published_version').notNull().default(0),
     publishedAt: timestamp('published_at', { withTimezone: true }),
+    snapshotWithdrawn: boolean('snapshot_withdrawn').notNull().default(false),
     scheduledTitle: text('scheduled_title'),
     scheduledSummary: text('scheduled_summary'),
     scheduledMetaTitle: text('scheduled_meta_title'),
@@ -2306,6 +2310,12 @@ export const contentEntries = pgTable(
           AND jsonb_typeof(${table.publishedSections}) = 'array')`,
     ),
     check(
+      'content_entries_snapshot_withdrawal_consistent',
+      sql`(${table.status} <> 'archived' OR ${table.publishedVersion} = 0
+          OR ${table.snapshotWithdrawn})
+        AND (${table.status} <> 'published' OR NOT ${table.snapshotWithdrawn})`,
+    ),
+    check(
       'content_entries_schedule_consistent',
       sql`(${table.status} <> 'scheduled' AND ${table.scheduledPublishAt} IS NULL
           AND ${table.scheduledTitle} IS NULL AND ${table.scheduledSummary} IS NULL
@@ -2348,6 +2358,30 @@ export const aiUserUsage = pgTable(
     primaryKey({ name: 'ai_user_usage_pkey', columns: [table.ownerId, table.usageDay] }),
     check(
       'ai_user_usage_spent_bounded',
+      sql`${table.spentMicroUsd} BETWEEN 0 AND 1000000 AND ${table.settledAttempts} >= 0`,
+    ),
+  ],
+);
+
+/**
+ * Durable global AI budget counter (10.14): singleton row holding settled
+ * spend plus in-flight reservations against the configured cap (at most the
+ * US$1 hard cap), reserved/settled atomically so the cap survives restarts
+ * and holds across API processes. Seeded from the append-only ledger total
+ * by its migration; metadata only, no prompt/response/account data.
+ */
+export const aiBudgetCounter = pgTable(
+  'ai_budget_counter',
+  {
+    id: integer('id').primaryKey(),
+    spentMicroUsd: integer('spent_micro_usd').notNull().default(0),
+    settledAttempts: integer('settled_attempts').notNull().default(0),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    check('ai_budget_counter_singleton', sql`${table.id} = 1`),
+    check(
+      'ai_budget_counter_spent_bounded',
       sql`${table.spentMicroUsd} BETWEEN 0 AND 1000000 AND ${table.settledAttempts} >= 0`,
     ),
   ],

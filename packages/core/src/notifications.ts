@@ -261,8 +261,7 @@ export async function enqueueNotification(
   const client = await database.pool.connect();
   try {
     await client.query('BEGIN');
-    await client.query('SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', [input.ownerId]);
-    const result = await enqueueWithClient(database, client, input, now);
+    const result = await enqueueNotificationInTransaction(database, client, input, now);
     await client.query('COMMIT');
     return result;
   } catch (error) {
@@ -271,6 +270,27 @@ export async function enqueueNotification(
   } finally {
     client.release();
   }
+}
+
+/**
+ * Enqueues inside a transaction the caller already opened, taking the same
+ * per-owner advisory lock as `enqueueNotification`. For producers whose
+ * triggering change must not commit without its notification (12.06
+ * decision routes): the event and deliveries join the caller's
+ * transaction, so an enqueue failure rolls the decision back with it
+ * instead of leaving a committed decision whose notification was lost.
+ * The caller owns BEGIN/COMMIT/ROLLBACK and must roll back on error.
+ * Recipients must be enqueued in a consistent (sorted) order so
+ * concurrent multi-recipient decisions cannot deadlock on the locks.
+ */
+export async function enqueueNotificationInTransaction(
+  database: Database,
+  client: PoolClient,
+  input: EnqueueNotificationInput,
+  now: Date = new Date(),
+): Promise<EnqueueNotificationResult> {
+  await client.query('SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', [input.ownerId]);
+  return enqueueWithClient(database, client, input, now);
 }
 
 /**

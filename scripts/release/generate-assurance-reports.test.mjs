@@ -123,7 +123,7 @@ test('every declared control references a real inventory item, in order', () => 
   assert.ok(performance.manualGaps.some((gap) => /workflow_dispatch only/.test(gap)));
   assert.ok(performance.manualGaps.some((gap) => /[Nn]o production-like load test/.test(gap)));
   assert.ok(ci.manualGaps.some((gap) => /exact-candidate final CI evidence/.test(gap)));
-  assert.ok(ci.manualGaps.some((gap) => /exact-head CI on the current head/.test(gap)));
+  assert.ok(ci.manualGaps.some((gap) => /not release evidence/.test(gap)));
   assert.ok(ci.manualGaps.some((gap) => /scheduled-run execution evidence is pending/.test(gap)));
   assert.ok(ci.manualGaps.some((gap) => /Workflow files were not edited/.test(gap)));
 });
