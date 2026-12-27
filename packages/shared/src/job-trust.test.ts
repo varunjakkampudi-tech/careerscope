@@ -598,3 +598,43 @@ describe('review regressions — credentialed recorded website', () => {
     ).not.toContain('apply-on-ats');
   });
 });
+
+describe('batch 1652 scam-warning laundering regressions', () => {
+  const codes = (text: string) => scamIndicators(text).map((o) => o.code);
+
+  it('bare payroll/onboarding wording does not excuse an upfront demand', () => {
+    expect(codes('Send your bank account details for payroll before the interview.')).toContain(
+      'bank-details-upfront',
+    );
+    expect(codes('Share your OTP for onboarding verification now.')).toContain(
+      'bank-details-upfront',
+    );
+    expect(codes('Provide bank account details after joining for payroll.')).toEqual([]);
+    expect(codes('Share your OTP after joining for payroll setup.')).toContain(
+      'bank-details-upfront',
+    );
+    expect(codes('Never share your OTP with anyone.')).toEqual([]);
+  });
+
+  it('a fee warning does not launder a demand after colon, concession or waiver', () => {
+    expect(codes('We never charge a fee: pay a deposit of 5000 to confirm your seat.')).toContain(
+      'asks-for-fee',
+    );
+    expect(codes('Although we never charge a fee, pay a deposit to confirm your seat.')).toContain(
+      'asks-for-fee',
+    );
+    expect(codes('The registration fee is waived, pay a deposit instead.')).toContain(
+      'asks-for-fee',
+    );
+    expect(codes('We never charge a fee and never ask you to pay a deposit.')).toEqual([]);
+  });
+
+  it('honest gift-card and interview warnings stay unflagged', () => {
+    expect(codes('Never pay by gift card. We will never ask for payment via bitcoin.')).toEqual([]);
+    expect(
+      codes('We do not offer direct joining; every candidate goes through an interview.'),
+    ).toEqual([]);
+    expect(codes('Send gift cards to confirm your seat.')).toContain('gift-card-or-crypto');
+    expect(codes('Direct joining, no interview needed.')).toContain('no-interview');
+  });
+});

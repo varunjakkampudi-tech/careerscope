@@ -52,7 +52,7 @@ export default function PublicPage({
         dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }}
       />
       <PublicHeader />
-      <main className={styles.main}>
+      <main id="main-content" className={styles.main} tabIndex={-1}>
         <section className={styles.heroBand}>
           <div className={styles.heroInner}>
             <p className={styles.pill}>

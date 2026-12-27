@@ -134,3 +134,13 @@ describe('seniority false positives', () => {
     expect(levelToLabel(Number.NaN)).toBe('intern');
   });
 });
+
+describe('explicit junior/intern marker wins over role noun', () => {
+  it('junior architect and senior intern read at their marked rung', () => {
+    expect(seniorityOf('Junior Solutions Architect')).toBe('junior');
+    expect(seniorityOf('Senior Intern')).toBe('intern');
+    expect(seniorityOf('Principal Intern')).toBe('intern');
+    expect(seniorityOf('Solutions Architect')).toBe('principal');
+    expect(seniorityOf('Senior Staff Software Engineer')).toBe('staff');
+  });
+});

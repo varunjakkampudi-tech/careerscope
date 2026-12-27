@@ -31,6 +31,9 @@ export function PublicHeader() {
   const t = (key: InterfaceMessage) => localizedText(locale, key);
   return (
     <header className={styles.header}>
+      <a className="skip-link" href="#main-content">
+        {t('skipContent')}
+      </a>
       <Link href="/" prefetch={false} className={styles.brand} aria-label={t('brandName')}>
         <BrandLogo />
       </Link>
