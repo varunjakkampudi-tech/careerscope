@@ -403,33 +403,42 @@ const notificationPreferencesUpdateSchema = z
   .refine((value) => Object.keys(value).length > 0);
 
 /** Moderation and privacy bodies (Stage 16). Enums come from core so API and database agree. */
+/**
+ * Free text landing in a text or JSONB column cannot hold a NUL or a lone
+ * surrogate; refuse both at parse time (400) instead of failing the write
+ * as a server fault (500), exactly as the saved-resume title already does.
+ */
+const storableText = <T extends z.ZodString>(schema: T) =>
+  schema.refine((value) => !hasUnstorableResumeText(value));
 const moderationReportSchema = z
   .object({
     subjectType: z.enum(moderationSubjectTypes),
-    subjectId: z.string().trim().min(1).max(256),
+    subjectId: storableText(z.string().trim().min(1).max(256)),
     reason: z.enum(moderationReasons),
-    details: z.string().trim().max(2000).optional(),
+    details: storableText(z.string().trim().max(2000)).optional(),
   })
   .strict();
-const moderationAppealSchema = z.object({ reason: z.string().trim().min(1).max(2000) }).strict();
+const moderationAppealSchema = z
+  .object({ reason: storableText(z.string().trim().min(1).max(2000)) })
+  .strict();
 // 'appeal' is the reporter's action, never a moderator decision, so it is absent here.
 const moderationDecisionSchema = z
   .object({
     action: z.enum(['start_review', 'action', 'dismiss', 'reopen']),
-    note: z.string().trim().max(2000).optional(),
+    note: storableText(z.string().trim().max(2000)).optional(),
   })
   .strict();
 const listLimitSchema = z.coerce.number().int().min(1).max(100).default(50);
 const moderationListQuerySchema = z
   .object({ status: z.enum(moderationStatuses).optional(), limit: listLimitSchema })
   .strict();
-const investigationOpenSchema = z.object({ summary: z.string().max(4000) }).strict();
-const investigationEvidenceSchema = z.object({ note: z.string().max(4000) }).strict();
+const investigationOpenSchema = z.object({ summary: storableText(z.string().max(4000)) }).strict();
+const investigationEvidenceSchema = z.object({ note: storableText(z.string().max(4000)) }).strict();
 const investigationTransitionSchema = z
   .object({
     action: z.enum(investigationActions),
     outcome: z.enum(investigationOutcomes).optional(),
-    note: z.string().max(4000).optional(),
+    note: storableText(z.string().max(4000)).optional(),
   })
   .strict();
 const investigationListQuerySchema = z
@@ -447,7 +456,7 @@ const auditListQuerySchema = z
 const privacyRequestCreateSchema = z
   .object({
     type: z.enum(privacyRequestTypes),
-    details: z.string().trim().max(2000).optional(),
+    details: storableText(z.string().trim().max(2000)).optional(),
   })
   .strict();
 const privacyListQuerySchema = z
@@ -458,13 +467,13 @@ const privacyListQuerySchema = z
 const privacyDecisionSchema = z
   .object({
     action: z.enum(['start', 'complete', 'reject']),
-    note: z.string().trim().max(2000).optional(),
+    note: storableText(z.string().trim().max(2000)).optional(),
     confirmErasure: z.boolean().optional(),
     profilePatch: z
       .object({
-        fullName: z.string().trim().min(1).max(120).optional(),
-        phone: z.string().trim().max(40).optional(),
-        location: z.string().trim().min(1).max(120).optional(),
+        fullName: storableText(z.string().trim().min(1).max(120)).optional(),
+        phone: storableText(z.string().trim().max(40)).optional(),
+        location: storableText(z.string().trim().min(1).max(120)).optional(),
       })
       .strict()
       .refine((value) => Object.keys(value).length > 0)
@@ -480,7 +489,7 @@ const candidateClaimSubmitSchema = z
   .object({
     confirmsOwnProfile: z.literal(true),
     confirmsAccurate: z.literal(true),
-    statement: z.string().trim().max(candidateClaimStatementMaxLength).optional(),
+    statement: storableText(z.string().trim().max(candidateClaimStatementMaxLength)).optional(),
   })
   .strict();
 const candidateClaimListQuerySchema = z
@@ -494,16 +503,22 @@ const candidateClaimDecisionSchema = z
 // status moves only through the transition route.
 const contentSectionSchema = z
   .object({
-    heading: z.string().trim().min(1).max(160),
-    paragraphs: z.array(z.string().trim().min(1).max(4000)).min(1).max(20),
-    bullets: z.array(z.string().trim().min(1).max(500)).max(20).optional(),
+    heading: storableText(z.string().trim().min(1).max(160)),
+    paragraphs: z
+      .array(storableText(z.string().trim().min(1).max(4000)))
+      .min(1)
+      .max(20),
+    bullets: z
+      .array(storableText(z.string().trim().min(1).max(500)))
+      .max(20)
+      .optional(),
   })
   .strict();
 const contentEntryFieldsSchema = {
-  title: z.string().trim().min(1).max(160),
-  summary: z.string().trim().min(1).max(400),
-  metaTitle: z.string().trim().min(1).max(70),
-  metaDescription: z.string().trim().min(1).max(200),
+  title: storableText(z.string().trim().min(1).max(160)),
+  summary: storableText(z.string().trim().min(1).max(400)),
+  metaTitle: storableText(z.string().trim().min(1).max(70)),
+  metaDescription: storableText(z.string().trim().min(1).max(200)),
   sections: z.array(contentSectionSchema).min(1).max(20),
 };
 const contentEntryCreateSchema = z
@@ -4359,14 +4374,16 @@ export async function createApp(
       throw new HttpError(429, 'Too many updates. Try again later.');
     const { id } = identifier.parse(request.params);
     const input = savedSearchPatchSchema.parse(request.body);
-    const updated = await database.pool.query(
-      // Changing the query, changing the schedule to an alerting one, or
-      // switching alerts back on restarts the alert clock, exactly as
-      // creation does: without that, a search edited or re-enabled after
-      // weeks disabled was immediately due and alerted on up to eight
-      // days of results the candidate had just seen, instead of one
-      // schedule interval later. A rename alone keeps the clock.
-      `UPDATE saved_searches
+    let updated;
+    try {
+      updated = await database.pool.query(
+        // Changing the query, changing the schedule to an alerting one, or
+        // switching alerts back on restarts the alert clock, exactly as
+        // creation does: without that, a search edited or re-enabled after
+        // weeks disabled was immediately due and alerted on up to eight
+        // days of results the candidate had just seen, instead of one
+        // schedule interval later. A rename alone keeps the clock.
+        `UPDATE saved_searches
        SET name = COALESCE($3, name), query = COALESCE($4, query),
            schedule = COALESCE($5, schedule),
            alert_enabled = COALESCE($6, alert_enabled),
@@ -4383,15 +4400,22 @@ export async function createApp(
              AND lower(other.name) = lower(COALESCE($3, saved_searches.name))
          )
        RETURNING ${savedSearchColumns}`,
-      [
-        request.ownerId,
-        id,
-        input.name ?? null,
-        input.query ?? null,
-        input.schedule ?? null,
-        input.alertEnabled ?? null,
-      ],
-    );
+        [
+          request.ownerId,
+          id,
+          input.name ?? null,
+          input.query ?? null,
+          input.schedule ?? null,
+          input.alertEnabled ?? null,
+        ],
+      );
+    } catch (error) {
+      // A concurrent rename can win the unique index after this update's
+      // NOT EXISTS check; that is the same conflict the check returns.
+      if ((error as { code?: string }).code === '23505')
+        throw new HttpError(409, 'A saved search with this name already exists');
+      throw error;
+    }
     if (!updated.rows[0]) {
       // The update also refuses a name another of the owner's saved searches
       // already uses; that is a conflict, not a missing record.
@@ -6602,6 +6626,20 @@ export async function createApp(
     if (!next) throw new HttpError(409, 'That decision is not available for this request');
     const ownerId = existing.rows[0].ownerId;
     const completing = input.action === 'complete';
+    // Fields that do not match this request must never be silently
+    // ignored while the decision completes as if they had been applied:
+    // a profile patch belongs only to a completing rectification, and an
+    // erasure confirmation only to a completing erasure.
+    if (input.profilePatch && !(completing && existing.rows[0].type === 'rectification'))
+      throw new HttpError(
+        409,
+        'Profile corrections apply only when completing a rectification request',
+      );
+    if (input.confirmErasure !== undefined && !(completing && existing.rows[0].type === 'erasure'))
+      throw new HttpError(
+        409,
+        'Erasure confirmation applies only when completing an erasure request',
+      );
     // Uploads whose stored object this attempt has removed or cancelled.
     // The transaction re-reads the upload set under lock and refuses if a
     // new upload appeared meanwhile: deleting its row without removing its
@@ -6672,6 +6710,8 @@ export async function createApp(
     }
     if (completing && existing.rows[0].type === 'rectification' && !input.profilePatch)
       throw new HttpError(409, 'Rectification needs the corrected profile fields');
+    if (completing && existing.rows[0].type === 'rectification' && !ownerId)
+      throw new HttpError(409, 'This account has already been erased');
     const client = await database.pool.connect();
     let committed = false;
     try {
@@ -7318,6 +7358,10 @@ export async function createApp(
       return reply.code(201).send({ entry: contentEntryView(entry) });
     } catch (error) {
       if (!committed) await client.query('ROLLBACK').catch(() => undefined);
+      // A concurrent create of the same slug loses the unique-index race
+      // as the same 409 the pre-check returns.
+      if ((error as { code?: string }).code === '23505')
+        throw new HttpError(409, 'A guide with this slug already exists');
       throw error;
     } finally {
       client.release();

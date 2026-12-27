@@ -712,3 +712,22 @@ test('range direction, subject swaps and case-sensitive units are judged', () =>
   ] as const)
     assert.equal(evaluateAiRewrite(original, candidate).acceptable, true, candidate);
 });
+
+test('month abbreviation and full name restate the same date', () => {
+  for (const [original, candidate] of [
+    ['tested checkout flow in Jan', 'Tested checkout flow in January'],
+    ['tested checkout flow in January', 'Tested checkout flow in Jan'],
+    ['tested checkout flow in Sept', 'Tested checkout flow in September'],
+    ['tested checkout flow in September', 'Tested checkout flow in Sep'],
+  ] as const)
+    assert.equal(evaluateAiRewrite(original, candidate).acceptable, true, candidate);
+  // A different month is still an invented date, in either form.
+  for (const candidate of ['Tested checkout flow in February', 'Tested checkout flow in Feb']) {
+    const result = evaluateAiRewrite('tested checkout flow in Jan', candidate);
+    assert.equal(result.acceptable, false, candidate);
+    assert.ok(
+      result.findings.some((finding) => finding.code === 'invented-date'),
+      candidate,
+    );
+  }
+});

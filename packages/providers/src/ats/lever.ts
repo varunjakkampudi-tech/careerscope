@@ -62,6 +62,7 @@ const adapter: BoardAdapter<LeverPosting> = {
 
   async listBoard(board, ctx) {
     const all: LeverPosting[] = [];
+    const seen = new Set<string>();
 
     for (let page = 0; page < MAX_PAGES; page += 1) {
       const url =
@@ -72,7 +73,17 @@ const adapter: BoardAdapter<LeverPosting> = {
       // A missing board on the first page is a dead slug; on a later page it is
       // simply the end of the list.
       if (!Array.isArray(rows) || rows.length === 0) break;
-      all.push(...rows);
+      // A board that changes while paging shifts postings across page
+      // boundaries; the same id arriving twice is one posting, and yielding
+      // it twice would spend the board's result budget on a duplicate.
+      for (const row of rows) {
+        const id = typeof row?.id === 'string' ? row.id.trim() : '';
+        if (id) {
+          if (seen.has(id)) continue;
+          seen.add(id);
+        }
+        all.push(row);
+      }
       if (rows.length < PAGE_SIZE) break;
 
       if (page === MAX_PAGES - 1) {
@@ -88,10 +99,19 @@ const adapter: BoardAdapter<LeverPosting> = {
   },
 
   toRawJob(item, board) {
-    if (!item.id || !item.text) return null;
+    const id = typeof item.id === 'string' ? item.id.trim() : '';
+    const title = typeof item.text === 'string' ? item.text.trim() : '';
+    if (!id || !title) return null;
 
-    const url = item.hostedUrl ?? `https://jobs.lever.co/${board.slug}/${item.id}`;
-    const workplace = (item.workplaceType ?? '').toLowerCase();
+    // A hosted/apply link that is not a plain web URL (a `javascript:` or
+    // credential-bearing value in a malformed payload) must not discard the
+    // posting downstream or reach the candidate: fall back to the canonical
+    // Lever address for this board and posting.
+    const url = safeWebUrl(
+      item.hostedUrl,
+      `https://jobs.lever.co/${encodeURIComponent(board.slug)}/${encodeURIComponent(id)}`,
+    );
+    const workplace = (item.workplaceType ?? '').trim().toLowerCase();
 
     // Lever splits a posting across several fields: an intro, then one block per
     // requirements section, then a closing note. Only the concatenation is the
@@ -100,19 +120,24 @@ const adapter: BoardAdapter<LeverPosting> = {
     const sections = [
       item.description ?? '',
       ...(item.lists ?? []).map((list) =>
-        list.content ? `<h3>${list.text ?? ''}</h3>${list.content}` : '',
+        list.content?.trim() ? `<h3>${escapeHtml(list.text ?? '')}</h3>${list.content}` : '',
       ),
       item.additional ?? '',
     ].filter((section) => section.trim().length > 0);
 
     const salary = item.salaryRange;
+    // A negative or non-finite bound is not pay (an explicit zero is, and is
+    // preserved); drop the unreadable bound rather than storing it beside a
+    // compensation component that already refuses it.
+    const salaryMin = payBound(salary?.min);
+    const salaryMax = payBound(salary?.max);
 
     return {
       source: 'lever',
-      sourceJobId: item.id,
-      title: item.text,
+      sourceJobId: id,
+      title,
       companyName: board.company,
-      location: item.categories?.location ?? item.categories?.allLocations?.[0] ?? item.country,
+      location: leverLocation(item),
       ...(workplace === 'remote' ? { isRemote: true } : {}),
       employmentType: employmentTypeFrom(item.categories?.commitment),
       description: sections.join('\n'),
@@ -123,17 +148,17 @@ const adapter: BoardAdapter<LeverPosting> = {
       // base compensation component, so the breakdown can show it beside
       // bonus/equity components from other boards. Nothing else is inferred:
       // Lever states no bonus or equity component here.
-      ...(salary && (salary.min != null || salary.max != null)
+      ...(salary && (salaryMin !== undefined || salaryMax !== undefined)
         ? {
-            salaryMin: salary.min,
-            salaryMax: salary.max,
+            salaryMin,
+            salaryMax,
             salaryCurrency: salary.currency,
             salaryPeriod: periodFrom(salary.interval),
             compensationComponents: [
               {
                 kind: 'base' as const,
-                min: salary.min ?? null,
-                max: salary.max ?? null,
+                min: salaryMin ?? null,
+                max: salaryMax ?? null,
                 currency: salary.currency ?? null,
                 period: periodFrom(salary.interval) ?? null,
               },
@@ -142,10 +167,10 @@ const adapter: BoardAdapter<LeverPosting> = {
         : {}),
       // An unreadable date is no date. `toISOString` throws on an invalid date, which would discard the whole posting.
       postedAt: leverPostedAt(item.createdAt),
-      applyUrl: item.applyUrl ?? url,
+      applyUrl: safeWebUrl(item.applyUrl, url),
       sourceUrl: url,
       atsType: 'lever',
-      companyCareersUrl: `https://jobs.lever.co/${board.slug}`,
+      companyCareersUrl: `https://jobs.lever.co/${encodeURIComponent(board.slug)}`,
     } satisfies RawJob;
   },
 };
@@ -164,3 +189,49 @@ export function createLeverProvider(options: BoardProviderOptions = {}): JobProv
 
 /** Exported so tests can exercise the mapping without the network. */
 export const leverAdapter: BoardAdapter<LeverPosting> = adapter;
+
+/** A plain http(s) URL without embedded credentials, or the fallback. */
+function safeWebUrl(value: string | undefined, fallback: string): string {
+  const candidate = value?.trim();
+  if (!candidate) return fallback;
+  try {
+    const url = new URL(candidate);
+    if (url.protocol !== 'https:' && url.protocol !== 'http:') return fallback;
+    if (url.username || url.password) return fallback;
+    return candidate;
+  } catch {
+    return fallback;
+  }
+}
+
+/**
+ * Every stated workplace, not just the first: a blank primary location must
+ * not shadow `allLocations`, and a posting open in two cities should match
+ * candidates in either. Country is the last resort, as before.
+ */
+function leverLocation(item: LeverPosting): string | undefined {
+  const places: string[] = [];
+  const seen = new Set<string>();
+  for (const value of [item.categories?.location, ...(item.categories?.allLocations ?? [])]) {
+    const place = value?.trim();
+    if (!place || seen.has(place.toLowerCase())) continue;
+    seen.add(place.toLowerCase());
+    places.push(place);
+  }
+  if (places.length > 0) return places.join(' / ');
+  return item.country?.trim() || undefined;
+}
+
+/** A stated pay bound: finite and non-negative (zero counts), else unreadable. */
+function payBound(value: number | undefined): number | undefined {
+  return typeof value === 'number' && Number.isFinite(value) && value >= 0 ? value : undefined;
+}
+
+/** Section headings are plain text; only the section body is board HTML. */
+function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}

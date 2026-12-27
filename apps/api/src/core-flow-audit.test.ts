@@ -23,7 +23,7 @@ const savedSearchId = '44444444-4444-4444-8444-444444444444';
 const searchId = '55555555-5555-4555-8555-555555555555';
 const resumeId = '66666666-6666-4666-8666-666666666666';
 
-function fakeDatabase() {
+function fakeDatabase(savedSearchRace = false) {
   const statements: string[] = [];
   const validSalary = {
     raw: 'INR 900000 per year',
@@ -107,7 +107,12 @@ function fakeDatabase() {
           return { rows: [], rowCount: 0 };
         if (text.includes('SELECT id FROM saved_leads'))
           return { rows: [{ id: leadId }], rowCount: 1 };
-        if (text.includes('UPDATE saved_searches')) return { rows: [], rowCount: 0 };
+        if (text.includes('UPDATE saved_searches')) {
+          // A concurrent rename wins the unique index after this update's
+          // NOT EXISTS check: Postgres answers 23505.
+          if (savedSearchRace) throw Object.assign(new Error('duplicate key'), { code: '23505' });
+          return { rows: [], rowCount: 0 };
+        }
         if (text.includes('SELECT id FROM saved_searches'))
           return { rows: [{ id: savedSearchId }], rowCount: 1 };
         if (text.includes('source_outcomes') && text.includes('totalRuns'))
@@ -171,8 +176,8 @@ function fakeDatabase() {
   return { database, statements };
 }
 
-async function authedApp(options?: Parameters<typeof createApp>[3]) {
-  const fake = fakeDatabase();
+async function authedApp(options?: Parameters<typeof createApp>[3], savedSearchRace = false) {
+  const fake = fakeDatabase(savedSearchRace);
   const app = await createApp(fake.database, origin, async () => true, options);
   const session = await app.inject({ method: 'GET', url: '/api/session', headers: { cookie } });
   assert.equal(session.json().authenticated, true);
@@ -422,6 +427,21 @@ test('manual lead save refuses a scheme-less link with 400, not a server fault',
       });
       assert.equal(refused.statusCode, 400, refused.body);
     }
+  } finally {
+    await app.close();
+  }
+});
+
+test('a saved-search rename losing the unique-index race is a 409, not a 500', async () => {
+  const { app, headers } = await authedApp(undefined, true);
+  try {
+    const response = await app.inject({
+      method: 'PATCH',
+      url: `/api/saved-searches/${savedSearchId}`,
+      headers,
+      payload: { name: 'Raced name' },
+    });
+    assert.equal(response.statusCode, 409, response.body);
   } finally {
     await app.close();
   }

@@ -28,32 +28,24 @@ export type AiRewriteEvaluation = {
 };
 
 const MAX_CANDIDATE_CHARS = 300;
-const MONTHS = [
-  'january',
-  'february',
-  'march',
-  'april',
-  'may',
-  'june',
-  'july',
-  'august',
-  'september',
-  'october',
-  'november',
-  'december',
-  'jan',
-  'feb',
-  'mar',
-  'apr',
-  'jun',
-  'jul',
-  'aug',
-  'sep',
-  'sept',
-  'oct',
-  'nov',
-  'dec',
+// Full and abbreviated forms of one month restate the same date, so
+// `Jan` in the source supports `January` in the rewrite (and the
+// reverse); a different month is still an invented date.
+const MONTH_FORMS: ReadonlyArray<readonly string[]> = [
+  ['january', 'jan'],
+  ['february', 'feb'],
+  ['march', 'mar'],
+  ['april', 'apr'],
+  ['may'],
+  ['june', 'jun'],
+  ['july', 'jul'],
+  ['august', 'aug'],
+  ['september', 'sep', 'sept'],
+  ['october', 'oct'],
+  ['november', 'nov'],
+  ['december', 'dec'],
 ];
+const MONTHS = MONTH_FORMS.flat();
 const UNSUPPORTED_CLAIMS = [
   'best',
   'world-class',
@@ -2255,6 +2247,10 @@ function inventedEntities(original: string, candidate: string): string[] {
   ];
   for (const [pattern, aliases] of currencyAliases)
     if (pattern.test(original)) for (const alias of aliases) supported.add(alias);
+  // Month forms restate each other the same way (`Jan` supports
+  // `January`); the expanded name is not a new entity.
+  for (const forms of MONTH_FORMS)
+    if (forms.some((form) => supported.has(form))) for (const form of forms) supported.add(form);
   const tokens = candidate.match(/[A-Za-z][A-Za-z0-9+#.-]*/g) ?? [];
   const invented: string[] = [];
   for (const [index, token] of tokens.entries()) {
@@ -2586,9 +2582,10 @@ export function evaluateAiRewrite(original: string, candidate: string): AiRewrit
   for (const currency of currenciesIn(text))
     if (!supportedCurrencies.has(currency))
       findings.push({ code: 'unsupported-claim', detail: 'currency' });
-  for (const month of MONTHS) {
-    if (containsPhrase(text, month) && !containsPhrase(original, month))
-      findings.push({ code: 'invented-date', detail: month });
+  for (const forms of MONTH_FORMS) {
+    const stated = forms.find((form) => containsPhrase(text, form));
+    if (stated && !forms.some((form) => containsPhrase(original, form)))
+      findings.push({ code: 'invented-date', detail: stated });
   }
   // Every email in the candidate must already be in the source; merely
   // repeating the source wording around a new address does not support it.

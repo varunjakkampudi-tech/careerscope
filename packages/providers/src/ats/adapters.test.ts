@@ -221,6 +221,95 @@ describe('lever', () => {
     const items = await leverAdapter.listBoard(board, context(impl), query());
     expect(items).toHaveLength(101);
   });
+
+  it('does not yield a posting twice when the board shifts between pages', async () => {
+    const page = Array.from({ length: 100 }, (_, i) => ({ ...posting, id: `p${i}` }));
+    let call = 0;
+    const impl: FetchLike = async () => {
+      call += 1;
+      const body =
+        call === 1
+          ? page
+          : [
+              { ...posting, id: 'p99' },
+              { ...posting, id: 'last' },
+            ];
+      return new Response(JSON.stringify(body), { status: 200 });
+    };
+    const items = await leverAdapter.listBoard(board, context(impl), query());
+    expect(items).toHaveLength(101);
+    expect(new Set(items.map((item) => item.id)).size).toBe(101);
+  });
+
+  it('keeps every stated location and never lets a blank one shadow the rest', () => {
+    const job = leverAdapter.toRawJob(
+      {
+        ...posting,
+        categories: { location: '  ', allLocations: ['Pune', ' pune ', 'Goa'] },
+      },
+      board,
+    )!;
+    expect(job.location).toBe('Pune / Goa');
+    const multi = leverAdapter.toRawJob(
+      { ...posting, categories: { location: 'Hyderabad', allLocations: ['Hyderabad', 'Pune'] } },
+      board,
+    )!;
+    expect(multi.location).toBe('Hyderabad / Pune');
+  });
+
+  it('falls back to the canonical Lever address for unsafe hosted or apply links', () => {
+    const job = leverAdapter.toRawJob(
+      { ...posting, hostedUrl: 'javascript:alert(1)', applyUrl: 'data:text/html,x' },
+      board,
+    )!;
+    expect(job.sourceUrl).toBe('https://jobs.lever.co/matchgroup/a1b2c3');
+    expect(job.applyUrl).toBe(job.sourceUrl);
+    const credentialed = leverAdapter.toRawJob(
+      { ...posting, applyUrl: 'https://user:pass@example.test/apply' },
+      board,
+    )!;
+    expect(credentialed.applyUrl).toBe(posting.hostedUrl);
+  });
+
+  it('drops negative or non-finite salary bounds but keeps an explicit zero', () => {
+    const job = leverAdapter.toRawJob(
+      {
+        ...posting,
+        salaryRange: { interval: 'per-year-salary', currency: 'USD', min: -5, max: 0 },
+      },
+      board,
+    )!;
+    expect(job.salaryMin).toBeUndefined();
+    expect(job.salaryMax).toBe(0);
+    expect(job.compensationComponents).toEqual([
+      { kind: 'base', min: null, max: 0, currency: 'USD', period: 'year' },
+    ]);
+    const unreadable = leverAdapter.toRawJob(
+      {
+        ...posting,
+        salaryRange: { interval: 'per-year-salary', currency: 'USD', min: Number.NaN },
+      },
+      board,
+    )!;
+    expect(unreadable.salaryMin).toBeUndefined();
+    expect(unreadable.compensationComponents).toBeUndefined();
+  });
+
+  it('escapes section headings, trims the workplace type and rejects blank titles', () => {
+    const job = leverAdapter.toRawJob(
+      {
+        ...posting,
+        workplaceType: ' Remote ',
+        lists: [{ text: '<script>alert(1)</script>Requirements & skills', content: '<li>a</li>' }],
+      },
+      board,
+    )!;
+    expect(job.isRemote).toBe(true);
+    expect(job.description).toContain(
+      '<h3>&lt;script&gt;alert(1)&lt;/script&gt;Requirements &amp; skills</h3><li>a</li>',
+    );
+    expect(leverAdapter.toRawJob({ ...posting, text: '   ' }, board)).toBeNull();
+  });
 });
 
 /* -------------------------------------------------------------------------- */

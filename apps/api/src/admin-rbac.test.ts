@@ -1948,3 +1948,86 @@ test('erasure scrubs the erased reporter text and profile hide', async () => {
     await app.close();
   }
 });
+
+test('unstorable text in moderation and privacy bodies is a 400, never a stored 500', async () => {
+  const { app, state, headers } = await harness();
+  try {
+    // A NUL cannot live in a Postgres text column; the schema must refuse
+    // it up front instead of failing the insert as a server fault.
+    const nulReport = await app.inject({
+      method: 'POST',
+      url: '/api/moderation/reports',
+      headers,
+      payload: { ...report, details: 'fee\u0000demand' },
+    });
+    assert.equal(nulReport.statusCode, 400, nulReport.body);
+    assert.equal(state.cases.size, 0);
+    const nulPrivacy = await app.inject({
+      method: 'POST',
+      url: '/api/account/privacy-requests',
+      headers,
+      payload: { type: 'access', details: 'my\u0000data' },
+    });
+    assert.equal(nulPrivacy.statusCode, 400, nulPrivacy.body);
+    assert.equal(state.privacy.length, 0);
+    // A lone surrogate is equally unstorable.
+    const surrogate = await app.inject({
+      method: 'POST',
+      url: '/api/account/privacy-requests',
+      headers,
+      payload: { type: 'access', details: 'my\ud800data' },
+    });
+    assert.equal(surrogate.statusCode, 400, surrogate.body);
+    assert.equal(state.privacy.length, 0);
+  } finally {
+    await app.close();
+  }
+});
+
+test('a privacy decision refuses fields that do not match the request type', async () => {
+  const { app, state, headers } = await harness();
+  try {
+    await app.inject({
+      method: 'POST',
+      url: '/api/account/privacy-requests',
+      headers,
+      payload: { type: 'access' },
+    });
+    const id = state.privacy[0]!.id;
+    state.role = 'admin';
+    await app.inject({
+      method: 'POST',
+      url: `/api/admin/privacy-requests/${id}/decision`,
+      headers,
+      payload: { action: 'start' },
+    });
+    // A profile patch on an access request must not be silently ignored
+    // while the request completes as if the correction had been applied.
+    const patched = await app.inject({
+      method: 'POST',
+      url: `/api/admin/privacy-requests/${id}/decision`,
+      headers,
+      payload: { action: 'complete', profilePatch: { location: 'Hyderabad' } },
+    });
+    assert.equal(patched.statusCode, 409, patched.body);
+    assert.equal(state.privacy[0]!.status, 'in_progress');
+    const confirmed = await app.inject({
+      method: 'POST',
+      url: `/api/admin/privacy-requests/${id}/decision`,
+      headers,
+      payload: { action: 'complete', confirmErasure: true },
+    });
+    assert.equal(confirmed.statusCode, 409, confirmed.body);
+    assert.equal(state.privacy[0]!.status, 'in_progress');
+    // The matching decision still completes.
+    const completed = await app.inject({
+      method: 'POST',
+      url: `/api/admin/privacy-requests/${id}/decision`,
+      headers,
+      payload: { action: 'complete' },
+    });
+    assert.equal(completed.statusCode, 200, completed.body);
+  } finally {
+    await app.close();
+  }
+});

@@ -47,6 +47,7 @@ function fakeDatabase() {
     entries: new Map<string, Entry>(),
     audit: [] as Array<{ action: string; metadata: string }>,
     publicSql: [] as string[],
+    slugRace: false,
   };
   const view = (row: Entry) => ({
     id: row.id,
@@ -80,6 +81,9 @@ function fakeDatabase() {
       return { rows: found ? [{ id: found.id }] : [], rowCount: found ? 1 : 0 };
     }
     if (sql.includes('INSERT INTO content_entries')) {
+      // A concurrent create of the same slug wins the unique index after
+      // this request's pre-check read: Postgres answers 23505.
+      if (state.slugRace) throw Object.assign(new Error('duplicate key'), { code: '23505' });
       const row: Entry = {
         id: params[0] as string,
         slug: params[1] as string,
@@ -611,6 +615,41 @@ test('a withdrawn guide scheduled again stays private until the schedule is due'
     assert.equal(due.statusCode, 200);
     assert.equal(due.json().guide.title, 'Reading a job description, restored');
     assert.equal(due.json().guide.publishedVersion, 2);
+  } finally {
+    await app.close();
+  }
+});
+
+test('unstorable content text is a 400 and a slug race is the same 409 as the pre-check', async () => {
+  const { app, headers, state } = await authedApp();
+  try {
+    const nulTitle = await app.inject({
+      method: 'POST',
+      url: '/api/admin/content',
+      headers,
+      payload: { ...draft, title: 'Reading\u0000a job description' },
+    });
+    assert.equal(nulTitle.statusCode, 400, nulTitle.body);
+    const nulParagraph = await app.inject({
+      method: 'POST',
+      url: '/api/admin/content',
+      headers,
+      payload: {
+        ...draft,
+        sections: [{ heading: 'Start', paragraphs: ['weekly\u0000work'] }],
+      },
+    });
+    assert.equal(nulParagraph.statusCode, 400, nulParagraph.body);
+    assert.equal(state.entries.size, 0);
+
+    state.slugRace = true;
+    const raced = await app.inject({
+      method: 'POST',
+      url: '/api/admin/content',
+      headers,
+      payload: draft,
+    });
+    assert.equal(raced.statusCode, 409, raced.body);
   } finally {
     await app.close();
   }
