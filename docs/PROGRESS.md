@@ -64,6 +64,19 @@ deterministic-v7/weights-v7 with weights unchanged (7.05); and
 referral directory, profile and thread load errors carry a retry
 control, with a visible updating indicator and refresh-error
 labelling over previous directory results in en/te/hi (14.04).
+Exact-head CI on the 20:52 head `e7db996e` is green (run
+51988216066: Quality gates and Services/integration/browser suites
+success, Production image build skipped). The 2026-12-27 00:52 batch
+fixed further reproduced defects without promotion: subdivision
+timezone narrowing extends to Mexico, Brazil and Indonesia
+state/province names with collision exclusions, scoring version
+deterministic-v8/weights-v8 with weights unchanged (7.05); percent
+and currency rewrite claims now bind to their subject and occurrence
+like multiplier/ordinal claims, including bound, coordinated,
+elliptical and range forms (10.07); and the referral directory panel
+has server-rendered component tests for its success, refresh-error,
+retrying, load-error and empty states, with stale directory copy
+corrected in en/te/hi (14.04).
 7.03 experience matching and 7.04 education
 eligibility are promoted under delegated acceptance (labelled synthetic
 corpus limit recorded, as for 7.08). 7.06 industry fit stays partial:
