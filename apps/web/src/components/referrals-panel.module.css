@@ -52,8 +52,16 @@
   color: var(--muted);
   overflow-wrap: anywhere;
 }
+.row > * {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
 .badge {
   composes: pill from '../styles/pill.module.css';
+  /* A long company domain must wrap inside the card, not force
+     horizontal overflow on a narrow viewport. */
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 .meta {
   display: grid;
@@ -68,6 +76,7 @@
 .meta dd {
   margin: 2px 0 0;
   font-weight: 600;
+  overflow-wrap: anywhere;
 }
 .list {
   display: grid;

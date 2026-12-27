@@ -905,6 +905,11 @@ h3 {
   border-top: 1px solid var(--border);
   padding: 18px 22px;
 }
+/* Trust evidence can embed a long domain; wrap it instead of letting
+   the card clip it on a narrow viewport. */
+.job-trust-list {
+  overflow-wrap: anywhere;
+}
 .job-links {
   display: flex;
   gap: 22px;

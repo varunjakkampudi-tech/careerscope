@@ -535,8 +535,12 @@ function JobSearchWorkspace() {
         next?.focus();
       } else if (event.key === 'n' && resultPageWindow.page < resultPageWindow.pageCount) {
         updatePage(resultPageWindow.page + 1);
+        // The focused card summary unmounts with the old page; land
+        // focus on the page status instead of dropping it to <body>.
+        pageStatusRef.current?.focus();
       } else if (event.key === 'p' && resultPageWindow.page > 1) {
         updatePage(resultPageWindow.page - 1);
+        pageStatusRef.current?.focus();
       }
     }
     window.addEventListener('keydown', onKeyDown);
@@ -1302,7 +1306,7 @@ function JobSearchWorkspace() {
                     {localizedValue(
                       locale,
                       'showingResults',
-                      `${jobs.length} / ${filteredResults.total}`,
+                      `${resultPageWindow.firstItem}–${resultPageWindow.lastItem} / ${filteredResults.total}`,
                     )}
                   </p>
                   {filteredResults.unknownExcluded > 0 && (
@@ -1516,7 +1520,7 @@ function JobSearchWorkspace() {
                               {t('jobTrustHeading')}
                               {trust.level === 'review' ? ` — ${t('jobTrustReview')}` : ''}
                             </h4>
-                            <ul lang="en">
+                            <ul lang="en" className="job-trust-list">
                               {trust.observations.map((o) => (
                                 <li key={o.code}>{o.message}</li>
                               ))}
