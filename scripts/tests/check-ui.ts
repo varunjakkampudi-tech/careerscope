@@ -2689,7 +2689,7 @@ try {
         });
         await page
           .getByRole('alert')
-          .filter({ hasText: 'Service temporarily unavailable. Please try again shortly.' })
+          .filter({ hasText: 'The service is temporarily unavailable. Please try again shortly.' })
           .waitFor();
         await page.unroute('**/api/profile/photo', failUpload);
         assert.equal(await new ProfilePhotoRepository(database).get(profileOwnerId), null);
@@ -5732,7 +5732,7 @@ try {
       await page
         .getByRole('alert')
         .getByText(
-          'Could not export this search. Service temporarily unavailable. Please try again shortly.',
+          'Could not export this search. The service is temporarily unavailable. Please try again shortly.',
           {
             exact: true,
           },
@@ -5798,7 +5798,7 @@ try {
       await page.getByText('Download started.', { exact: true }).waitFor();
       await page
         .getByText(
-          'Could not export this search. Service temporarily unavailable. Please try again shortly.',
+          'Could not export this search. The service is temporarily unavailable. Please try again shortly.',
           { exact: true },
         )
         .waitFor({ state: 'hidden' });
@@ -5916,7 +5916,9 @@ try {
       page.once('dialog', (dialog) => dialog.accept());
       await cancellation.click();
       await page
-        .getByText('Service temporarily unavailable. Please try again shortly.', { exact: true })
+        .getByText('The service is temporarily unavailable. Please try again shortly.', {
+          exact: true,
+        })
         .waitFor();
       await page.getByText('Search in progress', { exact: true }).waitFor();
       assert.equal(await cancellation.isEnabled(), true);
@@ -6066,7 +6068,7 @@ try {
       // regression to a bare `{error.message}` fails here.
       await savedJob
         .getByText(
-          'Could not save this job. Service temporarily unavailable. Please try again shortly.',
+          'Could not save this job. The service is temporarily unavailable. Please try again shortly.',
           { exact: true },
         )
         .waitFor();
@@ -7778,9 +7780,9 @@ try {
       // another owner's run must each reach this view's real error state —
       // never a crash, a blank screen, or somebody else's results.
       for (const [label, runId, message] of [
-        ['malformed', 'not-a-uuid', 'Check the fields and try again.'],
-        ['unknown', randomUUID(), 'Request failed. Please try again.'],
-        ['foreign-owner', foreignRun.id, 'Request failed. Please try again.'],
+        ['malformed', 'not-a-uuid', 'Check the information and try again.'],
+        ['unknown', randomUUID(), 'This item is unavailable. It may have been removed.'],
+        ['foreign-owner', foreignRun.id, 'This item is unavailable. It may have been removed.'],
       ] as const) {
         await settled(`run ${label}`);
         await page.goto(`${origin}/jobs?run=${runId}`);
@@ -7799,14 +7801,26 @@ try {
       }
       // The same, for the lead parameter on both screens that accept it.
       for (const [route, heading, label, leadParam, message] of [
-        ['/saved', 'Saved Leads', 'malformed', 'not-a-uuid', 'Check the fields and try again.'],
-        ['/saved', 'Saved Leads', 'unknown', randomUUID(), 'Request failed. Please try again.'],
+        [
+          '/saved',
+          'Saved Leads',
+          'malformed',
+          'not-a-uuid',
+          'Check the information and try again.',
+        ],
+        [
+          '/saved',
+          'Saved Leads',
+          'unknown',
+          randomUUID(),
+          'This item is unavailable. It may have been removed.',
+        ],
         [
           '/applications',
           'Applications',
           'foreign-owner',
           foreignLead.id,
-          'Request failed. Please try again.',
+          'This item is unavailable. It may have been removed.',
         ],
       ] as const) {
         await settled(`lead ${label}`);

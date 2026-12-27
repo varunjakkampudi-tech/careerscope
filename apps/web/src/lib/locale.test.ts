@@ -195,6 +195,30 @@ test('account-security API error categories are localized with a generic unknown
   assert.equal(localizedApiErrorMessage('en', 599), localizedText('en', 'apiErrorDefault'));
 });
 
+test('generic error detail copy is exact and never account-security specific', () => {
+  // The browser acceptance checks assert these exact English strings at
+  // converted error-detail sites (search export/cancel, save job, photo
+  // upload, malformed/unknown deep links); a wording drift here must fail
+  // in unit tests, not only in the browser suite.
+  assert.equal(
+    localizedErrorDetail('en', { status: 503 }),
+    'The service is temporarily unavailable. Please try again shortly.',
+  );
+  assert.equal(localizedErrorDetail('en', { status: 400 }), 'Check the information and try again.');
+  assert.equal(
+    localizedErrorDetail('en', { status: 404 }),
+    'This item is unavailable. It may have been removed.',
+  );
+  // localizedErrorDetail serves every surface, so the 404 copy must not
+  // name the account-security screen it was first written for.
+  for (const locale of interfaceLocales) {
+    const detail = localizedErrorDetail(locale, { status: 404 })!;
+    assert.ok(!detail.includes('account-security'), locale);
+    assert.ok(!detail.includes('ఖాతా-భద్రత'), locale);
+    assert.ok(!detail.includes('खाता-सुरक्षा'), locale);
+  }
+});
+
 test('known conflict codes localise by code, with English matching the API client copy', () => {
   // English must stay byte-identical to CONFLICT_MESSAGES in api.ts, so a
   // conflict reads the same in English whichever path surfaces it.

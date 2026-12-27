@@ -142,10 +142,27 @@ Lever hardening classes — duplicate postings, blank fields shadowing
 readable alternatives, unsafe or credential-bearing links, negative
 salary bounds and non-string payload fields — while every provider
 stays disabled under the permitted-use gate (5.03/5.05). Exact-head
-CI for the 20:52 develop head `573ce9d2` and the promoted main head
-`9df70180` could not be read in this batch (unauthenticated Actions
-API rate limit exhausted on the shared egress address), so neither
-head is claimed green and no main sync was attempted.
+CI on the 20:52 develop head `573ce9d2` (run 52136599131) and on the
+00:52 develop head `e56aef77` (run 52163168701) both failed the
+browser, axe, keyboard and responsive step; the `e56aef77` annotation
+shows the search-export error assertion timing out because the
+localised error detail now reads "The service is temporarily
+unavailable." where the browser check still expected the previous
+client wording. Exact-head CI on the promoted main head `9df70180`
+is green (run 52130900917; Quality gates and
+Services/integration/browser suites success, Production image build
+skipped). The 2026-12-28 04:52 batch fixed that browser failure
+without promotion or weakening any check: every browser assertion
+that still expected the previous English client wording at a
+localised error-detail site (search export and cancel, save job,
+profile-photo upload, malformed and unknown deep links) now asserts
+the exact catalogue wording the interface renders, the generic 404
+catalogue message no longer names the account-security screen on
+unrelated surfaces (Telugu/Hindi strings machine-drafted, native
+review outstanding), and a unit test pins the exact English detail
+strings so wording drift fails before the browser suite. Counts are
+unchanged pending exact-head green CI on the fixed develop head; no
+main sync was attempted.
 7.03 experience matching and 7.04 education
 eligibility are promoted under delegated acceptance (labelled synthetic
 corpus limit recorded, as for 7.08). 7.06 industry fit stays partial:
