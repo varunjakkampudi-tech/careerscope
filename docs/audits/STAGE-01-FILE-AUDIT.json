@@ -2955,10 +2955,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "2026-12-25 batch (0452) review refresh: audited items 7.14/7.15/7.16, 10.15, 11.10/11.11, 8.11/9.10/9.14 and docs truthfulness (22.10/22.12/22.15); defect fixes with focused tests, counts unchanged 179/328 pending exact-head CI on integrated head.",
-      "evidence": "Focused worker suites + coordinator integration checks recorded in checkpoint-2026-12-25-0452; exact-head CI pending on integrated head.",
-      "reviewer": "Muse (2026-12-25 batch 0452, local review)",
-      "sha256": "16114401a57afc34311c27e358fe42372e07d5af3c73b6a3c63109adbeeb54ff",
+      "observations": "2026-12-25 batch (0452) review refresh: audited items 7.14/7.15/7.16, 10.15, 11.10/11.11, 8.11/9.10/9.14 and docs truthfulness (22.10/22.12/22.15); defect fixes with focused tests, counts unchanged 179/328 pending exact-head CI on integrated head. Re-reviewed 2026-12-27 12:52 batch (10.07 bound-drop and date-year anti-invention, 5.14 page-range announcement and keyboard paging focus, 8.11/14.04 long-domain wrapping; 181/328, no promotion, registration closed). No finding.",
+      "evidence": "Batch 2026-12-27 12:52 targeted tests and full npm run check (see checkpoint); exact-head CI pending for this batch head.",
+      "reviewer": "Muse (2026-12-27 12:52 batch)",
+      "sha256": "e1d0d7fd629a199a8d179aa42130c16cdc8e1a7fd7af4a4a4e5123dbbef69b47",
       "history": [
         {
           "observations": "Batch 7 Stage 17-19 / Batch 6 audit change reviewed in this change; see docs/ALL-STAGES-PLAN.md.",
@@ -3039,7 +3039,13 @@
           "sha256": "e9dff0a05dbfac3441d62a7d74d217d0645feb339fa50047426dae50051575f9"
         },
         "2026-12-22 Batch 168 five-agent merge review refresh",
-        "2026-12-25 batch 0452 review refresh"
+        "2026-12-25 batch 0452 review refresh",
+        {
+          "observations": "2026-12-25 batch (0452) review refresh: audited items 7.14/7.15/7.16, 10.15, 11.10/11.11, 8.11/9.10/9.14 and docs truthfulness (22.10/22.12/22.15); defect fixes with focused tests, counts unchanged 179/328 pending exact-head CI on integrated head.",
+          "evidence": "Focused worker suites + coordinator integration checks recorded in checkpoint-2026-12-25-0452; exact-head CI pending on integrated head.",
+          "reviewer": "Muse (2026-12-25 batch 0452, local review)",
+          "sha256": "16114401a57afc34311c27e358fe42372e07d5af3c73b6a3c63109adbeeb54ff"
+        }
       ]
     },
     {
@@ -3407,10 +3413,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Batch 138 change reviewed 2026-12-22: apps/web/src/components/account-security.module.css (hero photo/tablet regime/route width and empty-state polish); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 138.",
-      "evidence": "Focused tests, typecheck, lint, format and traceability checks for Batch 138 recorded in docs/PROGRESS.md; exact-head CI pending.",
-      "reviewer": "Muse (Batch 138, local review)",
-      "sha256": "a246e73217cdb5a20ef9128966a8934f077597502472e4dd9513a4859b28ad94",
+      "observations": "Batch 138 change reviewed 2026-12-22: apps/web/src/components/account-security.module.css (hero photo/tablet regime/route width and empty-state polish); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 138. Re-reviewed 2026-12-27 16:52 batch (6.08 scam-warning laundering, 7.05 junior/intern title marker, public skip link and long-string wrap; 181/328, no promotion, registration closed). No finding.",
+      "evidence": "Batch 2026-12-27 16:52 targeted tests, domain suite and full npm run check (see checkpoint); exact-head CI pending.",
+      "reviewer": "Muse (2026-12-27 16:52 batch)",
+      "sha256": "616eef163cdb48511458fa779411c805d8d4657bed0db770e78141cc5aec584e",
       "history": [
         {
           "observations": "Read the complete account security styles. The panel is bounded and centered, mobile padding adapts, and buttons retain 44px minimum height.",
@@ -3423,6 +3429,12 @@
           "evidence": "Focused tests, typecheck, lint, format and traceability checks for Batch 109; exact-head CI pending.",
           "reviewer": "Muse (Batch 109, local review)",
           "sha256": "e76e689144071af77980d205f398ab49b6c6c3ce571fc73539e8406aeee1d133"
+        },
+        {
+          "observations": "Batch 138 change reviewed 2026-12-22: apps/web/src/components/account-security.module.css (hero photo/tablet regime/route width and empty-state polish); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 138.",
+          "evidence": "Focused tests, typecheck, lint, format and traceability checks for Batch 138 recorded in docs/PROGRESS.md; exact-head CI pending.",
+          "reviewer": "Muse (Batch 138, local review)",
+          "sha256": "a246e73217cdb5a20ef9128966a8934f077597502472e4dd9513a4859b28ad94"
         }
       ]
     },
@@ -3993,10 +4005,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Batch 93 change reviewed 2026-12-21: apps/web/src/components/insights-admin.module.css (17.02 shared status pill system and spacing tokens); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 93. Batch 165 merge: changed content reviewed in five-agent pass (followUps UI, exact-selected UI, core flow, SEO, visual baselines). Batch 166 five-agent merge re-reviewed 2026-12-22.",
-      "evidence": "Batch 165 agent reports + focused tests; SHA-256 records reviewed bytes.",
-      "reviewer": "Muse (Batch 165 merge review)",
-      "sha256": "2c20e3b375304b6035bd0ed94b38077442a44aee7807bdd0b2dde6c2c745d9cf",
+      "observations": "Batch 93 change reviewed 2026-12-21: apps/web/src/components/insights-admin.module.css (17.02 shared status pill system and spacing tokens); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 93. Batch 165 merge: changed content reviewed in five-agent pass (followUps UI, exact-selected UI, core flow, SEO, visual baselines). Batch 166 five-agent merge re-reviewed 2026-12-22. Re-reviewed 2026-12-27 16:52 batch (6.08 scam-warning laundering, 7.05 junior/intern title marker, public skip link and long-string wrap; 181/328, no promotion, registration closed). No finding.",
+      "evidence": "Batch 2026-12-27 16:52 targeted tests, domain suite and full npm run check (see checkpoint); exact-head CI pending.",
+      "reviewer": "Muse (2026-12-27 16:52 batch)",
+      "sha256": "82aceff1ce6b86934b6aeb5e0436ccb1d67bcd49a7ad4a41dc2a01a2500652c6",
       "history": [
         {
           "observations": "Batch 43 change reviewed 2026-12-21: application email classification (12.14, POST /api/account/email-classification deterministic phrase table over candidate-pasted text, eight categories with confidence/signals, unclear/tied = other + needsReview) and interview/rejection/offer detection (12.15, per-event confidence, explicit dates/times, link hosts only, action/deadline flags, suggested status only ever applied by candidate approval on the lead; pasted text and result never stored, no mailbox read; applications panel en/te/hi, te/hi not native-reviewed); 12.14/12.15 not-started to partial, no promotion pending exact-head CI and owner acceptance.",
@@ -4010,6 +4022,12 @@
           "evidence": "Focused tests pass (66: locale catalogue incl. new skills/assistant keys en/te/hi and honest AI-off copy, api preview inventing no skills data/refusing study-plan writes/reporting AI off, command palette; 56: release generators at batches 34-83, localization-coverage pinning zero debt, traceability), build:core, full unit suite 896/896 (umask 022, incl. isolation scan of 210 test files + secrets check of 820 text files), domain 1076/1076, typecheck incl. test types (151 files), lint 0 errors (8 pre-existing warnings), format:check, traceability/localization (0 baseline)/privacy/architecture/eol/requirements/migrations/scheduled-checks checks, file audit 826 tracked; contract:check needs explicit --base/--head inputs and no route/OpenAPI surface changed; exact-head CI pending for Batch 83.",
           "reviewer": "Muse (Batch 83, local review)",
           "sha256": "f03843bb161d88e302a5a65993fc9eca1b6c65656ac29afe969e72c45ac654ea"
+        },
+        {
+          "observations": "Batch 93 change reviewed 2026-12-21: apps/web/src/components/insights-admin.module.css (17.02 shared status pill system and spacing tokens); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 93. Batch 165 merge: changed content reviewed in five-agent pass (followUps UI, exact-selected UI, core flow, SEO, visual baselines). Batch 166 five-agent merge re-reviewed 2026-12-22.",
+          "evidence": "Batch 165 agent reports + focused tests; SHA-256 records reviewed bytes.",
+          "reviewer": "Muse (Batch 165 merge review)",
+          "sha256": "2c20e3b375304b6035bd0ed94b38077442a44aee7807bdd0b2dde6c2c745d9cf"
         }
       ]
     },
@@ -4494,10 +4512,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Public landing at root + sign-in moved to /sign-in reviewed 2026-12-22: registration stays closed, SEO canonical/robots/sitemap for root, launch-critical doc; focused tests (public-routes, registration-disabled, unauthorized-access), typecheck, web lint, localization, traceability, web build and visual baselines (18 new public-home, sign-in screens 0 changed pixels at /sign-in) recorded in commit; exact-head CI pending, local only. Re-reviewed 2026-12-25 re-audit batch: 7.03/7.04 promoted to 179/328 on exact-head CI green e8e0264 (7.06 excluded, native review outstanding); durable global AI budget counter (migration 0040) enforced atomically across restart/processes; CSR1-to-CSR2 resumable re-encryption job; retry-failed-sources excludes suspended/permission-pending. Registration closed, no auto-apply. No finding.",
-      "evidence": "Focused tests/build/visual evidence in commit; SHA-256 records reviewed bytes.",
-      "reviewer": "Muse (2026-12-25 re-audit batch)",
-      "sha256": "3e5afcb3ebcd3c79e9456233fe8dc7d991f7b70691e5a1ec67480a092835ee4f",
+      "observations": "Public landing at root + sign-in moved to /sign-in reviewed 2026-12-22: registration stays closed, SEO canonical/robots/sitemap for root, launch-critical doc; focused tests (public-routes, registration-disabled, unauthorized-access), typecheck, web lint, localization, traceability, web build and visual baselines (18 new public-home, sign-in screens 0 changed pixels at /sign-in) recorded in commit; exact-head CI pending, local only. Re-reviewed 2026-12-25 re-audit batch: 7.03/7.04 promoted to 179/328 on exact-head CI green e8e0264 (7.06 excluded, native review outstanding); durable global AI budget counter (migration 0040) enforced atomically across restart/processes; CSR1-to-CSR2 resumable re-encryption job; retry-failed-sources excludes suspended/permission-pending. Registration closed, no auto-apply. No finding. Re-reviewed 2026-12-27 12:52 batch (10.07 bound-drop and date-year anti-invention, 5.14 page-range announcement and keyboard paging focus, 8.11/14.04 long-domain wrapping; 181/328, no promotion, registration closed). No finding.",
+      "evidence": "Batch 2026-12-27 12:52 targeted tests and full npm run check (see checkpoint); exact-head CI pending for this batch head.",
+      "reviewer": "Muse (2026-12-27 12:52 batch)",
+      "sha256": "98cb52628d451cbc924f821a707d23b80ce5f48f1d8d84f0b3e775ae00df9e7c",
       "history": [
         {
           "observations": "Batch 82 change reviewed 2026-12-21: apps/web/src/components/job-search-view.tsx (17.13/17.14/17.15 remaining localization debt cleared to zero); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 82.",
@@ -4633,6 +4651,12 @@
           "evidence": "Focused tests, typecheck, lint, format and traceability checks for Batch 128 recorded in docs/PROGRESS.md; exact-head CI pending.",
           "reviewer": "Muse (Batch 128, local review)",
           "sha256": "77b2a2cc28a9e4e1cdb47b367b3eb411edd8fa134fd20807c4f3a5bd4cadda5c"
+        },
+        {
+          "observations": "Public landing at root + sign-in moved to /sign-in reviewed 2026-12-22: registration stays closed, SEO canonical/robots/sitemap for root, launch-critical doc; focused tests (public-routes, registration-disabled, unauthorized-access), typecheck, web lint, localization, traceability, web build and visual baselines (18 new public-home, sign-in screens 0 changed pixels at /sign-in) recorded in commit; exact-head CI pending, local only. Re-reviewed 2026-12-25 re-audit batch: 7.03/7.04 promoted to 179/328 on exact-head CI green e8e0264 (7.06 excluded, native review outstanding); durable global AI budget counter (migration 0040) enforced atomically across restart/processes; CSR1-to-CSR2 resumable re-encryption job; retry-failed-sources excludes suspended/permission-pending. Registration closed, no auto-apply. No finding.",
+          "evidence": "Focused tests/build/visual evidence in commit; SHA-256 records reviewed bytes.",
+          "reviewer": "Muse (2026-12-25 re-audit batch)",
+          "sha256": "3e5afcb3ebcd3c79e9456233fe8dc7d991f7b70691e5a1ec67480a092835ee4f"
         }
       ]
     },
@@ -5013,10 +5037,18 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Reviewed 2026-12-23 Fresh Path integration finish: new file from slices A-F / stitch visual regime, content read and re-attested after baseline recapture and full local gates; registration closed, checklist stays 174/328.",
-      "evidence": "Visual compare 0 diff (1020 standard + 9 stitch core); unit/domain/lint/format/typecheck/traceability/localization/privacy/secrets gates pass locally; exact-head CI pending.",
-      "reviewer": "Muse (2026-12-23 Fresh Path integration finish)",
-      "sha256": "5522d9b95bf26affb6aeea04125a956f771259317e4832f82882fa93abb66100"
+      "observations": "Reviewed 2026-12-23 Fresh Path integration finish: new file from slices A-F / stitch visual regime, content read and re-attested after baseline recapture and full local gates; registration closed, checklist stays 174/328. Re-reviewed 2026-12-27 16:52 batch (6.08 scam-warning laundering, 7.05 junior/intern title marker, public skip link and long-string wrap; 181/328, no promotion, registration closed). No finding.",
+      "evidence": "Batch 2026-12-27 16:52 targeted tests, domain suite and full npm run check (see checkpoint); exact-head CI pending.",
+      "reviewer": "Muse (2026-12-27 16:52 batch)",
+      "sha256": "abb2d75f4ae3abcd5ab8bba63745c42d863e7daa2b39bc8243cb5846cae70fdd",
+      "history": [
+        {
+          "observations": "Reviewed 2026-12-23 Fresh Path integration finish: new file from slices A-F / stitch visual regime, content read and re-attested after baseline recapture and full local gates; registration closed, checklist stays 174/328.",
+          "evidence": "Visual compare 0 diff (1020 standard + 9 stitch core); unit/domain/lint/format/typecheck/traceability/localization/privacy/secrets gates pass locally; exact-head CI pending.",
+          "reviewer": "Muse (2026-12-23 Fresh Path integration finish)",
+          "sha256": "5522d9b95bf26affb6aeea04125a956f771259317e4832f82882fa93abb66100"
+        }
+      ]
     },
     {
       "path": "apps/web/src/components/public-landing.module.css",
@@ -5037,10 +5069,18 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Public landing at root + sign-in moved to /sign-in reviewed 2026-12-22: registration stays closed, SEO canonical/robots/sitemap for root, launch-critical doc; focused tests (public-routes, registration-disabled, unauthorized-access), typecheck, web lint, localization, traceability, web build and visual baselines (18 new public-home, sign-in screens 0 changed pixels at /sign-in) recorded in commit; exact-head CI pending, local only. Batch 166 five-agent merge re-reviewed 2026-12-22. Re-reviewed 2026-12-23 Fresh Path integration finish (slices A-F merged at 49067dad, registration closed, checklist stays 174/328): content re-attested after visual baseline recapture (1020 standard + 9 stitch core, compare 0 diff) and full local gates (unit, domain, lint, format, typecheck, traceability, localization, privacy, secrets).",
-      "evidence": "Focused tests/build/visual evidence in commit; SHA-256 records reviewed bytes.",
-      "reviewer": "Muse (2026-12-23 Fresh Path integration finish)",
-      "sha256": "853dee4233465ceaef9830a3af23e4f57fb1eb2f5c9570dcb5a411bcf840fff2"
+      "observations": "Public landing at root + sign-in moved to /sign-in reviewed 2026-12-22: registration stays closed, SEO canonical/robots/sitemap for root, launch-critical doc; focused tests (public-routes, registration-disabled, unauthorized-access), typecheck, web lint, localization, traceability, web build and visual baselines (18 new public-home, sign-in screens 0 changed pixels at /sign-in) recorded in commit; exact-head CI pending, local only. Batch 166 five-agent merge re-reviewed 2026-12-22. Re-reviewed 2026-12-23 Fresh Path integration finish (slices A-F merged at 49067dad, registration closed, checklist stays 174/328): content re-attested after visual baseline recapture (1020 standard + 9 stitch core, compare 0 diff) and full local gates (unit, domain, lint, format, typecheck, traceability, localization, privacy, secrets). Re-reviewed 2026-12-27 16:52 batch (6.08 scam-warning laundering, 7.05 junior/intern title marker, public skip link and long-string wrap; 181/328, no promotion, registration closed). No finding.",
+      "evidence": "Batch 2026-12-27 16:52 targeted tests, domain suite and full npm run check (see checkpoint); exact-head CI pending.",
+      "reviewer": "Muse (2026-12-27 16:52 batch)",
+      "sha256": "1c20cb4e80016cce3e2e512647df48517d7dbdb055e7212bbd248324cca499b5",
+      "history": [
+        {
+          "observations": "Public landing at root + sign-in moved to /sign-in reviewed 2026-12-22: registration stays closed, SEO canonical/robots/sitemap for root, launch-critical doc; focused tests (public-routes, registration-disabled, unauthorized-access), typecheck, web lint, localization, traceability, web build and visual baselines (18 new public-home, sign-in screens 0 changed pixels at /sign-in) recorded in commit; exact-head CI pending, local only. Batch 166 five-agent merge re-reviewed 2026-12-22. Re-reviewed 2026-12-23 Fresh Path integration finish (slices A-F merged at 49067dad, registration closed, checklist stays 174/328): content re-attested after visual baseline recapture (1020 standard + 9 stitch core, compare 0 diff) and full local gates (unit, domain, lint, format, typecheck, traceability, localization, privacy, secrets).",
+          "evidence": "Focused tests/build/visual evidence in commit; SHA-256 records reviewed bytes.",
+          "reviewer": "Muse (2026-12-23 Fresh Path integration finish)",
+          "sha256": "853dee4233465ceaef9830a3af23e4f57fb1eb2f5c9570dcb5a411bcf840fff2"
+        }
+      ]
     },
     {
       "path": "apps/web/src/components/public-page.module.css",
@@ -5111,10 +5151,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Public landing at root + sign-in moved to /sign-in reviewed 2026-12-22: registration stays closed, SEO canonical/robots/sitemap for root, launch-critical doc; focused tests (public-routes, registration-disabled, unauthorized-access), typecheck, web lint, localization, traceability, web build and visual baselines (18 new public-home, sign-in screens 0 changed pixels at /sign-in) recorded in commit; exact-head CI pending, local only. Re-reviewed 2026-12-23 Fresh Path integration finish (slices A-F merged at 49067dad, registration closed, checklist stays 174/328): content re-attested after visual baseline recapture (1020 standard + 9 stitch core, compare 0 diff) and full local gates (unit, domain, lint, format, typecheck, traceability, localization, privacy, secrets). Re-reviewed 2026-12-25 audit-fix batch: sign-in closed copy corrected to sign-in wording (en/te/hi), features closing CTA no longer self-links, AI settlement reconciliation with drift alerts (report-only, gateway stays disabled, no provider/legal claim), legacy-migration staging-test procedure documented as not yet exercised. Focused tests 96/96, typecheck, lint, localization and format checks passed locally; exact-head CI pending this push.",
-      "evidence": "Focused tests (ai-usage-ledger, ai-gateway, admin-ai-usage, locale, public-routes) 96/96; typecheck incl. 172 test files; eslint changed files; localization:check; prettier. Exact-head CI pending.",
-      "reviewer": "Muse (2026-12-25 audit-fix batch)",
-      "sha256": "628797d4c7f60e88aab570b4a521177f174286eac9d934389b8e9b40ac86edb2",
+      "observations": "Public landing at root + sign-in moved to /sign-in reviewed 2026-12-22: registration stays closed, SEO canonical/robots/sitemap for root, launch-critical doc; focused tests (public-routes, registration-disabled, unauthorized-access), typecheck, web lint, localization, traceability, web build and visual baselines (18 new public-home, sign-in screens 0 changed pixels at /sign-in) recorded in commit; exact-head CI pending, local only. Re-reviewed 2026-12-23 Fresh Path integration finish (slices A-F merged at 49067dad, registration closed, checklist stays 174/328): content re-attested after visual baseline recapture (1020 standard + 9 stitch core, compare 0 diff) and full local gates (unit, domain, lint, format, typecheck, traceability, localization, privacy, secrets). Re-reviewed 2026-12-25 audit-fix batch: sign-in closed copy corrected to sign-in wording (en/te/hi), features closing CTA no longer self-links, AI settlement reconciliation with drift alerts (report-only, gateway stays disabled, no provider/legal claim), legacy-migration staging-test procedure documented as not yet exercised. Focused tests 96/96, typecheck, lint, localization and format checks passed locally; exact-head CI pending this push. Re-reviewed 2026-12-27 16:52 batch (6.08 scam-warning laundering, 7.05 junior/intern title marker, public skip link and long-string wrap; 181/328, no promotion, registration closed). No finding.",
+      "evidence": "Batch 2026-12-27 16:52 targeted tests, domain suite and full npm run check (see checkpoint); exact-head CI pending.",
+      "reviewer": "Muse (2026-12-27 16:52 batch)",
+      "sha256": "f74241a7dde756d2632649abe6137fc7f744e793a0cc2aa04673ca836f657163",
       "history": [
         {
           "observations": "Batch 28 change reviewed 2026-12-20: apps/web/src/components/public-page.tsx (19.06/21.13 promoted on CI #1208; 18.06 public resource guides; 10.11 direct role-variant PDF export); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 28.",
@@ -5151,6 +5191,12 @@
           "evidence": "Focused tests/build/visual evidence in commit; SHA-256 records reviewed bytes.",
           "reviewer": "Muse (2026-12-23 Fresh Path integration finish)",
           "sha256": "d9de8561cdd0b8455249c2ea1f98c8764ee3b2430af68f05e1c7906b0efbd205"
+        },
+        {
+          "observations": "Public landing at root + sign-in moved to /sign-in reviewed 2026-12-22: registration stays closed, SEO canonical/robots/sitemap for root, launch-critical doc; focused tests (public-routes, registration-disabled, unauthorized-access), typecheck, web lint, localization, traceability, web build and visual baselines (18 new public-home, sign-in screens 0 changed pixels at /sign-in) recorded in commit; exact-head CI pending, local only. Re-reviewed 2026-12-23 Fresh Path integration finish (slices A-F merged at 49067dad, registration closed, checklist stays 174/328): content re-attested after visual baseline recapture (1020 standard + 9 stitch core, compare 0 diff) and full local gates (unit, domain, lint, format, typecheck, traceability, localization, privacy, secrets). Re-reviewed 2026-12-25 audit-fix batch: sign-in closed copy corrected to sign-in wording (en/te/hi), features closing CTA no longer self-links, AI settlement reconciliation with drift alerts (report-only, gateway stays disabled, no provider/legal claim), legacy-migration staging-test procedure documented as not yet exercised. Focused tests 96/96, typecheck, lint, localization and format checks passed locally; exact-head CI pending this push.",
+          "evidence": "Focused tests (ai-usage-ledger, ai-gateway, admin-ai-usage, locale, public-routes) 96/96; typecheck incl. 172 test files; eslint changed files; localization:check; prettier. Exact-head CI pending.",
+          "reviewer": "Muse (2026-12-25 audit-fix batch)",
+          "sha256": "628797d4c7f60e88aab570b4a521177f174286eac9d934389b8e9b40ac86edb2"
         }
       ]
     },
@@ -5307,10 +5353,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Batch 109 change reviewed 2026-12-21: apps/web/src/components/referrals-panel.module.css (in-shell spacing tokenised to the dash-space scale); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 109. Batch 165 merge: changed content reviewed in five-agent pass (followUps UI, exact-selected UI, core flow, SEO, visual baselines). Batch 166 five-agent merge re-reviewed 2026-12-22. Re-reviewed 2026-12-23 Fresh Path integration finish (slices A-F merged at 49067dad, registration closed, checklist stays 174/328): content re-attested after visual baseline recapture (1020 standard + 9 stitch core, compare 0 diff) and full local gates (unit, domain, lint, format, typecheck, traceability, localization, privacy, secrets). Re-reviewed 2026-12-24 five-agent batch (7.03 months/spelled-out experience asks, 9.03 saved-lead trust evidence, 16.11 CMS scheduled publishing, Fresh Path token alignment + process-wording removal, workflow-steps tests + README fix; registration closed, checklist stays 174/328): changed content reviewed by batch agents with focused tests passing locally; exact-head CI pending.",
-      "evidence": "Batch 165 agent reports + focused tests; SHA-256 records reviewed bytes.",
-      "reviewer": "Muse (2026-12-23 Fresh Path integration finish)",
-      "sha256": "d8da77328296ea0b437ab1a29bea28928dfb188cd185acb47dc2179b5793099f",
+      "observations": "Batch 109 change reviewed 2026-12-21: apps/web/src/components/referrals-panel.module.css (in-shell spacing tokenised to the dash-space scale); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 109. Batch 165 merge: changed content reviewed in five-agent pass (followUps UI, exact-selected UI, core flow, SEO, visual baselines). Batch 166 five-agent merge re-reviewed 2026-12-22. Re-reviewed 2026-12-23 Fresh Path integration finish (slices A-F merged at 49067dad, registration closed, checklist stays 174/328): content re-attested after visual baseline recapture (1020 standard + 9 stitch core, compare 0 diff) and full local gates (unit, domain, lint, format, typecheck, traceability, localization, privacy, secrets). Re-reviewed 2026-12-24 five-agent batch (7.03 months/spelled-out experience asks, 9.03 saved-lead trust evidence, 16.11 CMS scheduled publishing, Fresh Path token alignment + process-wording removal, workflow-steps tests + README fix; registration closed, checklist stays 174/328): changed content reviewed by batch agents with focused tests passing locally; exact-head CI pending. Re-reviewed 2026-12-27 12:52 batch (10.07 bound-drop and date-year anti-invention, 5.14 page-range announcement and keyboard paging focus, 8.11/14.04 long-domain wrapping; 181/328, no promotion, registration closed). No finding.",
+      "evidence": "Batch 2026-12-27 12:52 targeted tests and full npm run check (see checkpoint); exact-head CI pending for this batch head.",
+      "reviewer": "Muse (2026-12-27 12:52 batch)",
+      "sha256": "7734e988c85a3336beb4a17bd585abb960071422cc95c76c904eb27625d0e5f8",
       "history": [
         {
           "observations": "Batch 54 change reviewed 2026-12-21: apps/web/src/components/referrals-panel.module.css (14.06 referral messaging UI, mine-only sender signal; 14.09 candidate outcome UI); gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 54.",
@@ -5323,6 +5369,12 @@
           "evidence": "Focused tests, typecheck, lint, format and traceability checks for Batch 93 recorded in docs/PROGRESS.md; exact-head CI pending.",
           "reviewer": "Muse (Batch 93, local review)",
           "sha256": "edc5ab0e86d05f8e2132df71219809448a40d25d29e3ce6eeb9f18b08f2633b7"
+        },
+        {
+          "observations": "Batch 109 change reviewed 2026-12-21: apps/web/src/components/referrals-panel.module.css (in-shell spacing tokenised to the dash-space scale); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 109. Batch 165 merge: changed content reviewed in five-agent pass (followUps UI, exact-selected UI, core flow, SEO, visual baselines). Batch 166 five-agent merge re-reviewed 2026-12-22. Re-reviewed 2026-12-23 Fresh Path integration finish (slices A-F merged at 49067dad, registration closed, checklist stays 174/328): content re-attested after visual baseline recapture (1020 standard + 9 stitch core, compare 0 diff) and full local gates (unit, domain, lint, format, typecheck, traceability, localization, privacy, secrets). Re-reviewed 2026-12-24 five-agent batch (7.03 months/spelled-out experience asks, 9.03 saved-lead trust evidence, 16.11 CMS scheduled publishing, Fresh Path token alignment + process-wording removal, workflow-steps tests + README fix; registration closed, checklist stays 174/328): changed content reviewed by batch agents with focused tests passing locally; exact-head CI pending.",
+          "evidence": "Batch 165 agent reports + focused tests; SHA-256 records reviewed bytes.",
+          "reviewer": "Muse (2026-12-23 Fresh Path integration finish)",
+          "sha256": "d8da77328296ea0b437ab1a29bea28928dfb188cd185acb47dc2179b5793099f"
         }
       ]
     },
@@ -10543,10 +10595,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Batch 0452 change reviewed 2026-12-26: docs/PROGRESS.md (batch-0452: recruiter expiry enforcement, gmail sender trust, ai-evaluation anti-invention, scheduled-checks env narrowing, release total pins, CMS editor form preservation); focused tests and gates recorded in batch checkpoint. Exact-head CI pending for this batch. Re-reviewed 2026-12-26 08:52 batch (6.03/6.07 trust hardening, 14.04 directory debounce, 7.05 location siblings, 10.07 noun-binding, 16.11 in-flight-save preservation; 181/328, no promotion, registration closed). No finding. Re-reviewed 2026-12-26 16:52 batch (6.03/6.07 tenant suffixes, 7.05 city timezone narrowing deterministic-v6, 10.07 range/subject/case guardrail, 14.04 directory loading/error states; 181/328, no promotion, registration closed). No finding. Re-reviewed 2026-12-26 20:52 batch (10.07 multiplier/ordinal subject binding, 7.05 subdivision timezone narrowing deterministic-v7, 14.04 referral retry/stale states; 181/328, no promotion, registration closed). No finding. Re-reviewed 2026-12-27 00:52 batch (7.05 Mexico/Brazil/Indonesia subdivision timezone deterministic-v8, 10.07 percent/currency subject binding, 14.04 referral panel render tests; 181/328, no promotion, registration closed). No finding.",
-      "evidence": "Batch 2026-12-27 00:52 targeted tests and full npm run check (see checkpoint); exact-head CI on e7db996e green, new head CI pending.",
-      "reviewer": "Muse (2026-12-27 00:52 batch)",
-      "sha256": "71b0afeba403cbf2c8d141886e9b1eb23ae7cdc9472004d6e153f7bff5781104",
+      "observations": "Batch 0452 change reviewed 2026-12-26: docs/PROGRESS.md (batch-0452: recruiter expiry enforcement, gmail sender trust, ai-evaluation anti-invention, scheduled-checks env narrowing, release total pins, CMS editor form preservation); focused tests and gates recorded in batch checkpoint. Exact-head CI pending for this batch. Re-reviewed 2026-12-26 08:52 batch (6.03/6.07 trust hardening, 14.04 directory debounce, 7.05 location siblings, 10.07 noun-binding, 16.11 in-flight-save preservation; 181/328, no promotion, registration closed). No finding. Re-reviewed 2026-12-26 16:52 batch (6.03/6.07 tenant suffixes, 7.05 city timezone narrowing deterministic-v6, 10.07 range/subject/case guardrail, 14.04 directory loading/error states; 181/328, no promotion, registration closed). No finding. Re-reviewed 2026-12-26 20:52 batch (10.07 multiplier/ordinal subject binding, 7.05 subdivision timezone narrowing deterministic-v7, 14.04 referral retry/stale states; 181/328, no promotion, registration closed). No finding. Re-reviewed 2026-12-27 00:52 batch (7.05 Mexico/Brazil/Indonesia subdivision timezone deterministic-v8, 10.07 percent/currency subject binding, 14.04 referral panel render tests; 181/328, no promotion, registration closed). No finding. Re-reviewed 2026-12-27 12:52 batch (10.07 bound-drop and date-year anti-invention, 5.14 page-range announcement and keyboard paging focus, 8.11/14.04 long-domain wrapping; 181/328, no promotion, registration closed). No finding. Re-reviewed 2026-12-27 16:52 batch (6.08 scam-warning laundering, 7.05 junior/intern title marker, public skip link and long-string wrap; 181/328, no promotion, registration closed). No finding.",
+      "evidence": "Batch 2026-12-27 16:52 targeted tests, domain suite and full npm run check (see checkpoint); exact-head CI pending.",
+      "reviewer": "Muse (2026-12-27 16:52 batch)",
+      "sha256": "a94071dc42f00cbf03a83669e003c6e7402029f3e8c8a4c7198d0800a0a28d10",
       "history": [
         {
           "observations": "Batch 0452 change reviewed 2026-12-26: docs/PROGRESS.md (batch-0452: recruiter expiry enforcement, gmail sender trust, ai-evaluation anti-invention, scheduled-checks env narrowing, release total pins, CMS editor form preservation); focused tests and gates recorded in batch checkpoint. Exact-head CI pending for this batch. Re-reviewed 2026-12-26 08:52 batch (6.03/6.07 trust hardening, 14.04 directory debounce, 7.05 location siblings, 10.07 noun-binding, 16.11 in-flight-save preservation; 181/328, no promotion, registration closed). No finding. Re-reviewed 2026-12-26 16:52 batch (6.03/6.07 tenant suffixes, 7.05 city timezone narrowing deterministic-v6, 10.07 range/subject/case guardrail, 14.04 directory loading/error states; 181/328, no promotion, registration closed). No finding.",
@@ -11482,6 +11534,18 @@
           "evidence": "Targeted vitest job-trust+filter 66/66; domain 1312/1312; unit 1357/1357 before defect edits; exact-head CI pending.",
           "reviewer": "Muse (2026-12-25 20:52 batch)",
           "sha256": "d1ccc91f63c88f1078723fd2b3efbcf1152540ab86976372452aa5db3cd76ab1"
+        },
+        {
+          "observations": "Batch 0452 change reviewed 2026-12-26: docs/PROGRESS.md (batch-0452: recruiter expiry enforcement, gmail sender trust, ai-evaluation anti-invention, scheduled-checks env narrowing, release total pins, CMS editor form preservation); focused tests and gates recorded in batch checkpoint. Exact-head CI pending for this batch. Re-reviewed 2026-12-26 08:52 batch (6.03/6.07 trust hardening, 14.04 directory debounce, 7.05 location siblings, 10.07 noun-binding, 16.11 in-flight-save preservation; 181/328, no promotion, registration closed). No finding. Re-reviewed 2026-12-26 16:52 batch (6.03/6.07 tenant suffixes, 7.05 city timezone narrowing deterministic-v6, 10.07 range/subject/case guardrail, 14.04 directory loading/error states; 181/328, no promotion, registration closed). No finding. Re-reviewed 2026-12-26 20:52 batch (10.07 multiplier/ordinal subject binding, 7.05 subdivision timezone narrowing deterministic-v7, 14.04 referral retry/stale states; 181/328, no promotion, registration closed). No finding. Re-reviewed 2026-12-27 00:52 batch (7.05 Mexico/Brazil/Indonesia subdivision timezone deterministic-v8, 10.07 percent/currency subject binding, 14.04 referral panel render tests; 181/328, no promotion, registration closed). No finding.",
+          "evidence": "Batch 2026-12-27 00:52 targeted tests and full npm run check (see checkpoint); exact-head CI on e7db996e green, new head CI pending.",
+          "reviewer": "Muse (2026-12-27 00:52 batch)",
+          "sha256": "71b0afeba403cbf2c8d141886e9b1eb23ae7cdc9472004d6e153f7bff5781104"
+        },
+        {
+          "observations": "Batch 0452 change reviewed 2026-12-26: docs/PROGRESS.md (batch-0452: recruiter expiry enforcement, gmail sender trust, ai-evaluation anti-invention, scheduled-checks env narrowing, release total pins, CMS editor form preservation); focused tests and gates recorded in batch checkpoint. Exact-head CI pending for this batch. Re-reviewed 2026-12-26 08:52 batch (6.03/6.07 trust hardening, 14.04 directory debounce, 7.05 location siblings, 10.07 noun-binding, 16.11 in-flight-save preservation; 181/328, no promotion, registration closed). No finding. Re-reviewed 2026-12-26 16:52 batch (6.03/6.07 tenant suffixes, 7.05 city timezone narrowing deterministic-v6, 10.07 range/subject/case guardrail, 14.04 directory loading/error states; 181/328, no promotion, registration closed). No finding. Re-reviewed 2026-12-26 20:52 batch (10.07 multiplier/ordinal subject binding, 7.05 subdivision timezone narrowing deterministic-v7, 14.04 referral retry/stale states; 181/328, no promotion, registration closed). No finding. Re-reviewed 2026-12-27 00:52 batch (7.05 Mexico/Brazil/Indonesia subdivision timezone deterministic-v8, 10.07 percent/currency subject binding, 14.04 referral panel render tests; 181/328, no promotion, registration closed). No finding. Re-reviewed 2026-12-27 12:52 batch (10.07 bound-drop and date-year anti-invention, 5.14 page-range announcement and keyboard paging focus, 8.11/14.04 long-domain wrapping; 181/328, no promotion, registration closed). No finding.",
+          "evidence": "Batch 2026-12-27 12:52 targeted tests and full npm run check (see checkpoint); exact-head CI pending for this batch head.",
+          "reviewer": "Muse (2026-12-27 12:52 batch)",
+          "sha256": "5b36064301a1f64a3a2a663fbbbd1e9c5c5a3944d2ef3d587695dd17ce2b1d98"
         }
       ]
     },
@@ -13160,10 +13224,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Batch 0452 change reviewed 2026-12-26: docs/requirements/OWNER-ROADMAP-TRACEABILITY.json (batch-0452: recruiter expiry enforcement, gmail sender trust, ai-evaluation anti-invention, scheduled-checks env narrowing, release total pins, CMS editor form preservation); focused tests and gates recorded in batch checkpoint. Exact-head CI pending for this batch. Re-reviewed 2026-12-26 08:52 batch (6.03/6.07 trust hardening, 14.04 directory debounce, 7.05 location siblings, 10.07 noun-binding, 16.11 in-flight-save preservation; 181/328, no promotion, registration closed). No finding. Re-reviewed 2026-12-26 16:52 batch (6.03/6.07 tenant suffixes, 7.05 city timezone narrowing deterministic-v6, 10.07 range/subject/case guardrail, 14.04 directory loading/error states; 181/328, no promotion, registration closed). No finding. Re-reviewed 2026-12-26 20:52 batch (10.07 multiplier/ordinal subject binding, 7.05 subdivision timezone narrowing deterministic-v7, 14.04 referral retry/stale states; 181/328, no promotion, registration closed). No finding. Re-reviewed 2026-12-27 00:52 batch (7.05 Mexico/Brazil/Indonesia subdivision timezone deterministic-v8, 10.07 percent/currency subject binding, 14.04 referral panel render tests; 181/328, no promotion, registration closed). No finding.",
-      "evidence": "Batch 2026-12-27 00:52 targeted tests and full npm run check (see checkpoint); exact-head CI on e7db996e green, new head CI pending.",
-      "reviewer": "Muse (2026-12-27 00:52 batch)",
-      "sha256": "680daf4696e7ce87919ef4a03f7655425677229ccd6cdd3be0f95481ac07b9e6",
+      "observations": "Batch 0452 change reviewed 2026-12-26: docs/requirements/OWNER-ROADMAP-TRACEABILITY.json (batch-0452: recruiter expiry enforcement, gmail sender trust, ai-evaluation anti-invention, scheduled-checks env narrowing, release total pins, CMS editor form preservation); focused tests and gates recorded in batch checkpoint. Exact-head CI pending for this batch. Re-reviewed 2026-12-26 08:52 batch (6.03/6.07 trust hardening, 14.04 directory debounce, 7.05 location siblings, 10.07 noun-binding, 16.11 in-flight-save preservation; 181/328, no promotion, registration closed). No finding. Re-reviewed 2026-12-26 16:52 batch (6.03/6.07 tenant suffixes, 7.05 city timezone narrowing deterministic-v6, 10.07 range/subject/case guardrail, 14.04 directory loading/error states; 181/328, no promotion, registration closed). No finding. Re-reviewed 2026-12-26 20:52 batch (10.07 multiplier/ordinal subject binding, 7.05 subdivision timezone narrowing deterministic-v7, 14.04 referral retry/stale states; 181/328, no promotion, registration closed). No finding. Re-reviewed 2026-12-27 00:52 batch (7.05 Mexico/Brazil/Indonesia subdivision timezone deterministic-v8, 10.07 percent/currency subject binding, 14.04 referral panel render tests; 181/328, no promotion, registration closed). No finding. Re-reviewed 2026-12-27 12:52 batch (10.07 bound-drop and date-year anti-invention, 5.14 page-range announcement and keyboard paging focus, 8.11/14.04 long-domain wrapping; 181/328, no promotion, registration closed). No finding.",
+      "evidence": "Batch 2026-12-27 12:52 targeted tests and full npm run check (see checkpoint); exact-head CI pending for this batch head.",
+      "reviewer": "Muse (2026-12-27 12:52 batch)",
+      "sha256": "50592bbe21353a49b32723e721e850ac3aec2423fa37fa2bae6ff79195259c65",
       "history": [
         {
           "observations": "Batch 0452 change reviewed 2026-12-26: docs/requirements/OWNER-ROADMAP-TRACEABILITY.json (batch-0452: recruiter expiry enforcement, gmail sender trust, ai-evaluation anti-invention, scheduled-checks env narrowing, release total pins, CMS editor form preservation); focused tests and gates recorded in batch checkpoint. Exact-head CI pending for this batch. Re-reviewed 2026-12-26 08:52 batch (6.03/6.07 trust hardening, 14.04 directory debounce, 7.05 location siblings, 10.07 noun-binding, 16.11 in-flight-save preservation; 181/328, no promotion, registration closed). No finding. Re-reviewed 2026-12-26 16:52 batch (6.03/6.07 tenant suffixes, 7.05 city timezone narrowing deterministic-v6, 10.07 range/subject/case guardrail, 14.04 directory loading/error states; 181/328, no promotion, registration closed). No finding.",
@@ -13977,6 +14041,12 @@
           "evidence": "Targeted: vitest outlook+dimensions 103/103; release rollback+readiness 26/26; ai-bullet-rewrite 8/8; exact-head CI on previous develop 2eb45b97 green run 51809788196; CI pending for this batch head.",
           "reviewer": "Muse (2026-12-26 00:52 batch)",
           "sha256": "c4647af7bc40dfcc26b985c181e9b175d5484a2104f563e1fb2bad707670f471"
+        },
+        {
+          "observations": "Batch 0452 change reviewed 2026-12-26: docs/requirements/OWNER-ROADMAP-TRACEABILITY.json (batch-0452: recruiter expiry enforcement, gmail sender trust, ai-evaluation anti-invention, scheduled-checks env narrowing, release total pins, CMS editor form preservation); focused tests and gates recorded in batch checkpoint. Exact-head CI pending for this batch. Re-reviewed 2026-12-26 08:52 batch (6.03/6.07 trust hardening, 14.04 directory debounce, 7.05 location siblings, 10.07 noun-binding, 16.11 in-flight-save preservation; 181/328, no promotion, registration closed). No finding. Re-reviewed 2026-12-26 16:52 batch (6.03/6.07 tenant suffixes, 7.05 city timezone narrowing deterministic-v6, 10.07 range/subject/case guardrail, 14.04 directory loading/error states; 181/328, no promotion, registration closed). No finding. Re-reviewed 2026-12-26 20:52 batch (10.07 multiplier/ordinal subject binding, 7.05 subdivision timezone narrowing deterministic-v7, 14.04 referral retry/stale states; 181/328, no promotion, registration closed). No finding. Re-reviewed 2026-12-27 00:52 batch (7.05 Mexico/Brazil/Indonesia subdivision timezone deterministic-v8, 10.07 percent/currency subject binding, 14.04 referral panel render tests; 181/328, no promotion, registration closed). No finding.",
+          "evidence": "Batch 2026-12-27 00:52 targeted tests and full npm run check (see checkpoint); exact-head CI on e7db996e green, new head CI pending.",
+          "reviewer": "Muse (2026-12-27 00:52 batch)",
+          "sha256": "680daf4696e7ce87919ef4a03f7655425677229ccd6cdd3be0f95481ac07b9e6"
         }
       ]
     },
@@ -16734,10 +16804,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Batch 0452 change reviewed 2026-12-26: packages/core/src/ai-evaluation.test.ts (batch-0452: recruiter expiry enforcement, gmail sender trust, ai-evaluation anti-invention, scheduled-checks env narrowing, release total pins, CMS editor form preservation); focused tests and gates recorded in batch checkpoint. Exact-head CI pending for this batch. Re-reviewed 2026-12-26 08:52 batch (6.03/6.07 trust hardening, 14.04 directory debounce, 7.05 location siblings, 10.07 noun-binding, 16.11 in-flight-save preservation; 181/328, no promotion, registration closed). No finding. Re-reviewed 2026-12-26 16:52 batch (6.03/6.07 tenant suffixes, 7.05 city timezone narrowing deterministic-v6, 10.07 range/subject/case guardrail, 14.04 directory loading/error states; 181/328, no promotion, registration closed). No finding. Re-reviewed 2026-12-26 20:52 batch (10.07 multiplier/ordinal subject binding, 7.05 subdivision timezone narrowing deterministic-v7, 14.04 referral retry/stale states; 181/328, no promotion, registration closed). No finding. Re-reviewed 2026-12-27 00:52 batch (7.05 Mexico/Brazil/Indonesia subdivision timezone deterministic-v8, 10.07 percent/currency subject binding, 14.04 referral panel render tests; 181/328, no promotion, registration closed). No finding.",
-      "evidence": "Batch 2026-12-27 00:52 targeted tests and full npm run check (see checkpoint); exact-head CI on e7db996e green, new head CI pending.",
-      "reviewer": "Muse (2026-12-27 00:52 batch)",
-      "sha256": "f4feeffc5278aeca54dae4cfd3fa26e7fb06ad20f136487e12aeee7e8dee5281",
+      "observations": "Batch 0452 change reviewed 2026-12-26: packages/core/src/ai-evaluation.test.ts (batch-0452: recruiter expiry enforcement, gmail sender trust, ai-evaluation anti-invention, scheduled-checks env narrowing, release total pins, CMS editor form preservation); focused tests and gates recorded in batch checkpoint. Exact-head CI pending for this batch. Re-reviewed 2026-12-26 08:52 batch (6.03/6.07 trust hardening, 14.04 directory debounce, 7.05 location siblings, 10.07 noun-binding, 16.11 in-flight-save preservation; 181/328, no promotion, registration closed). No finding. Re-reviewed 2026-12-26 16:52 batch (6.03/6.07 tenant suffixes, 7.05 city timezone narrowing deterministic-v6, 10.07 range/subject/case guardrail, 14.04 directory loading/error states; 181/328, no promotion, registration closed). No finding. Re-reviewed 2026-12-26 20:52 batch (10.07 multiplier/ordinal subject binding, 7.05 subdivision timezone narrowing deterministic-v7, 14.04 referral retry/stale states; 181/328, no promotion, registration closed). No finding. Re-reviewed 2026-12-27 00:52 batch (7.05 Mexico/Brazil/Indonesia subdivision timezone deterministic-v8, 10.07 percent/currency subject binding, 14.04 referral panel render tests; 181/328, no promotion, registration closed). No finding. Re-reviewed 2026-12-27 12:52 batch (10.07 bound-drop and date-year anti-invention, 5.14 page-range announcement and keyboard paging focus, 8.11/14.04 long-domain wrapping; 181/328, no promotion, registration closed). No finding.",
+      "evidence": "Batch 2026-12-27 12:52 targeted tests and full npm run check (see checkpoint); exact-head CI pending for this batch head.",
+      "reviewer": "Muse (2026-12-27 12:52 batch)",
+      "sha256": "95edaea06c2b5294b9703489913cf8bf916b8bfbf1ea1c9cb2e91d1116a7a582",
       "history": [
         {
           "observations": "Batch 0452 change reviewed 2026-12-26: packages/core/src/ai-evaluation.test.ts (batch-0452: recruiter expiry enforcement, gmail sender trust, ai-evaluation anti-invention, scheduled-checks env narrowing, release total pins, CMS editor form preservation); focused tests and gates recorded in batch checkpoint. Exact-head CI pending for this batch. Re-reviewed 2026-12-26 08:52 batch (6.03/6.07 trust hardening, 14.04 directory debounce, 7.05 location siblings, 10.07 noun-binding, 16.11 in-flight-save preservation; 181/328, no promotion, registration closed). No finding. Re-reviewed 2026-12-26 16:52 batch (6.03/6.07 tenant suffixes, 7.05 city timezone narrowing deterministic-v6, 10.07 range/subject/case guardrail, 14.04 directory loading/error states; 181/328, no promotion, registration closed). No finding.",
@@ -16764,6 +16834,12 @@
           "evidence": "Focused worker suites + coordinator integration checks recorded in checkpoint-2026-12-25-0452; exact-head CI pending on integrated head.",
           "reviewer": "Muse (2026-12-25 batch 0452, local review)",
           "sha256": "4ae86394c84c4e7387e4d3e934f7e6d22dfe44e4cc0262786026b0cd553b6788"
+        },
+        {
+          "observations": "Batch 0452 change reviewed 2026-12-26: packages/core/src/ai-evaluation.test.ts (batch-0452: recruiter expiry enforcement, gmail sender trust, ai-evaluation anti-invention, scheduled-checks env narrowing, release total pins, CMS editor form preservation); focused tests and gates recorded in batch checkpoint. Exact-head CI pending for this batch. Re-reviewed 2026-12-26 08:52 batch (6.03/6.07 trust hardening, 14.04 directory debounce, 7.05 location siblings, 10.07 noun-binding, 16.11 in-flight-save preservation; 181/328, no promotion, registration closed). No finding. Re-reviewed 2026-12-26 16:52 batch (6.03/6.07 tenant suffixes, 7.05 city timezone narrowing deterministic-v6, 10.07 range/subject/case guardrail, 14.04 directory loading/error states; 181/328, no promotion, registration closed). No finding. Re-reviewed 2026-12-26 20:52 batch (10.07 multiplier/ordinal subject binding, 7.05 subdivision timezone narrowing deterministic-v7, 14.04 referral retry/stale states; 181/328, no promotion, registration closed). No finding. Re-reviewed 2026-12-27 00:52 batch (7.05 Mexico/Brazil/Indonesia subdivision timezone deterministic-v8, 10.07 percent/currency subject binding, 14.04 referral panel render tests; 181/328, no promotion, registration closed). No finding.",
+          "evidence": "Batch 2026-12-27 00:52 targeted tests and full npm run check (see checkpoint); exact-head CI on e7db996e green, new head CI pending.",
+          "reviewer": "Muse (2026-12-27 00:52 batch)",
+          "sha256": "f4feeffc5278aeca54dae4cfd3fa26e7fb06ad20f136487e12aeee7e8dee5281"
         }
       ]
     },
@@ -16774,10 +16850,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Batch 0452 change reviewed 2026-12-26: packages/core/src/ai-evaluation.ts (batch-0452: recruiter expiry enforcement, gmail sender trust, ai-evaluation anti-invention, scheduled-checks env narrowing, release total pins, CMS editor form preservation); focused tests and gates recorded in batch checkpoint. Exact-head CI pending for this batch. Re-reviewed 2026-12-26 08:52 batch (6.03/6.07 trust hardening, 14.04 directory debounce, 7.05 location siblings, 10.07 noun-binding, 16.11 in-flight-save preservation; 181/328, no promotion, registration closed). No finding. Re-reviewed 2026-12-26 16:52 batch (6.03/6.07 tenant suffixes, 7.05 city timezone narrowing deterministic-v6, 10.07 range/subject/case guardrail, 14.04 directory loading/error states; 181/328, no promotion, registration closed). No finding. Re-reviewed 2026-12-26 20:52 batch (10.07 multiplier/ordinal subject binding, 7.05 subdivision timezone narrowing deterministic-v7, 14.04 referral retry/stale states; 181/328, no promotion, registration closed). No finding. Re-reviewed 2026-12-27 00:52 batch (7.05 Mexico/Brazil/Indonesia subdivision timezone deterministic-v8, 10.07 percent/currency subject binding, 14.04 referral panel render tests; 181/328, no promotion, registration closed). No finding.",
-      "evidence": "Batch 2026-12-27 00:52 targeted tests and full npm run check (see checkpoint); exact-head CI on e7db996e green, new head CI pending.",
-      "reviewer": "Muse (2026-12-27 00:52 batch)",
-      "sha256": "127ed811bb5cc92412c0321beee3333bfe014404ea24dfbd9704c3eeec10d115",
+      "observations": "Batch 0452 change reviewed 2026-12-26: packages/core/src/ai-evaluation.ts (batch-0452: recruiter expiry enforcement, gmail sender trust, ai-evaluation anti-invention, scheduled-checks env narrowing, release total pins, CMS editor form preservation); focused tests and gates recorded in batch checkpoint. Exact-head CI pending for this batch. Re-reviewed 2026-12-26 08:52 batch (6.03/6.07 trust hardening, 14.04 directory debounce, 7.05 location siblings, 10.07 noun-binding, 16.11 in-flight-save preservation; 181/328, no promotion, registration closed). No finding. Re-reviewed 2026-12-26 16:52 batch (6.03/6.07 tenant suffixes, 7.05 city timezone narrowing deterministic-v6, 10.07 range/subject/case guardrail, 14.04 directory loading/error states; 181/328, no promotion, registration closed). No finding. Re-reviewed 2026-12-26 20:52 batch (10.07 multiplier/ordinal subject binding, 7.05 subdivision timezone narrowing deterministic-v7, 14.04 referral retry/stale states; 181/328, no promotion, registration closed). No finding. Re-reviewed 2026-12-27 00:52 batch (7.05 Mexico/Brazil/Indonesia subdivision timezone deterministic-v8, 10.07 percent/currency subject binding, 14.04 referral panel render tests; 181/328, no promotion, registration closed). No finding. Re-reviewed 2026-12-27 12:52 batch (10.07 bound-drop and date-year anti-invention, 5.14 page-range announcement and keyboard paging focus, 8.11/14.04 long-domain wrapping; 181/328, no promotion, registration closed). No finding.",
+      "evidence": "Batch 2026-12-27 12:52 targeted tests and full npm run check (see checkpoint); exact-head CI pending for this batch head.",
+      "reviewer": "Muse (2026-12-27 12:52 batch)",
+      "sha256": "23ec72b5a82cc1abb1f9113f90ab933c85afcf88d1caa2078199ca1d0d8d3089",
       "history": [
         {
           "observations": "Batch 0452 change reviewed 2026-12-26: packages/core/src/ai-evaluation.ts (batch-0452: recruiter expiry enforcement, gmail sender trust, ai-evaluation anti-invention, scheduled-checks env narrowing, release total pins, CMS editor form preservation); focused tests and gates recorded in batch checkpoint. Exact-head CI pending for this batch. Re-reviewed 2026-12-26 08:52 batch (6.03/6.07 trust hardening, 14.04 directory debounce, 7.05 location siblings, 10.07 noun-binding, 16.11 in-flight-save preservation; 181/328, no promotion, registration closed). No finding. Re-reviewed 2026-12-26 16:52 batch (6.03/6.07 tenant suffixes, 7.05 city timezone narrowing deterministic-v6, 10.07 range/subject/case guardrail, 14.04 directory loading/error states; 181/328, no promotion, registration closed). No finding.",
@@ -16804,6 +16880,12 @@
           "evidence": "Focused worker suites + coordinator integration checks recorded in checkpoint-2026-12-25-0452; exact-head CI pending on integrated head.",
           "reviewer": "Muse (2026-12-25 batch 0452, local review)",
           "sha256": "9f2db6e661c1cd1aa208007fd0f7f4e6014bf1a1933955dba7219fc4b4039acc"
+        },
+        {
+          "observations": "Batch 0452 change reviewed 2026-12-26: packages/core/src/ai-evaluation.ts (batch-0452: recruiter expiry enforcement, gmail sender trust, ai-evaluation anti-invention, scheduled-checks env narrowing, release total pins, CMS editor form preservation); focused tests and gates recorded in batch checkpoint. Exact-head CI pending for this batch. Re-reviewed 2026-12-26 08:52 batch (6.03/6.07 trust hardening, 14.04 directory debounce, 7.05 location siblings, 10.07 noun-binding, 16.11 in-flight-save preservation; 181/328, no promotion, registration closed). No finding. Re-reviewed 2026-12-26 16:52 batch (6.03/6.07 tenant suffixes, 7.05 city timezone narrowing deterministic-v6, 10.07 range/subject/case guardrail, 14.04 directory loading/error states; 181/328, no promotion, registration closed). No finding. Re-reviewed 2026-12-26 20:52 batch (10.07 multiplier/ordinal subject binding, 7.05 subdivision timezone narrowing deterministic-v7, 14.04 referral retry/stale states; 181/328, no promotion, registration closed). No finding. Re-reviewed 2026-12-27 00:52 batch (7.05 Mexico/Brazil/Indonesia subdivision timezone deterministic-v8, 10.07 percent/currency subject binding, 14.04 referral panel render tests; 181/328, no promotion, registration closed). No finding.",
+          "evidence": "Batch 2026-12-27 00:52 targeted tests and full npm run check (see checkpoint); exact-head CI on e7db996e green, new head CI pending.",
+          "reviewer": "Muse (2026-12-27 00:52 batch)",
+          "sha256": "127ed811bb5cc92412c0321beee3333bfe014404ea24dfbd9704c3eeec10d115"
         }
       ]
     },
@@ -19393,10 +19475,18 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Read in full. Covers conventional and ladder titles, leadership-word false positives, years mapping, candidate/title precedence, unknown evidence, and bounded label conversion. No finding. Re-reviewed 2026-12-23 code-only god-mode batch (UI skipped for Stitch): auth session revocation, matching/compensation honesty, resume contact/cover-letter/diff, classifier negation/follow-ups, moderation separation-of-duties; unit 1054/1054 local, exact-head CI pending, checklist stays 174/328.",
-      "evidence": "",
-      "reviewer": "Codex (Stage 01 implementation audit)",
-      "sha256": "2021cc9172b79420e0f2e5851ed7eaf29b5ece0b67a8bc2970337a03c2cac9be"
+      "observations": "Read in full. Covers conventional and ladder titles, leadership-word false positives, years mapping, candidate/title precedence, unknown evidence, and bounded label conversion. No finding. Re-reviewed 2026-12-23 code-only god-mode batch (UI skipped for Stitch): auth session revocation, matching/compensation honesty, resume contact/cover-letter/diff, classifier negation/follow-ups, moderation separation-of-duties; unit 1054/1054 local, exact-head CI pending, checklist stays 174/328. Re-reviewed 2026-12-27 16:52 batch (6.08 scam-warning laundering, 7.05 junior/intern title marker, public skip link and long-string wrap; 181/328, no promotion, registration closed). No finding.",
+      "evidence": "Batch 2026-12-27 16:52 targeted tests, domain suite and full npm run check (see checkpoint); exact-head CI pending.",
+      "reviewer": "Muse (2026-12-27 16:52 batch)",
+      "sha256": "2d671c61d9578b8b497c3b68c2eebbd58e58ee3050037c8da2aa1ed6421ab0b1",
+      "history": [
+        {
+          "observations": "Read in full. Covers conventional and ladder titles, leadership-word false positives, years mapping, candidate/title precedence, unknown evidence, and bounded label conversion. No finding. Re-reviewed 2026-12-23 code-only god-mode batch (UI skipped for Stitch): auth session revocation, matching/compensation honesty, resume contact/cover-letter/diff, classifier negation/follow-ups, moderation separation-of-duties; unit 1054/1054 local, exact-head CI pending, checklist stays 174/328.",
+          "evidence": "",
+          "reviewer": "Codex (Stage 01 implementation audit)",
+          "sha256": "2021cc9172b79420e0f2e5851ed7eaf29b5ece0b67a8bc2970337a03c2cac9be"
+        }
+      ]
     },
     {
       "path": "packages/matching/src/seniority.ts",
@@ -19405,10 +19495,18 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Read in full (80 lines). Title patterns are ordered from the highest rung down, so a senior staff title reads as staff; years of experience act as a floor, never a ceiling; no evidence returns null rather than intern. No finding. Re-reviewed 2026-12-23 code-only god-mode batch (UI skipped for Stitch): auth session revocation, matching/compensation honesty, resume contact/cover-letter/diff, classifier negation/follow-ups, moderation separation-of-duties; unit 1054/1054 local, exact-head CI pending, checklist stays 174/328.",
-      "evidence": "",
-      "reviewer": "Claude (Stage 01 implementation agent, self-validation)",
-      "sha256": "b281838fbc507ca9be421a93f0f7dfa4e0a3bf91c32b6aacb459d9443f9b09d1"
+      "observations": "Read in full (80 lines). Title patterns are ordered from the highest rung down, so a senior staff title reads as staff; years of experience act as a floor, never a ceiling; no evidence returns null rather than intern. No finding. Re-reviewed 2026-12-23 code-only god-mode batch (UI skipped for Stitch): auth session revocation, matching/compensation honesty, resume contact/cover-letter/diff, classifier negation/follow-ups, moderation separation-of-duties; unit 1054/1054 local, exact-head CI pending, checklist stays 174/328. Re-reviewed 2026-12-27 16:52 batch (6.08 scam-warning laundering, 7.05 junior/intern title marker, public skip link and long-string wrap; 181/328, no promotion, registration closed). No finding.",
+      "evidence": "Batch 2026-12-27 16:52 targeted tests, domain suite and full npm run check (see checkpoint); exact-head CI pending.",
+      "reviewer": "Muse (2026-12-27 16:52 batch)",
+      "sha256": "fe4c1ec2287854d160a21c58d0f15c870673b457fd5153661a0a7649d9e5df6f",
+      "history": [
+        {
+          "observations": "Read in full (80 lines). Title patterns are ordered from the highest rung down, so a senior staff title reads as staff; years of experience act as a floor, never a ceiling; no evidence returns null rather than intern. No finding. Re-reviewed 2026-12-23 code-only god-mode batch (UI skipped for Stitch): auth session revocation, matching/compensation honesty, resume contact/cover-letter/diff, classifier negation/follow-ups, moderation separation-of-duties; unit 1054/1054 local, exact-head CI pending, checklist stays 174/328.",
+          "evidence": "",
+          "reviewer": "Claude (Stage 01 implementation agent, self-validation)",
+          "sha256": "b281838fbc507ca9be421a93f0f7dfa4e0a3bf91c32b6aacb459d9443f9b09d1"
+        }
+      ]
     },
     {
       "path": "packages/matching/src/similarity.test.ts",
@@ -21096,16 +21194,22 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Batch 3 update reviewed 2026-12-19: packages/shared/src/job-trust.test.ts Re-reviewed 2026-12-23 code-only god-mode batch (UI skipped). Re-reviewed 2026-12-23 Fresh Path integration finish (slices A-F merged at 49067dad, registration closed, checklist stays 174/328): content re-attested after visual baseline recapture (1020 standard + 9 stitch core, compare 0 diff) and full local gates (unit, domain, lint, format, typecheck, traceability, localization, privacy, secrets). Re-reviewed 2026-12-24 batch B2 (9.03 saved-lead trust evidence): manual source reads as candidate-added unknown, saved-lead detail renders shared trust observations incl. extra source-link signals; focused tests, lint, typecheck, format, architecture and localization checks pass locally; browser suite and exact-head CI pending. Re-reviewed 2026-12-25 20:52 batch: and-joined warning/demand regressions added. No finding. Re-reviewed 2026-12-26 08:52 batch (6.03/6.07 trust hardening, 14.04 directory debounce, 7.05 location siblings, 10.07 noun-binding, 16.11 in-flight-save preservation; 181/328, no promotion, registration closed). No finding.",
-      "evidence": "Batch 2026-12-26 08:52 targeted tests and full npm run check (see checkpoint); exact-head CI pending.",
-      "reviewer": "Muse (2026-12-26 08:52 batch)",
-      "sha256": "6ed4c02a03477381ed01db6ea51fc222cc10f1c69fc15efc052fe3e11edbafd0",
+      "observations": "Batch 3 update reviewed 2026-12-19: packages/shared/src/job-trust.test.ts Re-reviewed 2026-12-23 code-only god-mode batch (UI skipped). Re-reviewed 2026-12-23 Fresh Path integration finish (slices A-F merged at 49067dad, registration closed, checklist stays 174/328): content re-attested after visual baseline recapture (1020 standard + 9 stitch core, compare 0 diff) and full local gates (unit, domain, lint, format, typecheck, traceability, localization, privacy, secrets). Re-reviewed 2026-12-24 batch B2 (9.03 saved-lead trust evidence): manual source reads as candidate-added unknown, saved-lead detail renders shared trust observations incl. extra source-link signals; focused tests, lint, typecheck, format, architecture and localization checks pass locally; browser suite and exact-head CI pending. Re-reviewed 2026-12-25 20:52 batch: and-joined warning/demand regressions added. No finding. Re-reviewed 2026-12-26 08:52 batch (6.03/6.07 trust hardening, 14.04 directory debounce, 7.05 location siblings, 10.07 noun-binding, 16.11 in-flight-save preservation; 181/328, no promotion, registration closed). No finding. Re-reviewed 2026-12-27 16:52 batch (6.08 scam-warning laundering, 7.05 junior/intern title marker, public skip link and long-string wrap; 181/328, no promotion, registration closed). No finding.",
+      "evidence": "Batch 2026-12-27 16:52 targeted tests, domain suite and full npm run check (see checkpoint); exact-head CI pending.",
+      "reviewer": "Muse (2026-12-27 16:52 batch)",
+      "sha256": "a50f17d2d4397ecad8ef4a558d83bb56e04b468ca895ca83e7f0067428eea5d2",
       "history": [
         {
           "observations": "Batch 3 update reviewed 2026-12-19: packages/shared/src/job-trust.test.ts Re-reviewed 2026-12-23 code-only god-mode batch (UI skipped). Re-reviewed 2026-12-23 Fresh Path integration finish (slices A-F merged at 49067dad, registration closed, checklist stays 174/328): content re-attested after visual baseline recapture (1020 standard + 9 stitch core, compare 0 diff) and full local gates (unit, domain, lint, format, typecheck, traceability, localization, privacy, secrets). Re-reviewed 2026-12-24 batch B2 (9.03 saved-lead trust evidence): manual source reads as candidate-added unknown, saved-lead detail renders shared trust observations incl. extra source-link signals; focused tests, lint, typecheck, format, architecture and localization checks pass locally; browser suite and exact-head CI pending. Re-reviewed 2026-12-25 20:52 batch: and-joined warning/demand regressions added. No finding.",
           "evidence": "Targeted vitest job-trust+filter 66/66; domain 1312/1312; unit 1357/1357 before defect edits; exact-head CI pending.",
           "reviewer": "Muse (2026-12-25 20:52 batch)",
           "sha256": "e4f9051d693546cb9440f3e94265932048f00c0bdff46e0c956da3300192a3ba"
+        },
+        {
+          "observations": "Batch 3 update reviewed 2026-12-19: packages/shared/src/job-trust.test.ts Re-reviewed 2026-12-23 code-only god-mode batch (UI skipped). Re-reviewed 2026-12-23 Fresh Path integration finish (slices A-F merged at 49067dad, registration closed, checklist stays 174/328): content re-attested after visual baseline recapture (1020 standard + 9 stitch core, compare 0 diff) and full local gates (unit, domain, lint, format, typecheck, traceability, localization, privacy, secrets). Re-reviewed 2026-12-24 batch B2 (9.03 saved-lead trust evidence): manual source reads as candidate-added unknown, saved-lead detail renders shared trust observations incl. extra source-link signals; focused tests, lint, typecheck, format, architecture and localization checks pass locally; browser suite and exact-head CI pending. Re-reviewed 2026-12-25 20:52 batch: and-joined warning/demand regressions added. No finding. Re-reviewed 2026-12-26 08:52 batch (6.03/6.07 trust hardening, 14.04 directory debounce, 7.05 location siblings, 10.07 noun-binding, 16.11 in-flight-save preservation; 181/328, no promotion, registration closed). No finding.",
+          "evidence": "Batch 2026-12-26 08:52 targeted tests and full npm run check (see checkpoint); exact-head CI pending.",
+          "reviewer": "Muse (2026-12-26 08:52 batch)",
+          "sha256": "6ed4c02a03477381ed01db6ea51fc222cc10f1c69fc15efc052fe3e11edbafd0"
         }
       ]
     },
@@ -21116,16 +21220,22 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Batch 3 update reviewed 2026-12-19: packages/shared/src/job-trust.ts Re-reviewed 2026-12-23 code-only god-mode batch (UI skipped). Re-reviewed 2026-12-23 Fresh Path integration finish (slices A-F merged at 49067dad, registration closed, checklist stays 174/328): content re-attested after visual baseline recapture (1020 standard + 9 stitch core, compare 0 diff) and full local gates (unit, domain, lint, format, typecheck, traceability, localization, privacy, secrets). Re-reviewed 2026-12-24 batch B2 (9.03 saved-lead trust evidence): manual source reads as candidate-added unknown, saved-lead detail renders shared trust observations incl. extra source-link signals; focused tests, lint, typecheck, format, architecture and localization checks pass locally; browser suite and exact-head CI pending. Re-reviewed 2026-12-25 20:52 batch: scam warning joined by \"and\" no longer launders a demand clause (6.08). No finding. Re-reviewed 2026-12-26 08:52 batch (6.03/6.07 trust hardening, 14.04 directory debounce, 7.05 location siblings, 10.07 noun-binding, 16.11 in-flight-save preservation; 181/328, no promotion, registration closed). No finding.",
-      "evidence": "Batch 2026-12-26 08:52 targeted tests and full npm run check (see checkpoint); exact-head CI pending.",
-      "reviewer": "Muse (2026-12-26 08:52 batch)",
-      "sha256": "7b54da0ee84df2f4f780ff77cf92d0aef6dff2936c167e7e5c222ed3131757d5",
+      "observations": "Batch 3 update reviewed 2026-12-19: packages/shared/src/job-trust.ts Re-reviewed 2026-12-23 code-only god-mode batch (UI skipped). Re-reviewed 2026-12-23 Fresh Path integration finish (slices A-F merged at 49067dad, registration closed, checklist stays 174/328): content re-attested after visual baseline recapture (1020 standard + 9 stitch core, compare 0 diff) and full local gates (unit, domain, lint, format, typecheck, traceability, localization, privacy, secrets). Re-reviewed 2026-12-24 batch B2 (9.03 saved-lead trust evidence): manual source reads as candidate-added unknown, saved-lead detail renders shared trust observations incl. extra source-link signals; focused tests, lint, typecheck, format, architecture and localization checks pass locally; browser suite and exact-head CI pending. Re-reviewed 2026-12-25 20:52 batch: scam warning joined by \"and\" no longer launders a demand clause (6.08). No finding. Re-reviewed 2026-12-26 08:52 batch (6.03/6.07 trust hardening, 14.04 directory debounce, 7.05 location siblings, 10.07 noun-binding, 16.11 in-flight-save preservation; 181/328, no promotion, registration closed). No finding. Re-reviewed 2026-12-27 16:52 batch (6.08 scam-warning laundering, 7.05 junior/intern title marker, public skip link and long-string wrap; 181/328, no promotion, registration closed). No finding.",
+      "evidence": "Batch 2026-12-27 16:52 targeted tests, domain suite and full npm run check (see checkpoint); exact-head CI pending.",
+      "reviewer": "Muse (2026-12-27 16:52 batch)",
+      "sha256": "9dc0cd0eaae885eb01299ff1293e08a80cb7277816af24dc0631a9e675ca3903",
       "history": [
         {
           "observations": "Batch 3 update reviewed 2026-12-19: packages/shared/src/job-trust.ts Re-reviewed 2026-12-23 code-only god-mode batch (UI skipped). Re-reviewed 2026-12-23 Fresh Path integration finish (slices A-F merged at 49067dad, registration closed, checklist stays 174/328): content re-attested after visual baseline recapture (1020 standard + 9 stitch core, compare 0 diff) and full local gates (unit, domain, lint, format, typecheck, traceability, localization, privacy, secrets). Re-reviewed 2026-12-24 batch B2 (9.03 saved-lead trust evidence): manual source reads as candidate-added unknown, saved-lead detail renders shared trust observations incl. extra source-link signals; focused tests, lint, typecheck, format, architecture and localization checks pass locally; browser suite and exact-head CI pending. Re-reviewed 2026-12-25 20:52 batch: scam warning joined by \"and\" no longer launders a demand clause (6.08). No finding.",
           "evidence": "Targeted vitest job-trust+filter 66/66; domain 1312/1312; unit 1357/1357 before defect edits; exact-head CI pending.",
           "reviewer": "Muse (2026-12-25 20:52 batch)",
           "sha256": "fb930e638210751fec2813a98630806ca0728f793535119e52884967d892f361"
+        },
+        {
+          "observations": "Batch 3 update reviewed 2026-12-19: packages/shared/src/job-trust.ts Re-reviewed 2026-12-23 code-only god-mode batch (UI skipped). Re-reviewed 2026-12-23 Fresh Path integration finish (slices A-F merged at 49067dad, registration closed, checklist stays 174/328): content re-attested after visual baseline recapture (1020 standard + 9 stitch core, compare 0 diff) and full local gates (unit, domain, lint, format, typecheck, traceability, localization, privacy, secrets). Re-reviewed 2026-12-24 batch B2 (9.03 saved-lead trust evidence): manual source reads as candidate-added unknown, saved-lead detail renders shared trust observations incl. extra source-link signals; focused tests, lint, typecheck, format, architecture and localization checks pass locally; browser suite and exact-head CI pending. Re-reviewed 2026-12-25 20:52 batch: scam warning joined by \"and\" no longer launders a demand clause (6.08). No finding. Re-reviewed 2026-12-26 08:52 batch (6.03/6.07 trust hardening, 14.04 directory debounce, 7.05 location siblings, 10.07 noun-binding, 16.11 in-flight-save preservation; 181/328, no promotion, registration closed). No finding.",
+          "evidence": "Batch 2026-12-26 08:52 targeted tests and full npm run check (see checkpoint); exact-head CI pending.",
+          "reviewer": "Muse (2026-12-26 08:52 batch)",
+          "sha256": "7b54da0ee84df2f4f780ff77cf92d0aef6dff2936c167e7e5c222ed3131757d5"
         }
       ]
     },
