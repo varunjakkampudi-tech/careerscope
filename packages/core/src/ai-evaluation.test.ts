@@ -372,6 +372,59 @@ test('multiplier and ordinal claims bind to their subject and occurrence', () =>
     assert.equal(evaluateAiRewrite(original, candidate).acceptable, true, candidate);
 });
 
+test('percent and currency claims bind to their subject and occurrence', () => {
+  // Transfer, multiplicity, coordination, bound and elliptical/range
+  // reuse reject even though every value is present in the source.
+  // Subject synonym rewording also rejects (fail-closed guardrail).
+  for (const [original, candidate] of [
+    ['cut errors by 40%', 'Cut costs by 40%'],
+    ['saved $500 on hosting', 'Saved $500 on support'],
+    ['saved USD 500 on hosting', 'Saved USD 500 on support'],
+    ['saved Rs 500 on hosting', 'Saved Rs 500 on support'],
+    ['cut 40% of errors', 'Cut 40% of costs'],
+    ['40% error reduction', '40% cost reduction'],
+    ['cut errors 40%', 'Cut errors 40% and costs 40%'],
+    ['saved $500 on hosting', 'Saved $500 on hosting and $500 on support'],
+    ['cut errors 40%', 'Cut errors and costs 40%'],
+    ['revenue up 30%', 'Revenue and profit up 30%'],
+    ['saved $500 on hosting', 'Saved $500 on hosting and support'],
+    ['cut errors 40%, cut costs 40%', 'Cut errors 40%, cut costs 40%, cut latency 40%'],
+    [
+      'API latency down 30%, dashboard latency down 10%',
+      'API latency down 10%, dashboard latency down 30%',
+    ],
+    ['cut errors by more than 40%', 'Cut costs by more than 40%'],
+    ['saved more than $500 on hosting', 'Saved more than $500 on support'],
+    ['errors more than 40%, costs 40%', 'Errors 40%, costs more than 40%'],
+    ['errors 40% in January, 20% in February', 'Errors 40% in January, costs 20% in February'],
+    ['cut errors from 40% to 20%', 'Cut errors 40% and costs 20%'],
+    ['saved $100 to $200 on hosting', 'Saved $100 hosting and $200 support'],
+    ['saved $500', 'Saved $500 on hosting and $500 on support'],
+  ] as const)
+    assert.equal(evaluateAiRewrite(original, candidate).acceptable, false, candidate);
+  // Correct pairing, equivalent forms, subset subjects, coordinated
+  // source subjects, restatement and a generic source claim accept.
+  for (const [original, candidate] of [
+    ['cut errors 40%, cut costs 20%', 'Cut costs 20%, cut errors 40%'],
+    ['cut errors by 40%', 'Cut errors by forty percent'],
+    ['saved $500 on hosting', 'Saved 500 dollars on hosting'],
+    ['saved $500 on hosting', 'Saved USD 500 on hosting'],
+    ['saved ₹500 on hosting', 'Saved Rs 500 on hosting'],
+    ['cut errors 40%', 'Cut errors 40%, a 40% reduction in errors'],
+    ['cut API errors 40%', 'Cut errors 40%'],
+    ['cut errors and costs 40%', 'Cut errors 40% and costs 40%'],
+    ['cut errors and costs 40%', 'Cut costs 40%'],
+    ['saved $500 hosting and support', 'Saved $500 on hosting and $500 on support'],
+    ['API latency down 30%', 'API latency reduced 30%'],
+    ['saved $500 on hosting yearly', 'Saved $500 on hosting'],
+    ['saved $500 yearly on hosting', 'Saved $500 annually on hosting'],
+    ['saved $500', 'Saved $500 on support'],
+    ['cut errors by more than 40%', 'Cut errors by over 40%'],
+    ['saved $10k on hosting', 'Saved $10,000 on hosting'],
+  ] as const)
+    assert.equal(evaluateAiRewrite(original, candidate).acceptable, true, candidate);
+});
+
 test('a supported number does not support a different noun (noun binding)', () => {
   for (const [original, candidate] of [
     // The swap itself: both numbers and both nouns are in the source,

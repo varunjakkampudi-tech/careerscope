@@ -1498,6 +1498,114 @@ describe('stage 7 dimension regressions', () => {
       scoreLocation(remote('Fully remote. You must be within 1 hour of EST.'), home('Canada'))
         .score,
     ).toBe(1);
+    // Mexico, Brazil and Indonesia subdivisions narrow the same way.
+    expect(
+      scoreLocation(
+        remote('Fully remote. You must be within 1 hour of PST.'),
+        home('Quintana Roo, Mexico'),
+      ).score,
+    ).toBe(0.4);
+    expect(
+      scoreLocation(
+        remote('Fully remote. You must be within 1 hour of EST.'),
+        home('Baja California, Mexico'),
+      ).score,
+    ).toBe(0.5);
+    expect(
+      scoreLocation(
+        remote('Fully remote. You must overlap at least 4 hours with EST.'),
+        home('Quintana Roo'),
+      ).score,
+    ).toBe(1);
+    expect(
+      scoreLocation(
+        remote('Fully remote. You must overlap at least 4 hours with PST.'),
+        home('Jalisco'),
+      ).score,
+    ).toBe(1);
+    // City precedence: Monterrey is not widened to the Nuevo Leon union.
+    expect(
+      scoreLocation(
+        remote('Fully remote. You must overlap at least 8 hours with EST.'),
+        home('Monterrey, Nuevo Leon, Mexico'),
+      ).score,
+    ).toBe(0.525);
+    // Region keying: Distrito Federal differs by stated country.
+    expect(
+      scoreLocation(
+        remote('Fully remote. You must be within 1 hour of EST.'),
+        home('Distrito Federal, Mexico'),
+      ).score,
+    ).toBe(1);
+    expect(
+      scoreLocation(
+        remote('Fully remote. You must be within 1 hour of EST.'),
+        home('Distrito Federal, Brazil'),
+      ).score,
+    ).toBe(0.5);
+    expect(
+      scoreLocation(
+        remote('Fully remote. You must be within 1 hour of UTC-3.'),
+        home('Acre, Brazil'),
+      ).score,
+    ).toBe(0.5);
+    expect(
+      scoreLocation(
+        remote('Fully remote. You must be within 1 hour of UTC-5.'),
+        home('Bahia, Brazil'),
+      ).score,
+    ).toBe(0.5);
+    expect(
+      scoreLocation(
+        remote('Fully remote. You must overlap at least 4 hours with UTC-3.'),
+        home('Ceara'),
+      ).score,
+    ).toBe(1);
+    // Excluded bare names stay timezone-unknown, never a mismatch.
+    expect(
+      scoreLocation(
+        remote('Fully remote. You must overlap at least 4 hours with UTC-5.'),
+        home('Acre'),
+      ).score,
+    ).toBe(0.5);
+    expect(
+      scoreLocation(remote('Fully remote. You must be within 1 hour of UTC-3.'), home('Brazil'))
+        .score,
+    ).toBe(1);
+    expect(
+      scoreLocation(
+        remote('Fully remote. You must be within 1 hour of UTC+7.'),
+        home('Papua, Indonesia'),
+      ).score,
+    ).toBe(0.5);
+    expect(
+      scoreLocation(
+        remote('Fully remote. You must be within 1 hour of JST.'),
+        home('Aceh, Indonesia'),
+      ).score,
+    ).toBe(0.5);
+    expect(
+      scoreLocation(
+        remote('Fully remote. You must overlap at least 4 hours with JST.'),
+        home('West Papua'),
+      ).score,
+    ).toBe(1);
+    expect(
+      scoreLocation(
+        remote('Fully remote. You must overlap at least 8 hours with UTC+7.'),
+        home('Bali'),
+      ).score,
+    ).toBe(0.525);
+    expect(
+      scoreLocation(
+        remote('Fully remote. You must overlap at least 4 hours with JST.'),
+        home('Papua'),
+      ).score,
+    ).toBe(0.5);
+    expect(
+      scoreLocation(remote('Fully remote. You must be within 1 hour of UTC+7.'), home('Indonesia'))
+        .score,
+    ).toBe(1);
   });
 
   it('same city name in a stated different country is a different place (7.05)', () => {

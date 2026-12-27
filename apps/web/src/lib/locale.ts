@@ -456,7 +456,7 @@ const messages = {
       'Only a verified referrer who has signalled availability can receive a request. Paid referrals are not allowed.',
     referralsReferrerIdLabel: 'Referrer reference',
     referralsReferrerIdHelp:
-      'Enter the reference the referrer shared with you. There is no directory to search.',
+      'Enter the reference the referrer shared with you, or choose an available referrer above.',
     referralsMessageLabel: 'Message (optional)',
     referralsCreateSubmit: 'Send request',
     referralsCreated: 'Request sent.',
@@ -3048,7 +3048,7 @@ const messages = {
       'అందుబాటులో ఉన్నట్లు తెలిపిన ధృవీకరించిన రెఫరర్ మాత్రమే అభ్యర్థన పొందగలరు. చెల్లింపు రెఫరల్స్ అనుమతించబడవు.',
     referralsReferrerIdLabel: 'రెఫరర్ రిఫరెన్స్',
     referralsReferrerIdHelp:
-      'రెఫరర్ మీతో పంచుకున్న రిఫరెన్స్ నమోదు చేయండి. వెతకడానికి జాబితా లేదు.',
+      'రెఫరర్ మీతో పంచుకున్న రిఫరెన్స్ నమోదు చేయండి, లేదా పైన అందుబాటులో ఉన్న రెఫరర్‌ను ఎంచుకోండి.',
     referralsMessageLabel: 'సందేశం (ఐచ్ఛికం)',
     referralsCreateSubmit: 'అభ్యర్థన పంపండి',
     referralsCreated: 'అభ్యర్థన పంపబడింది.',
@@ -5667,7 +5667,7 @@ const messages = {
       'केवल सत्यापित रेफरर, जिसने उपलब्धता बताई हो, अनुरोध पा सकता है। भुगतान वाले रेफरल की अनुमति नहीं है।',
     referralsReferrerIdLabel: 'रेफरर संदर्भ',
     referralsReferrerIdHelp:
-      'रेफरर ने जो संदर्भ आपके साथ साझा किया है, वह डालें। खोजने के लिए कोई सूची नहीं है।',
+      'रेफरर ने जो संदर्भ आपके साथ साझा किया है, वह डालें, या ऊपर उपलब्ध रेफरर चुनें।',
     referralsMessageLabel: 'संदेश (वैकल्पिक)',
     referralsCreateSubmit: 'अनुरोध भेजें',
     referralsCreated: 'अनुरोध भेज दिया गया।',

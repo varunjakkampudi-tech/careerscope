@@ -183,6 +183,10 @@ test('multiplier and magnitude already in the source are preserved', () => {
     ),
     false,
   );
+  // Percent/currency subject binding is inherited the same way.
+  assert.equal(isAcceptableAiBullet('cut errors by 40%', 'Cut costs by 40%'), false);
+  assert.equal(isAcceptableAiBullet('cut errors by 40%', 'Cut errors by 40%'), true);
+  assert.equal(isAcceptableAiBullet('saved $500 on hosting', 'Saved $500 on support'), false);
   assert.equal(
     isAcceptableAiBullet('supported thousands of users', 'Supported thousands of users'),
     true,

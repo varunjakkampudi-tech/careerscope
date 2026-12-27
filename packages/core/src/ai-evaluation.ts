@@ -479,6 +479,8 @@ type QuantityPhrase = {
 /** A plain or bounded quantity occurrence, for noun binding. */
 type QuantityOccurrence = {
   value: string;
+  /** Bound group (`more-than`, `at-least`, …) when the occurrence is bounded. */
+  bound?: string;
   start: number;
   end: number;
   /** Token index where the occurrence begins (bound prefix included). */
@@ -501,14 +503,14 @@ type QuantityNounPair = {
   endToken: number;
 };
 /**
- * A multiplier/ordinal claim bound to its subject(s): `API speed 2x`
+ * A multiplier/ordinal/percent/currency claim bound to its subject(s): `API speed 2x`
  * and `dashboard speed 2x` are different claims even at the same value,
  * and one source occurrence supports only one candidate claim.
  * Coordinated subjects (`API and dashboard speed 2x`) expand to one
  * slot per subject. An empty subject is a generic claim (`ranked 1st`).
  */
 type ClaimOccurrence = {
-  kind: 'multiplier' | 'ordinal';
+  kind: 'multiplier' | 'ordinal' | 'percent' | 'usd' | 'inr' | 'eur' | 'gbp' | 'jpy';
   value: string;
   detail: string;
   subjects: string[][];
@@ -1226,6 +1228,17 @@ function subjectToken(word: string): string {
   return normalized;
 }
 
+const DIRECTION_WORDS = new Set(
+  'down up fell fall falls rose rise rises dropped drop drops grew grow grows declined decline increased decreased reduced'.split(
+    ' ',
+  ),
+);
+const UNIT_SUBJECT_WORDS = new Set(
+  'percent percentage pct usd inr eur gbp jpy rs dollar dollars rupee rupees euro euros yen pound pounds sterling'.split(
+    ' ',
+  ),
+);
+
 function subjectNounLike(token: QuantityToken | undefined): boolean {
   return (
     token !== undefined &&
@@ -1239,6 +1252,9 @@ function subjectNounLike(token: QuantityToken | undefined): boolean {
     !CLAIM_VERBS.has(token.text) &&
     !GENERIC_CLAIM_NOUNS.has(token.text) &&
     !GENERIC_MEASURES.has(token.text) &&
+    !DIRECTION_WORDS.has(token.text) &&
+    !UNIT_SUBJECT_WORDS.has(token.text) &&
+    !TRAILING_ADVERBS.has(token.text) &&
     SPELLED_NUMBER_VALUES[token.text] === undefined &&
     MAGNITUDE_SCALES[token.text] === undefined &&
     MULTIPLIER_WORDS[token.text] === undefined &&
@@ -1283,7 +1299,7 @@ function precedingSubject(
   // 2x`, `speed was doubled`, `revenue to double`).
   while (
     index >= 0 &&
-    [
+    ([
       'more',
       'than',
       'over',
@@ -1295,6 +1311,7 @@ function precedingSubject(
       'up',
       'to',
       'by',
+      'from',
       'nearly',
       'almost',
       'is',
@@ -1305,7 +1322,8 @@ function precedingSubject(
       'has',
       'have',
       'had',
-    ].includes(tokens[index]!.text)
+    ].includes(tokens[index]!.text) ||
+      DIRECTION_WORDS.has(tokens[index]!.text))
   )
     index -= 1;
   // A generic claim noun / measure directly before the claim is looked
@@ -1482,6 +1500,7 @@ function analyzeQuantities(text: string, role: 'source' | 'candidate'): Quantity
       });
       if (markerEnd === null)
         occurrences.push({
+          bound: bound[1],
           value: String(quantity.value),
           start: quantity.start,
           end: quantity.end,
@@ -1684,6 +1703,7 @@ function analyzeQuantities(text: string, role: 'source' | 'candidate'): Quantity
         detail: folded.slice(quantity.start, end),
       });
       occurrences.push({
+        bound: symbolBound,
         value: String(quantity.value),
         start: quantity.start,
         end: quantity.end,
@@ -1735,6 +1755,7 @@ function analyzeQuantities(text: string, role: 'source' | 'candidate'): Quantity
         detail: folded.slice(quantity.start, quantity.end),
       });
     occurrences.push({
+      bound: trailingBound?.group,
       value: String(quantity.value),
       start: quantity.start,
       end: trailingBound?.end ?? quantity.end,
@@ -1752,6 +1773,7 @@ function analyzeQuantities(text: string, role: 'source' | 'candidate'): Quantity
     occurrence: QuantityOccurrence;
     heads: Set<string>;
     pair: QuantityNounPair | null;
+    inherited?: boolean;
   };
   const records: OccurrenceRecord[] = occurrences.map((occurrence) => {
     analysis.occurrenceValues.add(occurrence.value);
@@ -1836,6 +1858,7 @@ function analyzeQuantities(text: string, role: 'source' | 'candidate'): Quantity
   // Inheritance creates a judged pair too, so a candidate cannot swap
   // an elliptical count onto another noun either.
   const inherit = (record: OccurrenceRecord, from: OccurrenceRecord) => {
+    record.inherited = true;
     for (const head of from.heads) record.heads.add(head);
     record.pair = {
       value: record.occurrence.value,
@@ -2065,6 +2088,89 @@ function analyzeQuantities(text: string, role: 'source' | 'candidate'): Quantity
     if (heads.size > 0) analysis.unboundHeads.set(occurrence.value, heads);
   }
   analysis.claims = claimOccurrences(folded, tokens, analysis.phrases);
+  // Percent/currency claims bind to subject and occurrence like
+  // multiplier/ordinal claims: a supported `40%` for errors does not
+  // support `40%` for costs, and one source occurrence does not support
+  // two distinct-subject claims. A subjectless source claim stays
+  // generic; multiplicity still binds.
+  const unitKinds = new Set(['percent', 'usd', 'inr', 'eur', 'gbp', 'jpy']);
+  const unitClaims: Array<ClaimOccurrence & { recordIndex: number }> = [];
+  for (const [recordIndex, record] of records.entries()) {
+    const { occurrence } = record;
+    let kind = record.pair !== null && unitKinds.has(record.pair.head) ? record.pair.head : null;
+    if (kind === null) {
+      // Currency code/word before the quantity (`USD 500 hosting`): the
+      // pair head is the following noun, not the currency.
+      const before = tokens[occurrence.startToken - 1];
+      const normalized = before === undefined ? '' : normalizeNoun(before.text);
+      if (before !== undefined && unitKinds.has(normalized) && normalized !== 'percent')
+        kind = normalized;
+    }
+    if (kind === null) continue;
+    const preceding = precedingSubject(folded, tokens, occurrence.startToken);
+    const following = followingSubject(
+      folded,
+      tokens,
+      record.pair !== null && unitKinds.has(record.pair.head)
+        ? record.pair.endToken
+        : occurrence.nextToken,
+    );
+    let subjects =
+      preceding.subjects.some((subject) => subject.length > 0) &&
+      !(preceding.commaBefore && following.some((subject) => subject.length > 0))
+        ? preceding.subjects
+        : following;
+    if (!subjects.some((subject) => subject.length > 0)) {
+      // Elliptical/range restatement inherits the previous same-kind
+      // claim's subject (`errors 40% in January, 20% in February`,
+      // `cut errors from 40% to 20%`).
+      const previous = [...unitClaims].reverse().find((claim) => claim.kind === kind);
+      const rangeSecond =
+        tokens[occurrence.startToken - 1]?.text === 'to' ||
+        tokens[occurrence.startToken - 2]?.text === 'to';
+      if (
+        previous !== undefined &&
+        (record.inherited === true || rangeSecond || preceding.commaBefore)
+      )
+        subjects = previous.subjects;
+    }
+    unitClaims.push({
+      kind: kind as ClaimOccurrence['kind'],
+      value:
+        occurrence.bound === undefined
+          ? occurrence.value
+          : `${occurrence.bound}:${occurrence.value}`,
+      detail: record.pair?.detail ?? folded.slice(occurrence.start, occurrence.end),
+      subjects,
+      recordIndex,
+    });
+  }
+  // A range shares its subject across both ends (`$100 to $200 on
+  // hosting`): the end without a stated subject inherits the other end's.
+  for (let position = 0; position + 1 < unitClaims.length; position += 1) {
+    const first = unitClaims[position]!;
+    const second = unitClaims[position + 1]!;
+    if (first.kind !== second.kind || second.recordIndex !== first.recordIndex + 1) continue;
+    const between = folded.slice(
+      records[first.recordIndex]!.occurrence.end,
+      records[second.recordIndex]!.occurrence.start,
+    );
+    if (
+      !/^\s*(?:%|[a-z]+)?\s*(?:to|[-\u2013\u2014])\s*[\u20b9$\u20ac\u00a3\u00a5]?\s*$/.test(between)
+    )
+      continue;
+    const firstEmpty = !first.subjects.some((subject) => subject.length > 0);
+    const secondEmpty = !second.subjects.some((subject) => subject.length > 0);
+    if (firstEmpty && !secondEmpty) first.subjects = second.subjects;
+    if (secondEmpty && !firstEmpty) second.subjects = first.subjects;
+  }
+  for (const claim of unitClaims)
+    analysis.claims.push({
+      kind: claim.kind,
+      value: claim.value,
+      detail: claim.detail,
+      subjects: claim.subjects,
+    });
   return analysis;
 }
 
@@ -2200,7 +2306,7 @@ export function evaluateAiRewrite(original: string, candidate: string): AiRewrit
       });
   }
 
-  // Multiplier/ordinal subject binding + multiplicity: a supported
+  // Multiplier/ordinal/percent/currency subject binding + multiplicity: a supported
   // value is not a blank cheque. Each candidate claim slot (coordinated
   // subjects expanded) must consume a distinct source slot of the same
   // kind and value whose subject it restates — a dropped/generic
@@ -2232,10 +2338,18 @@ export function evaluateAiRewrite(original: string, candidate: string): AiRewrit
     );
   };
   const sourceSlots = expandClaims(originalQuantities.claims);
+  const sourceSlotKeys = new Set(
+    expandClaims(originalQuantities.claims).map((slot) => `${slot.kind}:${slot.value}`),
+  );
   let candidateSlots = expandClaims(candidateQuantities.claims).filter((slot) =>
     slot.kind === 'multiplier'
       ? originalQuantities.multipliers.has(slot.value)
-      : originalQuantities.ordinals.has(slot.value),
+      : slot.kind === 'ordinal'
+        ? originalQuantities.ordinals.has(slot.value)
+        : // Percent/currency: invented values are already reported by
+          // noun binding; judge subject/multiplicity only when a source
+          // slot of the same kind and value exists.
+          sourceSlotKeys.has(`${slot.kind}:${slot.value}`),
   );
   candidateSlots = candidateSlots.filter(
     (slot, index) =>
@@ -2362,6 +2476,8 @@ export function evaluateAiRewrite(original: string, candidate: string): AiRewrit
   // reworded or dropped subject.
   for (const tuple of candidateQuantities.subjectTuples) {
     const [value, head, ...subjectParts] = tuple.split(':');
+    if (head !== undefined && ['percent', 'usd', 'inr', 'eur', 'gbp', 'jpy'].includes(head))
+      continue;
     const subject = subjectParts.join(':');
     if (
       head === 'quantity' &&
