@@ -465,6 +465,14 @@ const BOUND_PREFIXES: ReadonlyArray<readonly [readonly string[], string]> = [
   [['exceeding'], 'more-than'],
   [['under'], 'less-than'],
   [['below'], 'less-than'],
+  [['upwards', 'of'], 'more-than'],
+  [['in', 'excess', 'of'], 'more-than'],
+  [['north', 'of'], 'more-than'],
+  [['at', 'minimum'], 'at-least'],
+  [['at', 'most'], 'up-to'],
+  [['roughly'], 'approx'],
+  [['circa'], 'approx'],
+  [['close', 'to'], 'approx'],
 ];
 
 type QuantityToken = { text: string; start: number; end: number; numeric: boolean };
@@ -499,6 +507,8 @@ type QuantityNounPair = {
    */
   head: string;
   detail: string;
+  /** Bound group when the occurrence is bounded (`nearly 100 users`). */
+  bound?: string;
   /** Index of the first token after the pair, for elliptical inheritance. */
   endToken: number;
 };
@@ -546,6 +556,14 @@ type QuantityAnalysis = {
   subjectTuples: Set<string>;
   /** Value -> preceding modifier nouns (`migration of 5 services`). */
   modifierBindings: Map<string, Set<string>>;
+  /**
+   * Heads counted by an exact occurrence of each value, and heads
+   * counted only under a bound (`nearly 100 users`): dropping the
+   * bound is a stronger claim, so an exact candidate pair needs an
+   * exact source occurrence of the same value and head.
+   */
+  exactBindings: Map<string, Set<string>>;
+  boundBindings: Map<string, Set<string>>;
 };
 type ParsedQuantity = {
   value: number;
@@ -1450,6 +1468,8 @@ function analyzeQuantities(text: string, role: 'source' | 'candidate'): Quantity
     ranges: new Set(),
     subjectTuples: new Set(),
     modifierBindings: new Map(),
+    exactBindings: new Map(),
+    boundBindings: new Map(),
   };
   const occurrences: QuantityOccurrence[] = [];
   // A spelled count supports its digit form (`three` in the source, `3`
@@ -1965,7 +1985,10 @@ function analyzeQuantities(text: string, role: 'source' | 'candidate'): Quantity
     analysis.ranges.add(`${first.occurrence.value}->${second.occurrence.value}:${head}`);
   }
   for (const record of records) {
-    if (record.pair !== null) analysis.pairs.push(record.pair);
+    if (record.pair !== null) {
+      record.pair.bound = record.occurrence.bound;
+      analysis.pairs.push(record.pair);
+    }
     const preceding = precedingHead(folded, tokens, record.occurrence);
     if (preceding !== null && record.pair !== null && preceding.head !== record.pair.head) {
       const modifiers = analysis.modifierBindings.get(record.occurrence.value) ?? new Set<string>();
@@ -2023,6 +2046,11 @@ function analyzeQuantities(text: string, role: 'source' | 'candidate'): Quantity
       const bound = analysis.bindings.get(record.occurrence.value) ?? new Set<string>();
       for (const head of record.heads) bound.add(head);
       analysis.bindings.set(record.occurrence.value, bound);
+      const scoped =
+        record.occurrence.bound === undefined ? analysis.exactBindings : analysis.boundBindings;
+      const scopedHeads = scoped.get(record.occurrence.value) ?? new Set<string>();
+      for (const head of record.heads) scopedHeads.add(head);
+      scoped.set(record.occurrence.value, scopedHeads);
     }
   }
   // Unbound-escape support: a value with no head of its own may still
@@ -2033,6 +2061,22 @@ function analyzeQuantities(text: string, role: 'source' | 'candidate'): Quantity
   for (const record of records) {
     if (record.heads.size > 0) continue;
     const { occurrence } = record;
+    // A year in date position (`handled tickets in 2023`, `since
+    // 2020`, month-adjacent) is a date, not a count looking for a
+    // noun: it lends no unbound-escape support (`2023 tickets`).
+    if (/^(?:19|20)\d\d$/.test(occurrence.value)) {
+      const before = tokens[occurrence.startToken - 1]?.text;
+      const after = tokens[occurrence.nextToken]?.text;
+      if (
+        (before !== undefined &&
+          ['in', 'by', 'since', 'from', 'to', 'until', 'during', 'before', 'after'].includes(
+            before,
+          )) ||
+        (before !== undefined && MONTHS.includes(before)) ||
+        (after !== undefined && MONTHS.includes(after))
+      )
+        continue;
+    }
     const heads = new Set<string>();
     for (let index = Math.max(0, occurrence.startToken - 6); index < tokens.length; index += 1) {
       if (index >= occurrence.nextToken + 6) break;
@@ -2348,8 +2392,14 @@ export function evaluateAiRewrite(original: string, candidate: string): AiRewrit
         ? originalQuantities.ordinals.has(slot.value)
         : // Percent/currency: invented values are already reported by
           // noun binding; judge subject/multiplicity only when a source
-          // slot of the same kind and value exists.
-          sourceSlotKeys.has(`${slot.kind}:${slot.value}`),
+          // slot of the same kind and value exists. An exact candidate
+          // whose only source slot is bounded (`up to 40%` -> `40%`)
+          // is judged too: it matches no exact slot and rejects.
+          sourceSlotKeys.has(`${slot.kind}:${slot.value}`) ||
+          (!slot.value.includes(':') &&
+            sourceSlots.some(
+              (source) => source.kind === slot.kind && source.value.endsWith(`:${slot.value}`),
+            )),
   );
   candidateSlots = candidateSlots.filter(
     (slot, index) =>
@@ -2419,6 +2469,22 @@ export function evaluateAiRewrite(original: string, candidate: string): AiRewrit
   // gets no escape.
   for (const pair of candidateQuantities.pairs) {
     if (!originalNumbers.has(pair.value)) continue;
+    // Dropping a bound strengthens the claim (`nearly 100 users` ->
+    // `100 users`, `up to 40%` -> `40%`): an exact pair needs an exact
+    // source occurrence of the same value counting the same head.
+    if (
+      pair.bound === undefined &&
+      originalQuantities.boundBindings.get(pair.value)?.has(pair.head) === true &&
+      originalQuantities.exactBindings.get(pair.value)?.has(pair.head) !== true
+    ) {
+      if (
+        !findings.some(
+          (finding) => finding.code === 'unsupported-claim' && finding.detail === pair.detail,
+        )
+      )
+        findings.push({ code: 'unsupported-claim', detail: pair.detail });
+      continue;
+    }
     const supported = originalQuantities.bindings.get(pair.value);
     if (supported !== undefined && supported.has(pair.head)) continue;
     // A team size restates a counted group of people or engineers,

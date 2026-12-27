@@ -380,10 +380,20 @@ const NEGATED_WARNING: Record<string, RegExp> = {
   'bank-details-upfront':
     // Documents shared after an offer for background verification (BGV)
     // or payroll are the normal hiring flow, not an upfront demand; the
-    // same demand with no after-offer timing still flags.
-    /\b(?:never|do not|don't|not)\b[^.]{0,30}\b(?:share|send|provide|submit)\b|\b(?:after\s+(?:joining|the\s+offer|offer|selection|onboarding)|post[-\s]offer|payroll|onboarding)\b/i,
+    // same demand with no after-offer timing still flags. A bare
+    // "payroll"/"onboarding" mention is not timing: "bank details for
+    // payroll before the interview" and "OTP for onboarding" still flag.
+    /\b(?:never|do not|don't|not)\b[^.]{0,30}\b(?:share|send|provide|submit)\b|\b(?:after\s+(?:joining|the\s+offer|offer|selection|onboarding)|post[-\s]offer)\b/i,
   'chat-only-contact':
     /\b(?:never|do not|don't|not)\s+(?:contact|apply|message|whatsapp|telegram|send|share)\b|\bno\s+(?:whatsapp|telegram)\b/i,
+  // Honest warnings about the remaining signals get the same protection:
+  // "Never pay by gift card", "We do not offer direct joining".
+  'gift-card-or-crypto':
+    /\b(?:never|do not|don't|will not|won't|not)\b[^.]{0,40}\b(?:pay|ask|send|accept|payment|gift cards?|bitcoin|crypto)\b/i,
+  'no-interview':
+    /\b(?:never|do not|don't|will not|won't|not|no)\b[^.]{0,30}\b(?:direct (?:joining|selection)|guaranteed|without (?:any )?interview|no interview)\b|\bevery candidate\b[^.]{0,40}\binterview\b/i,
+  'unrealistic-pay':
+    /\b(?:never|do not|don't|will not|won't|not|no)\b[^.]{0,40}\b(?:guarantee|promise|earn|salary|income)\b/i,
 };
 
 /** 6.08 — recruitment-scam indicators in posting text. Observations only. */
@@ -404,9 +414,31 @@ export function scamIndicators(text: string): TrustObservation[] {
       ),
     )
     .filter((part) => part.trim());
-  return SCAM_PATTERNS.filter(({ code, pattern }) =>
-    clauses.some((clause) => pattern.test(clause) && !NEGATED_WARNING[code]?.test(clause)),
-  ).map(({ code, message }) => ({
+  // A fee warning must not launder a demand after a colon, dash or a
+  // comma before the demand verb either: "We never charge a fee: pay a
+  // deposit…", "Although we never charge a fee, pay a deposit…", "The
+  // registration fee is waived, pay a deposit instead." Fee checks run
+  // on those sub-clauses too; other codes keep whole clauses so an
+  // after-offer timing phrase before a colon still excuses documents.
+  const feeClauses = clauses.flatMap((clause) =>
+    clause.split(
+      /[:\u2014]|\s*,\s*(?=(?:you\s+|please\s+)?(?:must\s+|should\s+|need\s+to\s+)?(?:pay|send|transfer|deposit)\b)/i,
+    ),
+  );
+  return SCAM_PATTERNS.filter(({ code, pattern }) => {
+    const units = code === 'asks-for-fee' ? feeClauses : clauses;
+    return units.some((clause) => {
+      if (!pattern.test(clause)) return false;
+      // After-offer timing never excuses an OTP demand; only a genuine
+      // "never share your OTP" warning stays silent.
+      if (code === 'bank-details-upfront' && /\b(?:otp|one[- ]time password)\b/i.test(clause)) {
+        return !/\b(?:never|do not|don't|not)\b[^.]{0,30}\b(?:share|send|provide|submit)\b/i.test(
+          clause,
+        );
+      }
+      return !NEGATED_WARNING[code]?.test(clause);
+    });
+  }).map(({ code, message }) => ({
     code,
     kind: 'caution' as const,
     message,

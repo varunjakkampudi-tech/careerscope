@@ -76,7 +76,31 @@ like multiplier/ordinal claims, including bound, coordinated,
 elliptical and range forms (10.07); and the referral directory panel
 has server-rendered component tests for its success, refresh-error,
 retrying, load-error and empty states, with stale directory copy
-corrected in en/te/hi (14.04).
+corrected in en/te/hi (14.04). That batch landed on develop in the
+2026-12-27 12:52 batch as snapshot parts `5507d8b6`, `ece4686d` and
+`c6894b21` after the earlier push attempts timed out without landing.
+The 12:52 batch fixed further reproduced defects without promotion:
+dropping a bound (`up to 40%`, `nearly 100 users`) no longer
+launders into an exact percent, currency or plain-count claim,
+unlisted bound synonyms parse as bounds, and a date-position year
+no longer supports a counted noun (10.07); the search
+showing-results region announces the visible page range and
+keyboard paging keeps focus on the page status (5.14); and long
+domains in referral rows, profile metadata and job trust evidence
+wrap instead of overflowing or clipping on narrow viewports
+(8.11/14.04). That batch landed on develop in the 2026-12-27 16:52
+batch as snapshot parts `ca5a4497` and `f3af5eb4`; main CI on the
+promoted tree `8a58011c` is green (run 52085349745). The 16:52 batch
+fixed further reproduced defects without promotion: bare
+payroll/onboarding wording no longer excuses an upfront bank/OTP
+demand and after-offer timing never excuses an OTP, a fee warning no
+longer launders a deposit demand after a colon, concession or waiver,
+and honest gift-card/interview warnings stay unflagged (6.08); an
+explicit junior/intern title marker wins over a senior role noun, so
+a junior architect posting no longer scores a junior candidate 0
+(7.05); and public pages gain the catalogue skip link to
+`#main-content`, with long email/device strings wrapping in Settings
+and Admin (4.06/8.11).
 7.03 experience matching and 7.04 education
 eligibility are promoted under delegated acceptance (labelled synthetic
 corpus limit recorded, as for 7.08). 7.06 industry fit stays partial:

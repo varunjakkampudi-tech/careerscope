@@ -44,6 +44,14 @@ const PATTERNS: { label: SeniorityLabel; re: RegExp }[] = [
 
 /** The level a title advertises, or null when it doesn't say. */
 export function seniorityOf(title: string): SeniorityLabel | null {
+  // An explicit junior/intern marker names the rung even when the role
+  // noun reads senior: "Junior Solutions Architect" is a junior role,
+  // "Senior Intern" an intern role. Without this the architect/senior
+  // patterns win and a junior candidate scores 0 on a junior posting.
+  for (const label of ['junior', 'intern'] as const) {
+    const entry = PATTERNS.find((pattern) => pattern.label === label);
+    if (entry && entry.re.test(title)) return label;
+  }
   for (const { label, re } of PATTERNS) {
     if (re.test(title)) return label;
   }

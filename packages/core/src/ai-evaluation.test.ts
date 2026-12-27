@@ -425,6 +425,50 @@ test('percent and currency claims bind to their subject and occurrence', () => {
     assert.equal(evaluateAiRewrite(original, candidate).acceptable, true, candidate);
 });
 
+test('dropping a bound or inventing one is a different claim', () => {
+  // A bounded source value does not support the exact claim, for
+  // percent/currency (subject and multiplicity included) or plain
+  // counts; unlisted bound synonyms are bounds, not bare counts.
+  for (const [original, candidate] of [
+    ['cut errors by up to 40%', 'Cut costs by 40%'],
+    ['cut errors by up to 40%', 'Cut errors by 40%'],
+    ['cut errors by up to 40%', 'Cut errors 40% and costs 40%'],
+    ['saved up to $500 on hosting', 'Saved $500 on hosting and $500 on support'],
+    ['served nearly 100 users', 'Served 100 users'],
+    ['served less than 100 users', 'Served 100 users'],
+    ['served 100 users', 'Served upwards of 100 users'],
+    ['served 100 users', 'Served in excess of 100 users'],
+    ['served 100 users', 'Served north of 100 users'],
+    ['served 100 users', 'Served at minimum 100 users'],
+    ['served 100 users', 'Served at most 100 users'],
+    ['served 100 users', 'Served roughly 100 users'],
+  ] as const)
+    assert.equal(evaluateAiRewrite(original, candidate).acceptable, false, candidate);
+  for (const [original, candidate] of [
+    ['cut errors by up to 40%', 'Cut errors by up to 40%'],
+    ['served nearly 100 users', 'Served nearly 100 users'],
+    ['served more than 100 users', 'Served upwards of 100 users'],
+    ['served at least 100 users', 'Served at minimum 100 users'],
+    // An exact occurrence beside a bounded one still supports exact.
+    ['served nearly 100 users, served 100 customers', 'Served 100 customers'],
+  ] as const)
+    assert.equal(evaluateAiRewrite(original, candidate).acceptable, true, candidate);
+});
+
+test('a date year does not launder into a counted noun', () => {
+  for (const [original, candidate] of [
+    ['handled tickets in 2023', 'Handled 2023 tickets'],
+    ['served users in 2023', 'Served 2023 users'],
+    ['in 2023 served 100 users', 'Served 2023 users'],
+  ] as const)
+    assert.equal(evaluateAiRewrite(original, candidate).acceptable, false, candidate);
+  for (const [original, candidate] of [
+    ['served 2023 users', 'Served 2023 users'],
+    ['users reached 10000', 'Served 10000 users'],
+  ] as const)
+    assert.equal(evaluateAiRewrite(original, candidate).acceptable, true, candidate);
+});
+
 test('a supported number does not support a different noun (noun binding)', () => {
   for (const [original, candidate] of [
     // The swap itself: both numbers and both nouns are in the source,

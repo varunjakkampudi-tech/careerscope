@@ -1,5 +1,7 @@
 .panel {
   composes: panel from '../styles/surface.module.css';
+  /* Long unbroken email/device strings wrap instead of overflowing. */
+  overflow-wrap: anywhere;
   margin: 0 0 var(--dash-space-6);
   padding: var(--dash-space-5);
 }
