@@ -195,7 +195,16 @@ honest gap question away (matched and missing evidence each reserve
 slots, 11.10); the deterministic bullet rewrite no longer strips the
 subject from copula/auxiliary openers such as "I am a frontend
 engineer…" (10.07); and the undotted "aspnet" spelling now gets the
-same .NET similarity bridge as "ASP.NET" (7.14).
+same .NET similarity bridge as "ASP.NET" (7.14). Exact-head CI on
+that develop head `2ebb9644` (run 52219865073) passed Quality gates
+but failed the browser step again at about 34 minutes with only the
+generic exit-code annotation, matching the `a6386ca1` failure, so the
+failing phase is still unnamed and job logs need authenticated access.
+The browser phases now run through `scripts/ci/run-ui-checks.mjs`,
+which runs the same commands in the same order and annotates the
+failing phase with its exit code or signal, so the next run localises
+the failure even without log access. No check is changed or weakened,
+counts are unchanged, and no main sync was attempted.
 7.03 experience matching and 7.04 education
 eligibility are promoted under delegated acceptance (labelled synthetic
 corpus limit recorded, as for 7.08). 7.06 industry fit stays partial:
