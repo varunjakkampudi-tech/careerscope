@@ -10845,11 +10845,17 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Batch 2026-12-28 08:52 change reviewed: three reproduced defect fixes recorded without promotion, counts unchanged 181/328. No finding.",
-      "evidence": "Batch 2026-12-28 08:52 targeted tests (mock-interview, ai-bullet-rewrite 14/14; similarity 16/16) and full npm run check (see checkpoint); exact-head CI pending.",
+      "observations": "Batch 2026-12-28 08:52 change reviewed: 2ebb9644 browser failure recorded honestly, phase wrapper landed, counts unchanged 181/328. No finding.",
+      "evidence": "Batch 2026-12-28 08:52 targeted tests 26/26 (package-scripts, workflow-steps, browser-coverage, check-ui-exit) and eslint clean; exact-head CI pending.",
       "reviewer": "Muse (2026-12-28 08:52 batch)",
-      "sha256": "ee02105b5751f4b426bec267f1363a72cd4dc5fbca7b5ec52b7adf82e46e47be",
+      "sha256": "ecd0473edecae1629bc5e7091ef967d1cbcdfbffd200cfcb60fad5107f8170a0",
       "history": [
+        {
+          "observations": "Batch 2026-12-28 08:52 change reviewed: three reproduced defect fixes recorded without promotion, counts unchanged 181/328. No finding.",
+          "evidence": "Batch 2026-12-28 08:52 targeted tests (mock-interview, ai-bullet-rewrite 14/14; similarity 16/16) and full npm run check (see checkpoint); exact-head CI pending.",
+          "reviewer": "Muse (2026-12-28 08:52 batch)",
+          "sha256": "ee02105b5751f4b426bec267f1363a72cd4dc5fbca7b5ec52b7adf82e46e47be"
+        },
         {
           "observations": "Batch 2026-12-28 08:52 change reviewed: a6386ca1 exact-head CI browser failure recorded honestly (generic annotation, no green claim), fonts annotation and admin export landed without promotion, counts unchanged 181/328. No finding.",
           "evidence": "Batch 2026-12-28 08:52 targeted tests 59/59 (admin export, admin RBAC, locale) and full npm run check (see checkpoint); exact-head CI pending for this batch head, a6386ca1 browser failure recorded.",
@@ -16564,11 +16570,17 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Batch 2026-12-28 08:52 change reviewed: admin-analytics-export.test.ts added to test:unit list. No finding.",
-      "evidence": "Batch 2026-12-28 08:52 targeted tests 59/59 (admin export, admin RBAC, locale) and full npm run check (see checkpoint); exact-head CI pending for this batch head, a6386ca1 browser failure recorded.",
+      "observations": "Batch 2026-12-28 08:52 change reviewed: test:ui/test:visual route through run-ui-checks phase wrapper. No finding.",
+      "evidence": "Batch 2026-12-28 08:52 targeted tests 26/26 (package-scripts, workflow-steps, browser-coverage, check-ui-exit) and eslint clean; exact-head CI pending.",
       "reviewer": "Muse (2026-12-28 08:52 batch)",
-      "sha256": "fd28130a9b75fcbd5d9716bf2854c41c4554c8b4eff85f02ad61784fa8d29d5e",
+      "sha256": "7232a27a9ec50a4d08dc6c4fd30fa7e51af864662b4869fa5209bb4cef5afe70",
       "history": [
+        {
+          "observations": "Batch 2026-12-28 08:52 change reviewed: admin-analytics-export.test.ts added to test:unit list. No finding.",
+          "evidence": "Batch 2026-12-28 08:52 targeted tests 59/59 (admin export, admin RBAC, locale) and full npm run check (see checkpoint); exact-head CI pending for this batch head, a6386ca1 browser failure recorded.",
+          "reviewer": "Muse (2026-12-28 08:52 batch)",
+          "sha256": "fd28130a9b75fcbd5d9716bf2854c41c4554c8b4eff85f02ad61784fa8d29d5e"
+        },
         {
           "observations": "Batch 2026-12-27 20:52 change reviewed: focus-trap test added to test:unit list. No finding.",
           "evidence": "Batch 2026-12-27 20:52 targeted tests and full npm run check (see checkpoint); exact-head CI pending for this batch head.",
@@ -22683,6 +22695,19 @@
       "reviewer": "Muse (2026-12-23 release/CI audit)",
       "sha256": "ab3cdcd960f688335408d384648f7081c94a94864430cfae71c5e4246b8c7a6b",
       "history": ["2026-12-23 release/CI/security-scanner audit review refresh"]
+    },
+    {
+      "path": "scripts/ci/run-ui-checks.mjs",
+      "category": "tooling-and-tests",
+      "reviewMethod": "content-read",
+      "state": "reviewed",
+      "concerns": [],
+      "findings": [],
+      "observations": "Batch 2026-12-28 08:52 new file reviewed: browser phase wrapper, same commands/order, inherited stdio, failing phase annotated with exit/signal. No finding.",
+      "evidence": "Batch 2026-12-28 08:52 targeted tests 26/26 (package-scripts, workflow-steps, browser-coverage, check-ui-exit) and eslint clean; exact-head CI pending.",
+      "reviewer": "Muse (2026-12-28 08:52 batch)",
+      "sha256": "5146b29c8abbd089fef5f259c5adce6f3d976db2329b204bf53cff26141d5228",
+      "history": []
     },
     {
       "path": "scripts/ci/workflow-steps.mjs",
