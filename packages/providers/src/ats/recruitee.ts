@@ -24,7 +24,11 @@ import type { JobProvider } from '../types.js';
 import { employmentTypeFrom, periodFrom } from '../normalize.js';
 import {
   boardJson,
+  cleanText,
   createBoardProvider,
+  dedupePostings,
+  firstValidDate,
+  safeWebUrl,
   type BoardAdapter,
   type BoardProviderOptions,
 } from './base.js';
@@ -83,10 +87,17 @@ function amount(value: number | string | null | undefined): number | undefined {
  * that in a leads table invites the user to cold-mail an individual, which is
  * both worse outreach and not what they asked for.
  */
-function careersEmail(value: string | undefined): string | undefined {
-  const email = value?.trim().toLowerCase();
+function careersEmail(value: unknown): string | undefined {
+  const email = cleanText(value)?.toLowerCase();
   if (!email || !email.includes('@')) return undefined;
   return CAREERS_MAILBOX.test(email) ? email : undefined;
+}
+
+/** A readable posting id: a finite number or non-blank text, never `[object Object]`. */
+function recruiteeId(item: RecruiteeOffer | null | undefined): string | undefined {
+  if (!item || typeof item !== 'object') return undefined;
+  if (typeof item.id === 'number' && Number.isFinite(item.id)) return String(item.id);
+  return cleanText(item.id) ?? cleanText(item.slug);
 }
 
 const adapter: BoardAdapter<RecruiteeOffer> = {
@@ -107,16 +118,23 @@ const adapter: BoardAdapter<RecruiteeOffer> = {
       ctx,
       `https://${board.slug}.recruitee.com/api/offers/`,
     );
-    return payload?.offers ?? [];
+    const offers = Array.isArray(payload?.offers) ? payload.offers : [];
+    return dedupePostings(offers, (offer) => recruiteeId(offer) ?? '');
   },
 
   toRawJob(item, board) {
-    const id = item.id != null ? String(item.id) : item.slug;
-    if (!id || !item.title) return null;
+    if (!item || typeof item !== 'object') return null;
+    const id = recruiteeId(item);
+    const title = cleanText(item.title);
+    if (!id || !title) return null;
 
-    const url = item.careers_url ?? `https://${board.slug}.recruitee.com/o/${item.slug ?? id}`;
-    const sections = [item.description, item.requirements].filter((section): section is string =>
-      Boolean(section?.trim()),
+    const slug = cleanText(item.slug) ?? id;
+    const url = safeWebUrl(
+      item.careers_url,
+      `https://${board.slug}.recruitee.com/o/${encodeURIComponent(slug)}`,
+    );
+    const sections = [cleanText(item.description), cleanText(item.requirements)].filter(
+      (section): section is string => Boolean(section),
     );
     const min = amount(item.salary?.min);
     const max = amount(item.salary?.max);
@@ -125,14 +143,14 @@ const adapter: BoardAdapter<RecruiteeOffer> = {
     return {
       source: 'recruitee',
       sourceJobId: id,
-      title: item.title,
-      companyName: item.company_name?.trim() || board.company,
+      title,
+      companyName: cleanText(item.company_name) ?? board.company,
       location:
-        item.location?.trim() ||
-        [item.city, item.country_code].filter(Boolean).join(', ') ||
-        undefined,
+        cleanText(item.location) ??
+        ([cleanText(item.city), cleanText(item.country_code)].filter(Boolean).join(', ') ||
+          undefined),
       ...(item.remote === true ? { isRemote: true } : {}),
-      employmentType: employmentTypeFrom(item.employment_type_code),
+      employmentType: employmentTypeFrom(cleanText(item.employment_type_code)),
       description: sections.join('\n'),
       descriptionIsHtml: true,
       hasFullDescription: sections.length > 0,
@@ -144,21 +162,21 @@ const adapter: BoardAdapter<RecruiteeOffer> = {
         ? {
             salaryMin: min,
             salaryMax: max,
-            salaryCurrency: item.salary?.currency ?? undefined,
-            salaryPeriod: periodFrom(item.salary?.period),
+            salaryCurrency: cleanText(item.salary?.currency),
+            salaryPeriod: periodFrom(cleanText(item.salary?.period)),
             compensationComponents: [
               {
                 kind: 'base' as const,
                 min: min ?? null,
                 max: max ?? null,
-                currency: item.salary?.currency ?? null,
-                period: periodFrom(item.salary?.period) ?? null,
+                currency: cleanText(item.salary?.currency) ?? null,
+                period: periodFrom(cleanText(item.salary?.period)) ?? null,
               },
             ],
           }
         : {}),
-      postedAt: item.published_at ?? item.created_at,
-      applyUrl: item.careers_apply_url ?? url,
+      postedAt: firstValidDate(item.published_at, item.created_at),
+      applyUrl: safeWebUrl(item.careers_apply_url, url),
       sourceUrl: url,
       atsType: 'recruitee',
       companyCareersUrl: `https://${board.slug}.recruitee.com/`,

@@ -72,7 +72,14 @@ export function deterministicBulletRewrite(bullet: string): {
     text = mappedVerb + responsible[2]!;
     changes.push('strengthened-opener');
   } else {
-    const firstPerson = /^I\s+(?=[a-z])/i.exec(text);
+    // Only strip "I" before an action verb. Before a copula, auxiliary or
+    // modal ("I am a frontend engineer…", "I have led…") removing the
+    // subject mangles the sentence ("Am a frontend engineer…"), which
+    // changes meaning instead of normalising form.
+    const firstPerson =
+      /^I\s+(?!(?:am|is|are|was|were|do|does|did|have|has|had|will|would|can|could|shall|should|may|might|must)\b)(?=[a-z])/i.exec(
+        text,
+      );
     if (firstPerson) {
       text = text.slice(firstPerson[0].length);
       changes.push('removed-first-person');

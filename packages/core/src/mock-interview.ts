@@ -110,13 +110,38 @@ export function buildMockInterviewSession(
     };
   }
   const generated = jobInterviewQuestions(posting);
-  const questions = generated.questions.slice(0, 6).map((item) => ({
-    id: item.id,
-    kind: item.kind,
-    question: item.question,
-    guidance: starGuidance,
-    suggestedMinutes: item.kind === 'role' || item.kind === 'company' ? 3 : 4,
-  }));
+  // Reserve slots per category instead of taking a blind prefix: with four
+  // matched skills the first six questions were role, company and the four
+  // matched-skill questions, so every honest gap question (and the closing
+  // question) was truncated away for exactly the candidate who most needs
+  // gap practice. Matched and missing evidence each keep two slots; the
+  // remaining slots fill in generated order (experience, closing, then any
+  // further matched/missing questions), and the session keeps the
+  // generated category order.
+  const byKind = (kind: string) => generated.questions.filter((item) => item.kind === kind);
+  const selected = new Set<string>();
+  const take = (items: typeof generated.questions, limit: number) => {
+    for (const item of items.slice(0, limit)) selected.add(item.id);
+  };
+  take(byKind('role').slice(0, 1), 1);
+  take(byKind('company'), 1);
+  take(byKind('matched-skill'), 2);
+  take(byKind('missing-skill'), 2);
+  const fillOrder = [...byKind('experience'), ...byKind('role').slice(1), ...generated.questions];
+  for (const item of fillOrder) {
+    if (selected.size >= 6) break;
+    selected.add(item.id);
+  }
+  const questions = generated.questions
+    .filter((item) => selected.has(item.id))
+    .slice(0, 6)
+    .map((item) => ({
+      id: item.id,
+      kind: item.kind,
+      question: item.question,
+      guidance: starGuidance,
+      suggestedMinutes: item.kind === 'role' || item.kind === 'company' ? 3 : 4,
+    }));
   return {
     method: 'rules-v1',
     source: 'saved-posting',

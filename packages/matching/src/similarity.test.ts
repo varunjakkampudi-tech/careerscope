@@ -243,5 +243,8 @@ describe('stage 7 tokenizer regressions', () => {
     // ASP.NET is a .NET stack: overlap, not zero and not identity.
     expect(textSimilarity('ASP.NET developer', '.NET developer').score).toBeGreaterThan(0);
     expect(textSimilarity('ASP.NET', 'dotnet').score).toBeGreaterThan(0);
+    // The undotted spelling gets the same .NET bridge.
+    expect(textSimilarity('aspnet', 'dotnet').score).toBeGreaterThan(0);
+    expect(textSimilarity('.NET', 'aspnet developer').score).toBeGreaterThan(0);
   });
 });

@@ -25,6 +25,16 @@ test('deterministic rewrite normalises form without inventing facts', () => {
     deterministicBulletRewrite('responsible for onboarding new engineers').suggestion,
     'Responsible for onboarding new engineers',
   );
+  // Copula/auxiliary openers keep their subject: stripping "I" there
+  // mangles the sentence instead of normalising form.
+  assert.equal(
+    deterministicBulletRewrite('I am a frontend engineer with React experience').suggestion,
+    'I am a frontend engineer with React experience',
+  );
+  assert.equal(
+    deterministicBulletRewrite('I have led a team of 4 engineers').suggestion,
+    'I have led a team of 4 engineers',
+  );
   assert.equal(deterministicBulletRewrite('   ').suggestion, null);
   assert.equal(deterministicBulletRewrite('x'.repeat(601)).suggestion, null);
 });

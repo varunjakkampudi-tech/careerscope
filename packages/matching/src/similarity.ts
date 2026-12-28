@@ -120,7 +120,7 @@ const PHRASES: ReadonlyArray<readonly [RegExp, string]> = [
   [/\bdot[ -]net\b/g, 'dotnet'],
   // ASP.NET is a .NET stack (the skill taxonomy maps it to .NET): emit both
   // tokens so it overlaps a ".NET" posting without reading as identical.
-  [/\basp\.net\b/g, 'asp.net dotnet'],
+  [/\basp\.?net\b/g, 'asp.net dotnet'],
   [/\bc[ -]plus[ -]plus\b/g, 'c++'],
   [/\bc[ -]sharp\b/g, 'c#'],
   [/\bf[ -]sharp\b/g, 'f#'],

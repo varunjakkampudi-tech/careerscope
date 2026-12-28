@@ -112,6 +112,13 @@ test('mock session ids are unique and whitespace answers count as unanswered (11
   });
   assert.ok(busy.questions.length <= 6);
   assert.equal(new Set(busy.questions.map((item) => item.id)).size, busy.questions.length);
+  // Four matched skills must not truncate every gap question away: the
+  // session reserves slots for honest gap practice (11.10).
+  assert.ok(
+    busy.questions.some((item) => item.kind === 'missing-skill'),
+    'busy session keeps at least one missing-skill gap question',
+  );
+  assert.ok(busy.questions.some((item) => item.kind === 'matched-skill'));
   const generic = buildMockInterviewSession(null);
   assert.equal(new Set(generic.questions.map((item) => item.id)).size, generic.questions.length);
   const review = reviewMockInterview(generic, [

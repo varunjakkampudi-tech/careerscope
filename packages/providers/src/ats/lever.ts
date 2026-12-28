@@ -19,7 +19,10 @@ import type { JobProvider } from '../types.js';
 import { employmentTypeFrom, periodFrom } from '../normalize.js';
 import {
   boardJson,
+  cleanText,
   createBoardProvider,
+  payBound,
+  safeWebUrl,
   type BoardAdapter,
   type BoardProviderOptions,
 } from './base.js';
@@ -99,8 +102,9 @@ const adapter: BoardAdapter<LeverPosting> = {
   },
 
   toRawJob(item, board) {
-    const id = typeof item.id === 'string' ? item.id.trim() : '';
-    const title = typeof item.text === 'string' ? item.text.trim() : '';
+    if (!item || typeof item !== 'object') return null;
+    const id = cleanText(item.id);
+    const title = cleanText(item.text);
     if (!id || !title) return null;
 
     // A hosted/apply link that is not a plain web URL (a `javascript:` or
@@ -111,21 +115,24 @@ const adapter: BoardAdapter<LeverPosting> = {
       item.hostedUrl,
       `https://jobs.lever.co/${encodeURIComponent(board.slug)}/${encodeURIComponent(id)}`,
     );
-    const workplace = (item.workplaceType ?? '').trim().toLowerCase();
+    const workplace = cleanText(item.workplaceType)?.toLowerCase();
 
     // Lever splits a posting across several fields: an intro, then one block per
     // requirements section, then a closing note. Only the concatenation is the
     // job description — the intro alone reads like a company blurb and would
     // score as a thin listing.
+    const lists = Array.isArray(item.lists) ? item.lists : [];
     const sections = [
-      item.description ?? '',
-      ...(item.lists ?? []).map((list) =>
-        list.content?.trim() ? `<h3>${escapeHtml(list.text ?? '')}</h3>${list.content}` : '',
-      ),
-      item.additional ?? '',
-    ].filter((section) => section.trim().length > 0);
+      cleanText(item.description) ?? '',
+      ...lists.map((list) => {
+        const content = cleanText(list?.content);
+        return content ? `<h3>${escapeHtml(cleanText(list?.text) ?? '')}</h3>${content}` : '';
+      }),
+      cleanText(item.additional) ?? '',
+    ].filter((section) => section.length > 0);
 
-    const salary = item.salaryRange;
+    const salary =
+      item.salaryRange && typeof item.salaryRange === 'object' ? item.salaryRange : undefined;
     // A negative or non-finite bound is not pay (an explicit zero is, and is
     // preserved); drop the unreadable bound rather than storing it beside a
     // compensation component that already refuses it.
@@ -139,7 +146,7 @@ const adapter: BoardAdapter<LeverPosting> = {
       companyName: board.company,
       location: leverLocation(item),
       ...(workplace === 'remote' ? { isRemote: true } : {}),
-      employmentType: employmentTypeFrom(item.categories?.commitment),
+      employmentType: employmentTypeFrom(cleanText(item.categories?.commitment)),
       description: sections.join('\n'),
       descriptionIsHtml: true,
       hasFullDescription: sections.length > 0,
@@ -152,15 +159,15 @@ const adapter: BoardAdapter<LeverPosting> = {
         ? {
             salaryMin,
             salaryMax,
-            salaryCurrency: salary.currency,
-            salaryPeriod: periodFrom(salary.interval),
+            salaryCurrency: cleanText(salary.currency),
+            salaryPeriod: periodFrom(cleanText(salary.interval)),
             compensationComponents: [
               {
                 kind: 'base' as const,
                 min: salaryMin ?? null,
                 max: salaryMax ?? null,
-                currency: salary.currency ?? null,
-                period: periodFrom(salary.interval) ?? null,
+                currency: cleanText(salary.currency) ?? null,
+                period: periodFrom(cleanText(salary.interval)) ?? null,
               },
             ],
           }
@@ -177,7 +184,8 @@ const adapter: BoardAdapter<LeverPosting> = {
 
 /** Lever's creation time as ISO, or undefined when it does not parse (S1-F028). */
 function leverPostedAt(value: number | string | undefined): string | undefined {
-  if (value === undefined || value === null || value === '') return undefined;
+  if (typeof value !== 'number' && typeof value !== 'string') return undefined;
+  if (value === '') return undefined;
   const at = new Date(value).getTime();
   return Number.isFinite(at) ? new Date(at).toISOString() : undefined;
 }
@@ -190,20 +198,6 @@ export function createLeverProvider(options: BoardProviderOptions = {}): JobProv
 /** Exported so tests can exercise the mapping without the network. */
 export const leverAdapter: BoardAdapter<LeverPosting> = adapter;
 
-/** A plain http(s) URL without embedded credentials, or the fallback. */
-function safeWebUrl(value: string | undefined, fallback: string): string {
-  const candidate = value?.trim();
-  if (!candidate) return fallback;
-  try {
-    const url = new URL(candidate);
-    if (url.protocol !== 'https:' && url.protocol !== 'http:') return fallback;
-    if (url.username || url.password) return fallback;
-    return candidate;
-  } catch {
-    return fallback;
-  }
-}
-
 /**
  * Every stated workplace, not just the first: a blank primary location must
  * not shadow `allLocations`, and a posting open in two cities should match
@@ -212,19 +206,17 @@ function safeWebUrl(value: string | undefined, fallback: string): string {
 function leverLocation(item: LeverPosting): string | undefined {
   const places: string[] = [];
   const seen = new Set<string>();
-  for (const value of [item.categories?.location, ...(item.categories?.allLocations ?? [])]) {
-    const place = value?.trim();
+  const allLocations = Array.isArray(item.categories?.allLocations)
+    ? item.categories.allLocations
+    : [];
+  for (const value of [item.categories?.location, ...allLocations]) {
+    const place = cleanText(value);
     if (!place || seen.has(place.toLowerCase())) continue;
     seen.add(place.toLowerCase());
     places.push(place);
   }
   if (places.length > 0) return places.join(' / ');
-  return item.country?.trim() || undefined;
-}
-
-/** A stated pay bound: finite and non-negative (zero counts), else unreadable. */
-function payBound(value: number | undefined): number | undefined {
-  return typeof value === 'number' && Number.isFinite(value) && value >= 0 ? value : undefined;
+  return cleanText(item.country);
 }
 
 /** Section headings are plain text; only the section body is board HTML. */

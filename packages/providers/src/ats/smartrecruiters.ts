@@ -22,7 +22,11 @@ import { employmentTypeFrom } from '../normalize.js';
 import {
   boardJson,
   boardScopedId,
+  cleanText,
   createBoardProvider,
+  dedupePostings,
+  firstValidDate,
+  safeWebUrl,
   splitBoardScopedId,
   type BoardAdapter,
   type BoardProviderOptions,
@@ -73,12 +77,22 @@ interface SmartRecruitersPage {
 
 /** Prefer the API's full location string; otherwise join city, region and country without repeats. */
 function locationOf(location: SmartRecruitersLocation | undefined): string | undefined {
-  if (!location) return undefined;
-  if (location.fullLocation?.trim()) return location.fullLocation.trim();
+  if (!location || typeof location !== 'object') return undefined;
+  const full = cleanText(location.fullLocation);
+  if (full) return full;
   const parts = [location.city, location.region, location.country]
-    .map((part) => part?.trim())
+    .map((part) => cleanText(part))
     .filter((part): part is string => Boolean(part));
   return parts.length > 0 ? [...new Set(parts)].join(', ') : undefined;
+}
+
+/** Section headings are plain text; only the section body is board HTML. */
+function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
 }
 
 /**
@@ -98,8 +112,11 @@ function descriptionOf(posting: SmartRecruitersPosting | null): string {
     sections.additionalInformation,
     sections.companyDescription,
   ]
-    .filter((section) => Boolean(section?.text?.trim()))
-    .map((section) => `<h3>${section?.title ?? ''}</h3>${section?.text ?? ''}`)
+    .filter((section) => Boolean(cleanText(section?.text)))
+    .map(
+      (section) =>
+        `<h3>${escapeHtml(cleanText(section?.title) ?? '')}</h3>${cleanText(section?.text) ?? ''}`,
+    )
     .join('\n');
 }
 
@@ -116,7 +133,7 @@ const adapter: BoardAdapter<SmartRecruitersPosting> = {
         `?limit=${PAGE_SIZE}&offset=${page * PAGE_SIZE}`;
       const payload = await boardJson<SmartRecruitersPage>(ctx, url);
 
-      const content = payload?.content ?? [];
+      const content = Array.isArray(payload?.content) ? payload.content : [];
       if (content.length === 0) break;
       all.push(...content);
 
@@ -135,31 +152,40 @@ const adapter: BoardAdapter<SmartRecruitersPosting> = {
       }
     }
 
-    return all;
+    // A board shifting between pages repeats a posting; it is one opening.
+    return dedupePostings(all, (posting) => cleanText(posting?.id) ?? '');
   },
 
   toRawJob(item, board) {
-    if (!item.id || !item.name) return null;
+    if (!item || typeof item !== 'object') return null;
+    const id = cleanText(item.id);
+    const title = cleanText(item.name);
+    if (!id || !title) return null;
 
-    const url = item.postingUrl ?? `https://jobs.smartrecruiters.com/${board.slug}/${item.id}`;
+    const url = safeWebUrl(
+      item.postingUrl,
+      `https://jobs.smartrecruiters.com/${encodeURIComponent(board.slug)}/${encodeURIComponent(id)}`,
+    );
     const description = descriptionOf(item);
     const remote = item.location?.remote === true;
 
     return {
       source: 'smartrecruiters',
-      sourceJobId: boardScopedId(board.slug, item.id),
-      title: item.name,
-      companyName: item.company?.name?.trim() || board.company,
+      sourceJobId: boardScopedId(board.slug, id),
+      title,
+      companyName: cleanText(item.company?.name) ?? board.company,
       location: locationOf(item.location),
       ...(remote ? { isRemote: true } : {}),
-      employmentType: employmentTypeFrom(item.typeOfEmployment?.label ?? item.typeOfEmployment?.id),
+      employmentType: employmentTypeFrom(
+        cleanText(item.typeOfEmployment?.label) ?? cleanText(item.typeOfEmployment?.id),
+      ),
       description,
       descriptionIsHtml: true,
       // The list endpoint has no `jobAd` at all, so this is false until
       // `fetchDetail` runs — which is what keeps the low-confidence clamp honest.
       hasFullDescription: description.length > 0,
-      postedAt: item.releasedDate,
-      applyUrl: item.applyUrl ?? url,
+      postedAt: firstValidDate(item.releasedDate),
+      applyUrl: safeWebUrl(item.applyUrl, url),
       sourceUrl: url,
       atsType: 'smartrecruiters',
       companyCareersUrl: `https://jobs.smartrecruiters.com/${board.slug}`,
@@ -187,8 +213,10 @@ const adapter: BoardAdapter<SmartRecruitersPosting> = {
       ...(detail?.location?.remote === true ? { isRemote: true } : {}),
       location: locationOf(detail?.location) ?? job.location,
       employmentType:
-        employmentTypeFrom(detail?.typeOfEmployment?.label) ?? job.employmentType ?? null,
-      applyUrl: detail?.applyUrl ?? job.applyUrl,
+        employmentTypeFrom(cleanText(detail?.typeOfEmployment?.label)) ??
+        job.employmentType ??
+        null,
+      applyUrl: safeWebUrl(detail?.applyUrl, job.applyUrl ?? job.sourceUrl ?? ''),
     };
   },
 };

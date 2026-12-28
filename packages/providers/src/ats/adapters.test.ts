@@ -370,6 +370,45 @@ describe('lever', () => {
     );
     expect(leverAdapter.toRawJob({ ...posting, text: '   ' }, board)).toBeNull();
   });
+
+  it('survives non-string payload fields instead of discarding the posting', () => {
+    // Same malformed-payload class the Ashby/Workable/Greenhouse guards cover:
+    // a board field of the wrong JSON type is unreadable, not a reason to lose
+    // an otherwise readable posting (or to spread a string location per letter).
+    const malformed = {
+      ...posting,
+      workplaceType: 42,
+      country: 42,
+      description: 42,
+      additional: { text: 'closing' },
+      categories: { commitment: 42, location: 42, allLocations: 'Pune' },
+      lists: { text: 'Requirements', content: '<li>a</li>' },
+      salaryRange: { interval: 42, currency: 42, min: 10, max: 20 },
+    } as unknown as typeof posting;
+    const job = leverAdapter.toRawJob(malformed, board)!;
+    expect(job).not.toBeNull();
+    expect(job.location).toBeUndefined();
+    expect(job.isRemote).toBeUndefined();
+    expect(job.description).toBe('');
+    expect(job.salaryMin).toBe(10);
+    expect(job.salaryMax).toBe(20);
+    expect(job.salaryCurrency).toBeUndefined();
+    expect(job.compensationComponents).toEqual([
+      { kind: 'base', min: 10, max: 20, currency: null, period: null },
+    ]);
+    const listed = leverAdapter.toRawJob(
+      {
+        ...posting,
+        categories: { location: 'Hyderabad', allLocations: ['Pune', 42, null] },
+        lists: [{ text: 42, content: '<li>a</li>' }, null, { text: 'Skills', content: 42 }],
+      } as unknown as typeof posting,
+      board,
+    )!;
+    expect(listed.location).toBe('Hyderabad / Pune');
+    expect(listed.description).toContain('<h3></h3><li>a</li>');
+    expect(listed.description).not.toContain('Skills');
+    expect(leverAdapter.toRawJob(null as unknown as typeof posting, board)).toBeNull();
+  });
 });
 
 /* -------------------------------------------------------------------------- */
@@ -929,6 +968,35 @@ describe('smartrecruiters', () => {
     expect(items).toHaveLength(2);
     expect(calls).toBe(1);
   });
+
+  it('falls back to the canonical address for unsafe links and survives non-string fields', () => {
+    const job = smartRecruitersAdapter.toRawJob(
+      {
+        ...listed,
+        postingUrl: 'javascript:alert(1)',
+        applyUrl: 'https://user:pass@example.test/apply',
+        releasedDate: '2026-02-31',
+        company: { name: 42 },
+        location: { fullLocation: 42, city: 'Pune', region: 42, country: 'in' },
+        typeOfEmployment: { label: 42, id: 'full-time' },
+        jobAd: {
+          sections: {
+            jobDescription: { title: '<script>alert(1)</script>Role', text: '<p>Build.</p>' },
+            qualifications: { title: 'Skills', text: 42 },
+          },
+        },
+      } as unknown as typeof listed,
+      board,
+    )!;
+    expect(job.sourceUrl).toBe('https://jobs.smartrecruiters.com/swiggy/744000012345678');
+    expect(job.applyUrl).toBe(job.sourceUrl);
+    expect(job.companyName).toBe('Swiggy');
+    expect(job.location).toBe('Pune, in');
+    expect(job.postedAt).toBeUndefined();
+    expect(job.description).toBe('<h3>&lt;script&gt;alert(1)&lt;/script&gt;Role</h3><p>Build.</p>');
+    expect(smartRecruitersAdapter.toRawJob({ ...listed, name: '   ' }, board)).toBeNull();
+    expect(smartRecruitersAdapter.toRawJob(null as unknown as typeof listed, board)).toBeNull();
+  });
 });
 
 /* -------------------------------------------------------------------------- */
@@ -1036,6 +1104,40 @@ describe('recruitee', () => {
     const items = await recruiteeAdapter.listBoard(board, context(impl), query());
     expect(items).toHaveLength(1);
     expect(calls[0]).toBe('https://jobs.recruitee.com/api/offers/');
+  });
+
+  it('falls back to the canonical address for unsafe links and survives non-string fields', () => {
+    const job = recruiteeAdapter.toRawJob(
+      {
+        ...offer,
+        careers_url: 'javascript:alert(1)',
+        careers_apply_url: 'https://user:pass@example.test/apply',
+        description: 42,
+        requirements: '<p>Elixir.</p>',
+        company_name: 42,
+        location: 42,
+        city: 'Amsterdam',
+        country_code: 42,
+        mailbox_email: 42,
+        employment_type_code: 42,
+        published_at: '  ',
+        salary: { min: 10, max: '20', period: 42, currency: 42 },
+      } as unknown as typeof offer,
+      board,
+    )!;
+    expect(job.sourceUrl).toBe('https://jobs.recruitee.com/o/senior-backend-engineer');
+    expect(job.applyUrl).toBe(job.sourceUrl);
+    expect(job.companyName).toBe('Tellent');
+    expect(job.location).toBe('Amsterdam');
+    expect(job.description).toBe('<p>Elixir.</p>');
+    expect(job.postedAt).toBe(offer.created_at);
+    expect(job.salaryCurrency).toBeUndefined();
+    expect(job.compensationComponents).toEqual([
+      { kind: 'base', min: 10, max: 20, currency: null, period: null },
+    ]);
+    expect(job.companyCareersEmail).toBeUndefined();
+    expect(recruiteeAdapter.toRawJob({ ...offer, title: '   ' }, board)).toBeNull();
+    expect(recruiteeAdapter.toRawJob(null as unknown as typeof offer, board)).toBeNull();
   });
 });
 
