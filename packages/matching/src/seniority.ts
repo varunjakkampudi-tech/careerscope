@@ -43,7 +43,24 @@ const PATTERNS: { label: SeniorityLabel; re: RegExp }[] = [
 ];
 
 /** The level a title advertises, or null when it doesn't say. */
-export function seniorityOf(title: string): SeniorityLabel | null {
+export function seniorityOf(rawTitle: string): SeniorityLabel | null {
+  // Managing an entry programme names the audience, not the rung:
+  // "Internship Program Manager" and "Head of Graduate Program" are not
+  // intern/junior roles. Strip the programme phrase (keeping any real
+  // level word around it) before the marker patterns run.
+  const title = rawTitle
+    .replace(
+      /\b(?:internship|intern|trainee|apprentice|graduate)\s+(?:program|programme)\s+(?:manager|coordinator|director|lead|head)\b/gi,
+      'program manager',
+    )
+    .replace(
+      /\b(head|director|manager|lead|coordinator)\s+of\s+(?:the\s+)?(?:internship|intern|trainee|apprentice|graduate)(?:\s+(?:program|programme))?\b/gi,
+      '$1 of program',
+    )
+    .replace(
+      /\b(director|head|manager|lead|coordinator)\s*[,\-–]\s*(?:internship|intern|trainee|apprentice|graduate)(?:\s+(?:program|programme))?\b/gi,
+      '$1',
+    );
   // An explicit junior/intern marker names the rung even when the role
   // noun reads senior: "Junior Solutions Architect" is a junior role,
   // "Senior Intern" an intern role. Without this the architect/senior

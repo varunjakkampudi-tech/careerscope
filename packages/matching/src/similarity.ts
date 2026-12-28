@@ -13,6 +13,8 @@
  * those entries stay last with their heuristic score unchanged.
  */
 
+import { mentionIsNegated } from './negation.js';
+
 export const SIMILARITY_VERSION = 'tfidf-v1';
 export const HYBRID_RANKING_VERSION = 'hybrid-v1';
 export const HYBRID_WEIGHTS = Object.freeze({ heuristic: 0.75, similarity: 0.25 });
@@ -57,6 +59,14 @@ const STOP_WORDS = new Set([
   'good',
   'ability',
   'skills',
+  // Negation cues carry no content of their own; the mention they negate
+  // is dropped by mentionIsNegated below.
+  'no',
+  'not',
+  'never',
+  'none',
+  'without',
+  'non',
 ]);
 
 const SYNONYMS: Readonly<Record<string, string>> = Object.freeze({
@@ -137,7 +147,7 @@ export function tokenizeForSimilarity(text: string): string[] {
   for (const [pattern, canonical] of PHRASES) {
     normalized = normalized.replace(pattern, canonical);
   }
-  const raw = normalized.match(/[\p{L}\p{N}][\p{L}\p{N}+#.-]*/gu) ?? [];
+  const raw = [...normalized.matchAll(/[\p{L}\p{N}][\p{L}\p{N}+#.-]*/gu)];
   const tokens: string[] = [];
   const push = (token: string): void => {
     // A version suffix is the same language: c++17 / c#12 -> c++ / c#.
@@ -168,7 +178,12 @@ export function tokenizeForSimilarity(text: string): string[] {
     }
     tokens.push(cleaned);
   };
-  for (const token of raw) push(token);
+  for (const match of raw) {
+    // A negated mention is not shared content: "No React required" must
+    // not score as React overlap with a React candidate (7.14/7.15).
+    if (mentionIsNegated(normalized, match.index, match.index + match[0].length)) continue;
+    push(match[0]);
+  }
   return tokens;
 }
 

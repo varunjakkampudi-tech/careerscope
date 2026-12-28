@@ -10,6 +10,7 @@ import {
   type EducationLevel,
   type Industry,
 } from '@careerscope/shared';
+import { mentionIsNegated } from './negation.js';
 
 export type EducationRequirementKind = 'required' | 'preferred' | 'equivalent' | 'not-required';
 
@@ -229,7 +230,17 @@ export function extractIndustries(text: string): Industry[] {
     const benefitsAt = clause.search(INDUSTRY_BENEFITS_CUE);
     const sentence = benefitsAt >= 0 ? clause.slice(0, benefitsAt) : clause;
     for (const { industry, pattern } of INDUSTRY_PATTERNS) {
-      if (pattern.test(sentence) && !out.includes(industry)) out.push(industry);
+      if (out.includes(industry)) continue;
+      // A negated industry classifies nothing: "not a fintech company"
+      // is not a finance employer, and a contrast clause keeps only the
+      // affirmed industry.
+      const global = new RegExp(pattern.source, `${pattern.flags}g`);
+      for (const match of sentence.matchAll(global)) {
+        if (!mentionIsNegated(sentence, match.index, match.index + match[0].length)) {
+          out.push(industry);
+          break;
+        }
+      }
     }
   }
   return out;

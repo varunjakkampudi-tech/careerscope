@@ -144,3 +144,21 @@ describe('explicit junior/intern marker wins over role noun', () => {
     expect(seniorityOf('Senior Staff Software Engineer')).toBe('staff');
   });
 });
+
+describe('entry-program management titles are not entry level', () => {
+  it('managing an internship/graduate programme names the audience, not the rung', () => {
+    expect(seniorityOf('Internship Program Manager')).toBeNull();
+    expect(seniorityOf('Intern Program Coordinator')).toBeNull();
+    expect(seniorityOf('Graduate Programme Manager')).toBeNull();
+    expect(seniorityOf('Trainee Program Manager')).toBeNull();
+    expect(seniorityOf('Senior Internship Program Manager')).toBe('senior');
+    expect(seniorityOf('Head of Internship Program')).toBe('principal');
+    expect(seniorityOf('Director, Graduate Program')).toBe('principal');
+  });
+  it('genuine entry markers still read at their rung', () => {
+    expect(seniorityOf('Software Engineer Intern')).toBe('intern');
+    expect(seniorityOf('Intern - Software Engineer')).toBe('intern');
+    expect(seniorityOf('Graduate Engineer')).toBe('junior');
+    expect(seniorityOf('Junior Program Manager')).toBe('junior');
+  });
+});

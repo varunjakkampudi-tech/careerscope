@@ -228,6 +228,28 @@ skill list still shares its softener. Common first-person action
 verbs (implemented, created, designed, coordinated) now count as
 STAR Action and mock-example evidence (11.08/11.10). Counts are
 unchanged pending exact-head green CI; no main sync was attempted.
+Exact-head CI on that develop head `d439ddc7` (run 52269298191) then
+failed the browser step inside visual-regression: check-ui and
+ensure-visual-fonts passed, visual-regression started, and neither the
+wrapper's nor the phase's own failure annotation survived, matching a
+host kill of the whole step rather than an assertion failure. The
+2026-12-28 16:52 batch runs visual regression as four sequential
+shards through the existing VISUAL_SHARD mechanism (interleaved, every
+screen covered exactly once, all shards run, per-shard reports), so no
+single Node and Chromium lifetime spans all ~1,020 screens; no
+assertion, baseline or threshold changes. The same batch closes the
+queued negation-scope findings at a shared clause-scoped mention check
+in the matching package: similarity no longer counts explicitly
+negated skills as shared terms (7.14/7.15, "No React required. We do
+not use TypeScript." shares nothing with a React/TypeScript
+candidate), industry extraction ignores negated industries (7.06,
+"not a fintech company" classifies nothing, a contrast clause keeps
+only the affirmed industry), and entry-programme management titles
+name the audience rather than the rung ("Internship Program Manager"
+is not intern, "Head of Internship Program" is principal). Sibling
+extractors (education requirement, work mode, employment type, years)
+were swept and already bind negation correctly. Counts are unchanged
+pending exact-head green CI; no main sync was attempted.
 7.03 experience matching and 7.04 education
 eligibility are promoted under delegated acceptance (labelled synthetic
 corpus limit recorded, as for 7.08). 7.06 industry fit stays partial:

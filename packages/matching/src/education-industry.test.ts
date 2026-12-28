@@ -138,3 +138,19 @@ describe('education/industry clause regressions', () => {
     expect(extractIndustries('Benefits include a streaming platform subscription.')).toEqual([]);
   });
 });
+
+describe('industry negation scope', () => {
+  it('a negated industry classifies nothing', () => {
+    expect(extractIndustries('We are not a fintech company.')).toEqual([]);
+    expect(extractIndustries('This is not a healthcare company.')).toEqual([]);
+    expect(extractIndustries('We are a non-fintech software company.')).toEqual(['technology']);
+  });
+  it('a contrast clause keeps the affirmed industry only', () => {
+    expect(extractIndustries('We are not a fintech, we are a healthcare company.')).toEqual([
+      'healthcare',
+    ]);
+    expect(extractIndustries('Not a bank: a payments platform for merchants.')).toEqual([
+      'finance',
+    ]);
+  });
+});

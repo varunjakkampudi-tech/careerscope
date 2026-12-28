@@ -248,3 +248,35 @@ describe('stage 7 tokenizer regressions', () => {
     expect(textSimilarity('.NET', 'aspnet developer').score).toBeGreaterThan(0);
   });
 });
+
+describe('negated mentions are not shared terms', () => {
+  it('a posting that negates a skill shares no term for it', () => {
+    const result = textSimilarity(
+      'React TypeScript',
+      'No React required. We do not use TypeScript.',
+    );
+    expect(result.sharedTerms).toEqual([]);
+    expect(result.score).toBe(0);
+  });
+  it('negation binds to its own clause only', () => {
+    expect(
+      tokenizeForSimilarity('React is not required, Node.js and TypeScript are essential'),
+    ).toEqual(expect.arrayContaining(['node', 'typescript']));
+    expect(
+      tokenizeForSimilarity('React is not required, Node.js and TypeScript are essential'),
+    ).not.toContain('react');
+    expect(
+      tokenizeForSimilarity('No React or Angular required; Python is essential'),
+    ).not.toContain('angular');
+    expect(tokenizeForSimilarity('No React or Angular required; Python is essential')).toContain(
+      'python',
+    );
+  });
+  it('a later unnegated mention still counts, and affirming pairs do not negate', () => {
+    expect(
+      textSimilarity('React', 'No React framework is mandated, but React experience helps.')
+        .sharedTerms,
+    ).toContain('react');
+    expect(tokenizeForSimilarity('Not only React but also TypeScript')).toContain('react');
+  });
+});
