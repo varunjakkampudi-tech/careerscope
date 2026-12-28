@@ -7171,15 +7171,21 @@
     {
       "path": "apps/web/src/lib/locale.test.ts",
       "category": "frontend",
-      "reviewMethod": "content-read; Stage 04 item 4.11 delta reviewed",
+      "reviewMethod": "content-read",
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Batch 2026-12-28 00:52 change reviewed: recovery-email store inside OTP-consume transaction (409/503 keeps code usable); localised API error detail + conflict-code catalogue keys (native te/hi review outstanding); public header nav catalogue label; Ashby/Workable/Greenhouse adapter hardening (providers stay disabled). No finding.",
-      "evidence": "Batch 2026-12-28 00:52 targeted tests and full npm run check + domain suite (see checkpoint); exact-head CI unreadable this batch (Actions API rate limit), no green claim.",
-      "reviewer": "Muse (2026-12-28 00:52 batch)",
-      "sha256": "e29dd9213ca36537592a6194220d89a33d6df2270627fb863318e5c049c055bc",
+      "observations": "Batch 2026-12-28 04:52 change reviewed: browser-suite failure on develop e56aef77 (run 52163168701) traced to stale English error-wording assertions after localised error detail; assertions now pin exact catalogue wording (search export/cancel, save job, profile-photo upload, malformed/unknown deep links), generic 404 catalogue copy no longer names account-security (te/hi machine-drafted, native review outstanding), unit test pins exact English detail strings. Main 9df70180 exact-head CI green (run 52130900917). No check weakened, no promotion, counts unchanged 181/328. No finding.",
+      "evidence": "Batch 2026-12-28 04:52 targeted locale tests (35/35) + localization coverage pass; full npm run check and domain suite recorded in checkpoint; exact-head CI on fixed head pending push.",
+      "reviewer": "Muse (2026-12-28 04:52 batch)",
+      "sha256": "d3103ca0c2c75f05a3deb592096bc07b9a61acd960b4b7f6a11fc719304ff332",
       "history": [
+        {
+          "observations": "Batch 2026-12-28 00:52 change reviewed: recovery-email store inside OTP-consume transaction (409/503 keeps code usable); localised API error detail + conflict-code catalogue keys (native te/hi review outstanding); public header nav catalogue label; Ashby/Workable/Greenhouse adapter hardening (providers stay disabled). No finding.",
+          "evidence": "Batch 2026-12-28 00:52 targeted tests and full npm run check + domain suite (see checkpoint); exact-head CI unreadable this batch (Actions API rate limit), no green claim.",
+          "reviewer": "Muse (2026-12-28 00:52 batch)",
+          "sha256": "e29dd9213ca36537592a6194220d89a33d6df2270627fb863318e5c049c055bc"
+        },
         {
           "observations": "Batch 84 change reviewed 2026-12-21: apps/web/src/lib/locale.test.ts (6.10 candidate reporting to moderators; 5.08 per-source normalization acceptance); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 84. Re-reviewed 2026-12-24 five-agent batch (7.03 months/spelled-out experience asks, 9.03 saved-lead trust evidence, 16.11 CMS scheduled publishing, Fresh Path token alignment + process-wording removal, workflow-steps tests + README fix; registration closed, checklist stays 174/328): changed content reviewed by batch agents with focused tests passing locally; exact-head CI pending. Re-reviewed 2026-12-25 audit-fix batch: sign-in closed copy corrected to sign-in wording (en/te/hi), features closing CTA no longer self-links, AI settlement reconciliation with drift alerts (report-only, gateway stays disabled, no provider/legal claim), legacy-migration staging-test procedure documented as not yet exercised. Focused tests 96/96, typecheck, lint, localization and format checks passed locally; exact-head CI pending this push.",
           "evidence": "Focused tests (ai-usage-ledger, ai-gateway, admin-ai-usage, locale, public-routes) 96/96; typecheck incl. 172 test files; eslint changed files; localization:check; prettier. Exact-head CI pending.",
@@ -7307,11 +7313,17 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Batch 2026-12-28 00:52 change reviewed: recovery-email store inside OTP-consume transaction (409/503 keeps code usable); localised API error detail + conflict-code catalogue keys (native te/hi review outstanding); public header nav catalogue label; Ashby/Workable/Greenhouse adapter hardening (providers stay disabled). No finding.",
-      "evidence": "Batch 2026-12-28 00:52 targeted tests and full npm run check + domain suite (see checkpoint); exact-head CI unreadable this batch (Actions API rate limit), no green claim.",
-      "reviewer": "Muse (2026-12-28 00:52 batch)",
-      "sha256": "4ba8a79252c1a8c179a8776e0a2a71dcdc8ad213a82c99697e7b4eec8d6ce7dd",
+      "observations": "Batch 2026-12-28 04:52 change reviewed: browser-suite failure on develop e56aef77 (run 52163168701) traced to stale English error-wording assertions after localised error detail; assertions now pin exact catalogue wording (search export/cancel, save job, profile-photo upload, malformed/unknown deep links), generic 404 catalogue copy no longer names account-security (te/hi machine-drafted, native review outstanding), unit test pins exact English detail strings. Main 9df70180 exact-head CI green (run 52130900917). No check weakened, no promotion, counts unchanged 181/328. No finding.",
+      "evidence": "Batch 2026-12-28 04:52 targeted locale tests (35/35) + localization coverage pass; full npm run check and domain suite recorded in checkpoint; exact-head CI on fixed head pending push.",
+      "reviewer": "Muse (2026-12-28 04:52 batch)",
+      "sha256": "5929e25d44bd64999cef9a0379bbf5f22af8d68ad784fda6d0b84d64614ca3a8",
       "history": [
+        {
+          "observations": "Batch 2026-12-28 00:52 change reviewed: recovery-email store inside OTP-consume transaction (409/503 keeps code usable); localised API error detail + conflict-code catalogue keys (native te/hi review outstanding); public header nav catalogue label; Ashby/Workable/Greenhouse adapter hardening (providers stay disabled). No finding.",
+          "evidence": "Batch 2026-12-28 00:52 targeted tests and full npm run check + domain suite (see checkpoint); exact-head CI unreadable this batch (Actions API rate limit), no green claim.",
+          "reviewer": "Muse (2026-12-28 00:52 batch)",
+          "sha256": "4ba8a79252c1a8c179a8776e0a2a71dcdc8ad213a82c99697e7b4eec8d6ce7dd"
+        },
         {
           "observations": "Added publicGuidePublishedEnglishOnly in en/te/hi for the published-guide note; reviewed 2026-12-22, locale tests pass. Batch 166 five-agent merge re-reviewed 2026-12-22. Re-reviewed 2026-12-22 Batch 168 five-agent local merge (UI exact Muse5/Mobile1, core truncation disclosure, checklist 20.05, SEO metadata, security); exact-head CI pending, no push. Re-reviewed 2026-12-23 Fresh Path integration finish (slices A-F merged at 49067dad, registration closed, checklist stays 174/328): content re-attested after visual baseline recapture (1020 standard + 9 stitch core, compare 0 diff) and full local gates (unit, domain, lint, format, typecheck, traceability, localization, privacy, secrets). Re-reviewed 2026-12-23 five-agent batch: audit advisory cheerio->parse5 + es-toolkit override, core-flow URL/truncation fixes, production wording. Re-reviewed 2026-12-24 five-agent batch (7.03 months/spelled-out experience asks, 9.03 saved-lead trust evidence, 16.11 CMS scheduled publishing, Fresh Path token alignment + process-wording removal, workflow-steps tests + README fix; registration closed, checklist stays 174/328): changed content reviewed by batch agents with focused tests passing locally; exact-head CI pending. Re-reviewed 2026-12-25 audit-fix batch: sign-in closed copy corrected to sign-in wording (en/te/hi), features closing CTA no longer self-links, AI settlement reconciliation with drift alerts (report-only, gateway stays disabled, no provider/legal claim), legacy-migration staging-test procedure documented as not yet exercised. Focused tests 96/96, typecheck, lint, localization and format checks passed locally; exact-head CI pending this push. Re-reviewed 2026-12-26 16:52 batch (6.03/6.07 tenant suffixes, 7.05 city timezone narrowing deterministic-v6, 10.07 range/subject/case guardrail, 14.04 directory loading/error states; 181/328, no promotion, registration closed). No finding. Re-reviewed 2026-12-26 20:52 batch (10.07 multiplier/ordinal subject binding, 7.05 subdivision timezone narrowing deterministic-v7, 14.04 referral retry/stale states; 181/328, no promotion, registration closed). No finding. Re-reviewed 2026-12-27 00:52 batch (7.05 Mexico/Brazil/Indonesia subdivision timezone deterministic-v8, 10.07 percent/currency subject binding, 14.04 referral panel render tests; 181/328, no promotion, registration closed). No finding.",
           "evidence": "Batch 2026-12-27 00:52 targeted tests and full npm run check (see checkpoint); exact-head CI on e7db996e green, new head CI pending.",
@@ -10771,11 +10783,17 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Batch 2026-12-28 00:52 change reviewed: recovery-email store inside OTP-consume transaction (409/503 keeps code usable); localised API error detail + conflict-code catalogue keys (native te/hi review outstanding); public header nav catalogue label; Ashby/Workable/Greenhouse adapter hardening (providers stay disabled). No finding.",
-      "evidence": "Batch 2026-12-28 00:52 targeted tests and full npm run check + domain suite (see checkpoint); exact-head CI unreadable this batch (Actions API rate limit), no green claim.",
-      "reviewer": "Muse (2026-12-28 00:52 batch)",
-      "sha256": "ac9af3dcae7dbf3279097a885ab4dba8af8ea53a3b80d02d88f9804ab55a825d",
+      "observations": "Batch 2026-12-28 04:52 change reviewed: browser-suite failure on develop e56aef77 (run 52163168701) traced to stale English error-wording assertions after localised error detail; assertions now pin exact catalogue wording (search export/cancel, save job, profile-photo upload, malformed/unknown deep links), generic 404 catalogue copy no longer names account-security (te/hi machine-drafted, native review outstanding), unit test pins exact English detail strings. Main 9df70180 exact-head CI green (run 52130900917). No check weakened, no promotion, counts unchanged 181/328. No finding.",
+      "evidence": "Batch 2026-12-28 04:52 targeted locale tests (35/35) + localization coverage pass; full npm run check and domain suite recorded in checkpoint; exact-head CI on fixed head pending push.",
+      "reviewer": "Muse (2026-12-28 04:52 batch)",
+      "sha256": "9810351c98f93bc1b3c9c7b057270db9b296a37421d14abf86f7c33d175e9692",
       "history": [
+        {
+          "observations": "Batch 2026-12-28 00:52 change reviewed: recovery-email store inside OTP-consume transaction (409/503 keeps code usable); localised API error detail + conflict-code catalogue keys (native te/hi review outstanding); public header nav catalogue label; Ashby/Workable/Greenhouse adapter hardening (providers stay disabled). No finding.",
+          "evidence": "Batch 2026-12-28 00:52 targeted tests and full npm run check + domain suite (see checkpoint); exact-head CI unreadable this batch (Actions API rate limit), no green claim.",
+          "reviewer": "Muse (2026-12-28 00:52 batch)",
+          "sha256": "ac9af3dcae7dbf3279097a885ab4dba8af8ea53a3b80d02d88f9804ab55a825d"
+        },
         {
           "observations": "Batch 2026-12-27 20:52 change reviewed: main promotion of proven develop tree and defect-fix batch recorded; counts unchanged 181/328, no promotion. No finding.",
           "evidence": "Batch 2026-12-27 20:52 targeted tests and full npm run check (see checkpoint); exact-head CI pending for this batch head.",
@@ -23857,10 +23875,16 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "2026-12-25 batch (0452) review refresh: audited items 7.14/7.15/7.16, 10.15, 11.10/11.11, 8.11/9.10/9.14 and docs truthfulness (22.10/22.12/22.15); defect fixes with focused tests, counts unchanged 179/328 pending exact-head CI on integrated head.",
-      "reviewer": "Muse (2026-12-25 batch 0452, local review)",
-      "sha256": "acd65564d12e4cf68312ea1e78086733f405a89135fe6845503756d30bb43503",
+      "observations": "Batch 2026-12-28 04:52 change reviewed: browser-suite failure on develop e56aef77 (run 52163168701) traced to stale English error-wording assertions after localised error detail; assertions now pin exact catalogue wording (search export/cancel, save job, profile-photo upload, malformed/unknown deep links), generic 404 catalogue copy no longer names account-security (te/hi machine-drafted, native review outstanding), unit test pins exact English detail strings. Main 9df70180 exact-head CI green (run 52130900917). No check weakened, no promotion, counts unchanged 181/328. No finding.",
+      "reviewer": "Muse (2026-12-28 04:52 batch)",
+      "sha256": "70d4de51c02cad36caacf3abd83c9048508481a3d4fa4c4fd0aec5690966be98",
       "history": [
+        {
+          "observations": "2026-12-25 batch (0452) review refresh: audited items 7.14/7.15/7.16, 10.15, 11.10/11.11, 8.11/9.10/9.14 and docs truthfulness (22.10/22.12/22.15); defect fixes with focused tests, counts unchanged 179/328 pending exact-head CI on integrated head.",
+          "evidence": "Focused worker suites + coordinator integration checks recorded in checkpoint-2026-12-25-0452; exact-head CI pending on integrated head.",
+          "reviewer": "Muse (2026-12-25 batch 0452, local review)",
+          "sha256": "acd65564d12e4cf68312ea1e78086733f405a89135fe6845503756d30bb43503"
+        },
         {
           "observations": "Batch 83 change reviewed 2026-12-21: scripts/tests/check-ui.ts (15.11/17.02/17.12 Skills and AI Assistant routes replace Soon nav items; 19.14 stays gated); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 83.",
           "evidence": "Focused tests pass (66: locale catalogue incl. new skills/assistant keys en/te/hi and honest AI-off copy, api preview inventing no skills data/refusing study-plan writes/reporting AI off, command palette; 56: release generators at batches 34-83, localization-coverage pinning zero debt, traceability), build:core, full unit suite 896/896 (umask 022, incl. isolation scan of 210 test files + secrets check of 820 text files), domain 1076/1076, typecheck incl. test types (151 files), lint 0 errors (8 pre-existing warnings), format:check, traceability/localization (0 baseline)/privacy/architecture/eol/requirements/migrations/scheduled-checks checks, file audit 826 tracked; contract:check needs explicit --base/--head inputs and no route/OpenAPI surface changed; exact-head CI pending for Batch 83.",
@@ -24467,7 +24491,7 @@
         "2026-12-22 Batch 168 five-agent merge review refresh",
         "2026-12-25 batch 0452 review refresh"
       ],
-      "evidence": "Focused worker suites + coordinator integration checks recorded in checkpoint-2026-12-25-0452; exact-head CI pending on integrated head."
+      "evidence": "Batch 2026-12-28 04:52 targeted locale tests (35/35) + localization coverage pass; full npm run check and domain suite recorded in checkpoint; exact-head CI on fixed head pending push."
     },
     {
       "path": "scripts/tests/design-system-doc.test.ts",
