@@ -631,17 +631,49 @@
       ]
     },
     {
+      "path": "apps/api/src/admin-analytics-export.test.ts",
+      "category": "backend-api",
+      "reviewMethod": "content-read",
+      "state": "reviewed",
+      "concerns": [],
+      "findings": [],
+      "observations": "Batch 2026-12-28 08:52 new file reviewed: exact CSV shape, formula-key neutralisation and malformed-count clamping tests. No finding.",
+      "evidence": "Batch 2026-12-28 08:52 targeted tests 59/59 (admin export, admin RBAC, locale) and full npm run check (see checkpoint); exact-head CI pending for this batch head, a6386ca1 browser failure recorded.",
+      "reviewer": "Muse (2026-12-28 08:52 batch)",
+      "sha256": "b45be59795651b11a62db92adf5059d6ee2954e275b416055162d5057ccd4c55",
+      "history": []
+    },
+    {
+      "path": "apps/api/src/admin-analytics-export.ts",
+      "category": "backend-api",
+      "reviewMethod": "content-read",
+      "state": "reviewed",
+      "concerns": [],
+      "findings": [],
+      "observations": "Batch 2026-12-28 08:52 new file reviewed: aggregate-only admin analytics CSV builder, formula-neutralised cells, clamped counts, sorted keys with group totals. No finding.",
+      "evidence": "Batch 2026-12-28 08:52 targeted tests 59/59 (admin export, admin RBAC, locale) and full npm run check (see checkpoint); exact-head CI pending for this batch head, a6386ca1 browser failure recorded.",
+      "reviewer": "Muse (2026-12-28 08:52 batch)",
+      "sha256": "8225b48ca6691470b69c778fa6ccd9328ff78e835c7ae2d1fc5e7ab90e1a1131",
+      "history": []
+    },
+    {
       "path": "apps/api/src/admin-rbac.test.ts",
       "category": "backend-api",
       "reviewMethod": "content-read",
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Batch 2026-12-27 20:52 change reviewed: regression tests for unstorable moderation/privacy text (400) and privacy decision field/type mismatch (409). No finding.",
-      "evidence": "Batch 2026-12-27 20:52 targeted tests and full npm run check (see checkpoint); exact-head CI pending for this batch head.",
-      "reviewer": "Muse (2026-12-27 20:52 batch)",
-      "sha256": "d27f3350a4f64fde62d98e1b11b336b16dec8328c6c972918200fc0799c8d533",
+      "observations": "Batch 2026-12-28 08:52 change reviewed: analytics CSV export is admin-only (403 candidate), CSV headers and aggregate rows, no email-shaped data. No finding.",
+      "evidence": "Batch 2026-12-28 08:52 targeted tests 59/59 (admin export, admin RBAC, locale) and full npm run check (see checkpoint); exact-head CI pending for this batch head, a6386ca1 browser failure recorded.",
+      "reviewer": "Muse (2026-12-28 08:52 batch)",
+      "sha256": "4aa9b5d5b8f94883586c93561bbd4753e5068105c5a11b40dac9fe9b880d48d3",
       "history": [
+        {
+          "observations": "Batch 2026-12-27 20:52 change reviewed: regression tests for unstorable moderation/privacy text (400) and privacy decision field/type mismatch (409). No finding.",
+          "evidence": "Batch 2026-12-27 20:52 targeted tests and full npm run check (see checkpoint); exact-head CI pending for this batch head.",
+          "reviewer": "Muse (2026-12-27 20:52 batch)",
+          "sha256": "d27f3350a4f64fde62d98e1b11b336b16dec8328c6c972918200fc0799c8d533"
+        },
         {
           "observations": "Batch 57 change reviewed 2026-12-21: apps/api/src/admin-rbac.test.ts (13.11 recruiter messaging; 13.01 registration UI; 13.02 verification request UI); gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 57.",
           "evidence": "Focused tests pass (70: recruiter-referrals recruiter messages flag-off/flag-on, api parsers incl. message identity-drop/registration/verification honest states, privacy-notice coverage; admin-rbac DSAR export 8/8), full unit 769/769 (umask 022) incl. isolation scan of 193 test files, domain 1067/1067, build:core, typecheck incl. 147 test files, lint 0 errors (known warnings only), format/traceability/localization (299 baseline)/privacy/architecture/eol/requirements/migrations/file-audit PASS; exact-head CI pending for Batch 57.",
@@ -766,11 +798,17 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Batch 2026-12-28 00:52 change reviewed: recovery-email store inside OTP-consume transaction (409/503 keeps code usable); localised API error detail + conflict-code catalogue keys (native te/hi review outstanding); public header nav catalogue label; Ashby/Workable/Greenhouse adapter hardening (providers stay disabled). No finding.",
-      "evidence": "Batch 2026-12-28 00:52 targeted tests and full npm run check + domain suite (see checkpoint); exact-head CI unreadable this batch (Actions API rate limit), no green claim.",
-      "reviewer": "Muse (2026-12-28 00:52 batch)",
-      "sha256": "f8df758895948f85612d2e6d6a5b44e88b840762066fbe5e41badde5c1721fca",
+      "observations": "Batch 2026-12-28 08:52 change reviewed: shared readAdminAnalytics for JSON and CSV routes; export behind analytics:read, strict query, 10/hour export rate limit, grouped counts only. No finding.",
+      "evidence": "Batch 2026-12-28 08:52 targeted tests 59/59 (admin export, admin RBAC, locale) and full npm run check (see checkpoint); exact-head CI pending for this batch head, a6386ca1 browser failure recorded.",
+      "reviewer": "Muse (2026-12-28 08:52 batch)",
+      "sha256": "b5ad390c9213f84a983ce8663a5c84252c6c11855a37d8fe2bb87afdf3b8454a",
       "history": [
+        {
+          "observations": "Batch 2026-12-28 00:52 change reviewed: recovery-email store inside OTP-consume transaction (409/503 keeps code usable); localised API error detail + conflict-code catalogue keys (native te/hi review outstanding); public header nav catalogue label; Ashby/Workable/Greenhouse adapter hardening (providers stay disabled). No finding.",
+          "evidence": "Batch 2026-12-28 00:52 targeted tests and full npm run check + domain suite (see checkpoint); exact-head CI unreadable this batch (Actions API rate limit), no green claim.",
+          "reviewer": "Muse (2026-12-28 00:52 batch)",
+          "sha256": "f8df758895948f85612d2e6d6a5b44e88b840762066fbe5e41badde5c1721fca"
+        },
         {
           "observations": "Batch 2026-12-27 20:52 change reviewed: unstorable-text (NUL/lone surrogate) refusal in moderation, investigation, privacy, candidate-claim and content schemas; saved-search rename and content slug unique-race 409; privacy decision field/type mismatch 409. No finding.",
           "evidence": "Batch 2026-12-27 20:52 targeted tests and full npm run check (see checkpoint); exact-head CI pending for this batch head.",
@@ -1463,11 +1501,17 @@
           "remediation": "Declared the required jobId parameter with the shared UUID schema in apps/api/src/openapi.ts; a generated-document probe confirmed the format."
         }
       ],
-      "observations": "Batch 129-132 change reviewed 2026-12-22: apps/api/src/openapi.ts (contacts tracker, LinkedIn checklist, portfolio export, career map, deeper ATS checks, Minimal/Executive templates, Features SEO and command-palette core flow; no promotion, verified stays 167/328); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 129-132. Re-reviewed 2026-12-22 local god-mode batch; content hash refreshed after defect fixes. Re-reviewed 2026-12-22 Batch 168 five-agent local merge (UI exact Muse5/Mobile1, core truncation disclosure, checklist 20.05, SEO metadata, security); exact-head CI pending, no push. Auth second-factor/recovery fix reviewed 2026-12-23: privileged TOTP required on sign-in, sign-up intent for existing accounts and recovery sign-in, claimed inside the email-code consumption transaction so neither code burns the other; recovery address never a sign-in address (target exclusion, claim invalidation on registration/email change, unique index migration 0037). Focused integration tests pass locally; registration stays closed; no UI change. Re-reviewed 2026-12-23 code-only god-mode batch (UI skipped for Stitch): auth session revocation, matching/compensation honesty, resume contact/cover-letter/diff, classifier negation/follow-ups, moderation separation-of-duties; unit 1054/1054 local, exact-head CI pending, checklist stays 174/328. Re-reviewed 2026-12-23 code-only batch 2 (UI skipped for Stitch): TOTP lockout, saved-search truncation, settlement idempotence/recompute fence, remote work-mode/salary parser, DSAR sanitisation/consent withdrawal, publisher saved-search wiring + rectification recompute; unit+domain local pass, exact-head CI pending, checklist stays 174/328. Re-reviewed 2026-12-23 five-agent batch: audit advisory cheerio->parse5 + es-toolkit override, core-flow URL/truncation fixes, production wording. Re-reviewed 2026-12-25 audit-fix batch: sign-in closed copy corrected to sign-in wording (en/te/hi), features closing CTA no longer self-links, AI settlement reconciliation with drift alerts (report-only, gateway stays disabled, no provider/legal claim), legacy-migration staging-test procedure documented as not yet exercised. Focused tests 96/96, typecheck, lint, localization and format checks passed locally; exact-head CI pending this push.",
-      "evidence": "Focused tests (ai-usage-ledger, ai-gateway, admin-ai-usage, locale, public-routes) 96/96; typecheck incl. 172 test files; eslint changed files; localization:check; prettier. Exact-head CI pending.",
-      "reviewer": "Muse (2026-12-25 audit-fix batch)",
-      "sha256": "5d42bfc0cd481275251137b70bbe2141f4f52d2e2591ad2ba6435ced30fffe54",
+      "observations": "Batch 2026-12-28 08:52 change reviewed: GET /api/admin/analytics/export contract, text/csv, 403/429 failures. No finding.",
+      "evidence": "Batch 2026-12-28 08:52 targeted tests 59/59 (admin export, admin RBAC, locale) and full npm run check (see checkpoint); exact-head CI pending for this batch head, a6386ca1 browser failure recorded.",
+      "reviewer": "Muse (2026-12-28 08:52 batch)",
+      "sha256": "b56f0391a03c69e798d1a307de98a75369ca122c7c109933b31fc125b58b46b8",
       "history": [
+        {
+          "observations": "Batch 129-132 change reviewed 2026-12-22: apps/api/src/openapi.ts (contacts tracker, LinkedIn checklist, portfolio export, career map, deeper ATS checks, Minimal/Executive templates, Features SEO and command-palette core flow; no promotion, verified stays 167/328); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 129-132. Re-reviewed 2026-12-22 local god-mode batch; content hash refreshed after defect fixes. Re-reviewed 2026-12-22 Batch 168 five-agent local merge (UI exact Muse5/Mobile1, core truncation disclosure, checklist 20.05, SEO metadata, security); exact-head CI pending, no push. Auth second-factor/recovery fix reviewed 2026-12-23: privileged TOTP required on sign-in, sign-up intent for existing accounts and recovery sign-in, claimed inside the email-code consumption transaction so neither code burns the other; recovery address never a sign-in address (target exclusion, claim invalidation on registration/email change, unique index migration 0037). Focused integration tests pass locally; registration stays closed; no UI change. Re-reviewed 2026-12-23 code-only god-mode batch (UI skipped for Stitch): auth session revocation, matching/compensation honesty, resume contact/cover-letter/diff, classifier negation/follow-ups, moderation separation-of-duties; unit 1054/1054 local, exact-head CI pending, checklist stays 174/328. Re-reviewed 2026-12-23 code-only batch 2 (UI skipped for Stitch): TOTP lockout, saved-search truncation, settlement idempotence/recompute fence, remote work-mode/salary parser, DSAR sanitisation/consent withdrawal, publisher saved-search wiring + rectification recompute; unit+domain local pass, exact-head CI pending, checklist stays 174/328. Re-reviewed 2026-12-23 five-agent batch: audit advisory cheerio->parse5 + es-toolkit override, core-flow URL/truncation fixes, production wording. Re-reviewed 2026-12-25 audit-fix batch: sign-in closed copy corrected to sign-in wording (en/te/hi), features closing CTA no longer self-links, AI settlement reconciliation with drift alerts (report-only, gateway stays disabled, no provider/legal claim), legacy-migration staging-test procedure documented as not yet exercised. Focused tests 96/96, typecheck, lint, localization and format checks passed locally; exact-head CI pending this push.",
+          "evidence": "Focused tests (ai-usage-ledger, ai-gateway, admin-ai-usage, locale, public-routes) 96/96; typecheck incl. 172 test files; eslint changed files; localization:check; prettier. Exact-head CI pending.",
+          "reviewer": "Muse (2026-12-25 audit-fix batch)",
+          "sha256": "5d42bfc0cd481275251137b70bbe2141f4f52d2e2591ad2ba6435ced30fffe54"
+        },
         {
           "observations": "Batch 64 change reviewed 2026-12-21: apps/api/src/openapi.ts (13.12 talent pipeline board grouped by stage; 13.16 employer audit history read surface and UI); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 64.",
           "evidence": "Focused tests pass (106: core recruiter, API recruiter-referrals, web api parser, recruiter-pipeline board, locale), full unit suite 818/818 (umask 022, incl. isolation + secrets checks), domain 1069/1069, build (incl. web + CSP verification), typecheck incl. test types (150 files), lint 0 errors (pre-existing warnings only), format:check, eol/privacy/secrets/localization/scheduled-checks/architecture/traceability/requirements/migrations checks; exact-head CI pending for Batch 64.",
@@ -3511,11 +3555,17 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Batch 0452 change reviewed 2026-12-26: apps/web/src/components/admin-panel.tsx (batch-0452: recruiter expiry enforcement, gmail sender trust, ai-evaluation anti-invention, scheduled-checks env narrowing, release total pins, CMS editor form preservation); focused tests and gates recorded in batch checkpoint. Exact-head CI pending for this batch. Re-reviewed 2026-12-26 08:52 batch (6.03/6.07 trust hardening, 14.04 directory debounce, 7.05 location siblings, 10.07 noun-binding, 16.11 in-flight-save preservation; 181/328, no promotion, registration closed). No finding.",
-      "evidence": "Batch 2026-12-26 08:52 targeted tests and full npm run check (see checkpoint); exact-head CI pending.",
-      "reviewer": "Muse (2026-12-26 08:52 batch)",
-      "sha256": "a3ad246dde6de7c095002a992dca382a04f9bebd291f2260d60f29c8fbbc8ecd",
+      "observations": "Batch 2026-12-28 08:52 change reviewed: analytics CSV download link, audit action filter only sending schema-valid values, own permission list. No finding.",
+      "evidence": "Batch 2026-12-28 08:52 targeted tests 59/59 (admin export, admin RBAC, locale) and full npm run check (see checkpoint); exact-head CI pending for this batch head, a6386ca1 browser failure recorded.",
+      "reviewer": "Muse (2026-12-28 08:52 batch)",
+      "sha256": "0a8f3a00a68860b8d9f951d5bb41db8a120db263787a79929702c0f5a71d3d18",
       "history": [
+        {
+          "observations": "Batch 0452 change reviewed 2026-12-26: apps/web/src/components/admin-panel.tsx (batch-0452: recruiter expiry enforcement, gmail sender trust, ai-evaluation anti-invention, scheduled-checks env narrowing, release total pins, CMS editor form preservation); focused tests and gates recorded in batch checkpoint. Exact-head CI pending for this batch. Re-reviewed 2026-12-26 08:52 batch (6.03/6.07 trust hardening, 14.04 directory debounce, 7.05 location siblings, 10.07 noun-binding, 16.11 in-flight-save preservation; 181/328, no promotion, registration closed). No finding.",
+          "evidence": "Batch 2026-12-26 08:52 targeted tests and full npm run check (see checkpoint); exact-head CI pending.",
+          "reviewer": "Muse (2026-12-26 08:52 batch)",
+          "sha256": "a3ad246dde6de7c095002a992dca382a04f9bebd291f2260d60f29c8fbbc8ecd"
+        },
         {
           "observations": "Batch 0452 change reviewed 2026-12-26: apps/web/src/components/admin-panel.tsx (batch-0452: recruiter expiry enforcement, gmail sender trust, ai-evaluation anti-invention, scheduled-checks env narrowing, release total pins, CMS editor form preservation); focused tests and gates recorded in batch checkpoint. Exact-head CI pending for this batch.",
           "evidence": "Focused tests per stream plus full npm run check recorded in batch checkpoint; exact-head CI pending.",
@@ -7313,11 +7363,17 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Batch 2026-12-28 04:52 change reviewed: browser-suite failure on develop e56aef77 (run 52163168701) traced to stale English error-wording assertions after localised error detail; assertions now pin exact catalogue wording (search export/cancel, save job, profile-photo upload, malformed/unknown deep links), generic 404 catalogue copy no longer names account-security (te/hi machine-drafted, native review outstanding), unit test pins exact English detail strings. Main 9df70180 exact-head CI green (run 52130900917). No check weakened, no promotion, counts unchanged 181/328. No finding.",
-      "evidence": "Batch 2026-12-28 04:52 targeted locale tests (35/35) + localization coverage pass; full npm run check and domain suite recorded in checkpoint; exact-head CI on fixed head pending push.",
-      "reviewer": "Muse (2026-12-28 04:52 batch)",
-      "sha256": "5929e25d44bd64999cef9a0379bbf5f22af8d68ad784fda6d0b84d64614ca3a8",
+      "observations": "Batch 2026-12-28 08:52 change reviewed: admin analytics export, permissions and audit filter catalogue keys in en/te/hi; te/hi machine-drafted, native review outstanding. No finding.",
+      "evidence": "Batch 2026-12-28 08:52 targeted tests 59/59 (admin export, admin RBAC, locale) and full npm run check (see checkpoint); exact-head CI pending for this batch head, a6386ca1 browser failure recorded.",
+      "reviewer": "Muse (2026-12-28 08:52 batch)",
+      "sha256": "2414c18142ae0c73f8adae35ee237041b2ffb589ba8e2dacc109e881480916d0",
       "history": [
+        {
+          "observations": "Batch 2026-12-28 04:52 change reviewed: browser-suite failure on develop e56aef77 (run 52163168701) traced to stale English error-wording assertions after localised error detail; assertions now pin exact catalogue wording (search export/cancel, save job, profile-photo upload, malformed/unknown deep links), generic 404 catalogue copy no longer names account-security (te/hi machine-drafted, native review outstanding), unit test pins exact English detail strings. Main 9df70180 exact-head CI green (run 52130900917). No check weakened, no promotion, counts unchanged 181/328. No finding.",
+          "evidence": "Batch 2026-12-28 04:52 targeted locale tests (35/35) + localization coverage pass; full npm run check and domain suite recorded in checkpoint; exact-head CI on fixed head pending push.",
+          "reviewer": "Muse (2026-12-28 04:52 batch)",
+          "sha256": "5929e25d44bd64999cef9a0379bbf5f22af8d68ad784fda6d0b84d64614ca3a8"
+        },
         {
           "observations": "Batch 2026-12-28 00:52 change reviewed: recovery-email store inside OTP-consume transaction (409/503 keeps code usable); localised API error detail + conflict-code catalogue keys (native te/hi review outstanding); public header nav catalogue label; Ashby/Workable/Greenhouse adapter hardening (providers stay disabled). No finding.",
           "evidence": "Batch 2026-12-28 00:52 targeted tests and full npm run check + domain suite (see checkpoint); exact-head CI unreadable this batch (Actions API rate limit), no green claim.",
@@ -9310,11 +9366,17 @@
           "remediation": "Updated the documented default to the current safe state-conflict message from errors.ts."
         }
       ],
-      "observations": "Re-reviewed 2026-12-25 defect-fix stream C: 12.06 decision notification atomicity wording (enqueue in decision transaction, failure rolls back for retry). No promotion; 10.14/12.06 keep external gates.",
-      "evidence": "Focused tests: bullet-rewrite 13/13, recruiter-referrals 57/57, notification-delivery+ai-usage-ledger+ai-bullet-rewrite 61/61; tsc -b clean; eslint touched files clean; test-types 172 files clean. Exact-head CI pending.",
-      "reviewer": "Muse (2026-12-25 defect-fix stream C)",
-      "sha256": "9717079bb39110e73b1a570311dc8022c5fe1dce209d0d082b53e194d79e66fe",
+      "observations": "Batch 2026-12-28 08:52 change reviewed: admin analytics CSV export route row. No finding.",
+      "evidence": "Batch 2026-12-28 08:52 targeted tests 59/59 (admin export, admin RBAC, locale) and full npm run check (see checkpoint); exact-head CI pending for this batch head, a6386ca1 browser failure recorded.",
+      "reviewer": "Muse (2026-12-28 08:52 batch)",
+      "sha256": "de81d87de4a0c740a7b3fe0d9f6641d19c1fa8cbc62c8de6dda822b0053cd743",
       "history": [
+        {
+          "observations": "Re-reviewed 2026-12-25 defect-fix stream C: 12.06 decision notification atomicity wording (enqueue in decision transaction, failure rolls back for retry). No promotion; 10.14/12.06 keep external gates.",
+          "evidence": "Focused tests: bullet-rewrite 13/13, recruiter-referrals 57/57, notification-delivery+ai-usage-ledger+ai-bullet-rewrite 61/61; tsc -b clean; eslint touched files clean; test-types 172 files clean. Exact-head CI pending.",
+          "reviewer": "Muse (2026-12-25 defect-fix stream C)",
+          "sha256": "9717079bb39110e73b1a570311dc8022c5fe1dce209d0d082b53e194d79e66fe"
+        },
         {
           "observations": "Batch 66 change reviewed 2026-12-21: docs/API-SURFACE.md (12.06 posting-decision notifications; stale audit-history sentence corrected); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 66.",
           "evidence": "Focused tests pass (60: API recruiter-referrals incl. posting approve/reject notifications, recovery-resend countdown, locale parity), full unit suite 835/835 (umask 022, incl. isolation scan of 203 test files + secrets check), domain 1069/1069, build:core, typecheck incl. test types (150 files), lint 0 errors (1 pre-existing warning), format:check, traceability/localization/privacy/architecture/eol/requirements/migrations checks; exact-head CI pending for Batch 66.",
@@ -10783,11 +10845,23 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Batch 2026-12-28 04:52 change reviewed: browser-suite failure on develop e56aef77 (run 52163168701) traced to stale English error-wording assertions after localised error detail; assertions now pin exact catalogue wording (search export/cancel, save job, profile-photo upload, malformed/unknown deep links), generic 404 catalogue copy no longer names account-security (te/hi machine-drafted, native review outstanding), unit test pins exact English detail strings. Main 9df70180 exact-head CI green (run 52130900917). No check weakened, no promotion, counts unchanged 181/328. No finding.",
-      "evidence": "Batch 2026-12-28 04:52 targeted locale tests (35/35) + localization coverage pass; full npm run check and domain suite recorded in checkpoint; exact-head CI on fixed head pending push.",
-      "reviewer": "Muse (2026-12-28 04:52 batch)",
-      "sha256": "9810351c98f93bc1b3c9c7b057270db9b296a37421d14abf86f7c33d175e9692",
+      "observations": "Batch 2026-12-28 08:52 change reviewed: three reproduced defect fixes recorded without promotion, counts unchanged 181/328. No finding.",
+      "evidence": "Batch 2026-12-28 08:52 targeted tests (mock-interview, ai-bullet-rewrite 14/14; similarity 16/16) and full npm run check (see checkpoint); exact-head CI pending.",
+      "reviewer": "Muse (2026-12-28 08:52 batch)",
+      "sha256": "ee02105b5751f4b426bec267f1363a72cd4dc5fbca7b5ec52b7adf82e46e47be",
       "history": [
+        {
+          "observations": "Batch 2026-12-28 08:52 change reviewed: a6386ca1 exact-head CI browser failure recorded honestly (generic annotation, no green claim), fonts annotation and admin export landed without promotion, counts unchanged 181/328. No finding.",
+          "evidence": "Batch 2026-12-28 08:52 targeted tests 59/59 (admin export, admin RBAC, locale) and full npm run check (see checkpoint); exact-head CI pending for this batch head, a6386ca1 browser failure recorded.",
+          "reviewer": "Muse (2026-12-28 08:52 batch)",
+          "sha256": "e2023761e1cf8c8f696362589d3d960c7beaf6deb2fce65ff90842e455061f25"
+        },
+        {
+          "observations": "Batch 2026-12-28 adapter-guard sweep reviewed: Recorded adapter guard sweep; counts unchanged 181/328, exact-head CI pending push, no promotion/main sync.",
+          "evidence": "Adapters 77/77 (3 new regression tests, failing pre-fix), providers typecheck, ESLint, Prettier; domain suite + file-audit check in checkpoint; exact-head CI pending push.",
+          "reviewer": "Muse (2026-12-28 adapter-guard sweep)",
+          "sha256": "9f1fb117ff63d68f3c83026e16541d280de9924f6d86ec272205c1f932a33da7"
+        },
         {
           "observations": "Batch 2026-12-28 00:52 change reviewed: recovery-email store inside OTP-consume transaction (409/503 keeps code usable); localised API error detail + conflict-code catalogue keys (native te/hi review outstanding); public header nav catalogue label; Ashby/Workable/Greenhouse adapter hardening (providers stay disabled). No finding.",
           "evidence": "Batch 2026-12-28 00:52 targeted tests and full npm run check + domain suite (see checkpoint); exact-head CI unreadable this batch (Actions API rate limit), no green claim.",
@@ -11758,6 +11832,11 @@
           "evidence": "Adapter tests 56/56, providers typecheck, ESLint and Prettier passed locally 2026-12-27; domain suite 1376/1377 with one unrelated resume-extract timing flake that passed on rerun; exact-head CI pending.",
           "reviewer": "Muse (Batch 2026-12-27 19:04 Lever, local review)",
           "sha256": "bf3f5032beae5ce1934e7ca41369441739c14e969722ca89e634b58d67bcab42"
+        },
+        {
+          "observations": "Batch 2026-12-28 04:52 change reviewed: browser-suite failure on develop e56aef77 (run 52163168701) traced to stale English error-wording assertions after localised error detail; assertions now pin exact catalogue wording (search export/cancel, save job, profile-photo upload, malformed/unknown deep links), generic 404 catalogue copy no longer names account-security (te/hi machine-drafted, native review outstanding), unit test pins exact English detail strings. Main 9df70180 exact-head CI green (run 52130900917). No check weakened, no promotion, counts unchanged 181/328. No finding.",
+          "reviewer": "Muse (2026-12-28 04:52 batch)",
+          "sha256": "9810351c98f93bc1b3c9c7b057270db9b296a37421d14abf86f7c33d175e9692"
         }
       ]
     },
@@ -16485,11 +16564,17 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Batch 2026-12-27 20:52 change reviewed: focus-trap test added to test:unit list. No finding.",
-      "evidence": "Batch 2026-12-27 20:52 targeted tests and full npm run check (see checkpoint); exact-head CI pending for this batch head.",
-      "reviewer": "Muse (2026-12-27 20:52 batch)",
-      "sha256": "474bb67134ef4ca8c0c82acb5343d5878ea85573f226e3912ec5ef3899368c17",
+      "observations": "Batch 2026-12-28 08:52 change reviewed: admin-analytics-export.test.ts added to test:unit list. No finding.",
+      "evidence": "Batch 2026-12-28 08:52 targeted tests 59/59 (admin export, admin RBAC, locale) and full npm run check (see checkpoint); exact-head CI pending for this batch head, a6386ca1 browser failure recorded.",
+      "reviewer": "Muse (2026-12-28 08:52 batch)",
+      "sha256": "fd28130a9b75fcbd5d9716bf2854c41c4554c8b4eff85f02ad61784fa8d29d5e",
       "history": [
+        {
+          "observations": "Batch 2026-12-27 20:52 change reviewed: focus-trap test added to test:unit list. No finding.",
+          "evidence": "Batch 2026-12-27 20:52 targeted tests and full npm run check (see checkpoint); exact-head CI pending for this batch head.",
+          "reviewer": "Muse (2026-12-27 20:52 batch)",
+          "sha256": "474bb67134ef4ca8c0c82acb5343d5878ea85573f226e3912ec5ef3899368c17"
+        },
         {
           "observations": "2026-12-24 batch: test:domain now also runs packages/matching/src/education-industry-evaluation.test.ts (7.04/7.06 labelled evaluation). No finding. Re-reviewed 2026-12-25 re-audit batch: 7.03/7.04 promoted to 179/328 on exact-head CI green e8e0264 (7.06 excluded, native review outstanding); durable global AI budget counter (migration 0040) enforced atomically across restart/processes; CSR1-to-CSR2 resumable re-encryption job; retry-failed-sources excludes suspended/permission-pending. Registration closed, no auto-apply. No finding.",
           "evidence": "Focused lead-trust 4/4 and search-results tests, vitest job-trust + suspicious-url 36/36, web lint/typecheck pass; browser suite and exact-head CI pending.",
@@ -16973,10 +17058,16 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "2026-12-25 batch (0452) review refresh: audited items 7.14/7.15/7.16, 10.15, 11.10/11.11, 8.11/9.10/9.14 and docs truthfulness (22.10/22.12/22.15); defect fixes with focused tests, counts unchanged 179/328 pending exact-head CI on integrated head. Re-reviewed 2026-12-26 00:52 batch: 10.07 regression tests. No finding. Re-reviewed 2026-12-26 20:52 batch (10.07 multiplier/ordinal subject binding, 7.05 subdivision timezone narrowing deterministic-v7, 14.04 referral retry/stale states; 181/328, no promotion, registration closed). No finding. Re-reviewed 2026-12-27 00:52 batch (7.05 Mexico/Brazil/Indonesia subdivision timezone deterministic-v8, 10.07 percent/currency subject binding, 14.04 referral panel render tests; 181/328, no promotion, registration closed). No finding.",
-      "reviewer": "Muse (2026-12-27 00:52 batch)",
-      "sha256": "d5b8cf1d245083d24932a7469ff986734428b3583559d2bcb928c9882ebcb2b0",
+      "observations": "Batch 2026-12-28 08:52 change reviewed: I am/I have openers keep subject. No finding.",
+      "reviewer": "Muse (2026-12-28 08:52 batch)",
+      "sha256": "e43894698494c13603f9e79303d60a3b9f209a5dc6195bd60a19af3b2a3366b3",
       "history": [
+        {
+          "observations": "2026-12-25 batch (0452) review refresh: audited items 7.14/7.15/7.16, 10.15, 11.10/11.11, 8.11/9.10/9.14 and docs truthfulness (22.10/22.12/22.15); defect fixes with focused tests, counts unchanged 179/328 pending exact-head CI on integrated head. Re-reviewed 2026-12-26 00:52 batch: 10.07 regression tests. No finding. Re-reviewed 2026-12-26 20:52 batch (10.07 multiplier/ordinal subject binding, 7.05 subdivision timezone narrowing deterministic-v7, 14.04 referral retry/stale states; 181/328, no promotion, registration closed). No finding. Re-reviewed 2026-12-27 00:52 batch (7.05 Mexico/Brazil/Indonesia subdivision timezone deterministic-v8, 10.07 percent/currency subject binding, 14.04 referral panel render tests; 181/328, no promotion, registration closed). No finding.",
+          "evidence": "Batch 2026-12-27 00:52 targeted tests and full npm run check (see checkpoint); exact-head CI on e7db996e green, new head CI pending.",
+          "reviewer": "Muse (2026-12-27 00:52 batch)",
+          "sha256": "d5b8cf1d245083d24932a7469ff986734428b3583559d2bcb928c9882ebcb2b0"
+        },
         {
           "observations": "2026-12-25 batch (0452) review refresh: audited items 7.14/7.15/7.16, 10.15, 11.10/11.11, 8.11/9.10/9.14 and docs truthfulness (22.10/22.12/22.15); defect fixes with focused tests, counts unchanged 179/328 pending exact-head CI on integrated head. Re-reviewed 2026-12-26 00:52 batch: 10.07 regression tests. No finding.",
           "evidence": "Targeted: vitest outlook+dimensions 103/103; release rollback+readiness 26/26; ai-bullet-rewrite 8/8; exact-head CI on previous develop 2eb45b97 green run 51809788196; CI pending for this batch head.",
@@ -16991,7 +17082,7 @@
         },
         "2026-12-25 batch 0452 review refresh"
       ],
-      "evidence": "Batch 2026-12-27 00:52 targeted tests and full npm run check (see checkpoint); exact-head CI on e7db996e green, new head CI pending."
+      "evidence": "Batch 2026-12-28 08:52 targeted tests (mock-interview, ai-bullet-rewrite 14/14; similarity 16/16) and full npm run check (see checkpoint); exact-head CI pending."
     },
     {
       "path": "packages/core/src/ai-bullet-rewrite.ts",
@@ -17000,11 +17091,17 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "2026-12-25 batch (0452) review refresh: audited items 7.14/7.15/7.16, 10.15, 11.10/11.11, 8.11/9.10/9.14 and docs truthfulness (22.10/22.12/22.15); defect fixes with focused tests, counts unchanged 179/328 pending exact-head CI on integrated head. Re-reviewed 2026-12-26 00:52 batch: 10.07 invented multiplier and plural-magnitude rejection. No finding. Re-reviewed 2026-12-26 20:52 batch (10.07 multiplier/ordinal subject binding, 7.05 subdivision timezone narrowing deterministic-v7, 14.04 referral retry/stale states; 181/328, no promotion, registration closed). No finding.",
-      "reviewer": "Muse (2026-12-26 20:52 batch)",
-      "sha256": "c8d04d00bff216713b04cf27c6e616db3b2a047991262632334597f416273931",
-      "evidence": "Batch 2026-12-26 20:52 targeted tests and full npm run check (see checkpoint); exact-head CI on 43a5a6dd green, new head CI pending.",
+      "observations": "Batch 2026-12-28 08:52 change reviewed: first-person strip excludes copula/auxiliary/modal openers (10.07). No finding.",
+      "reviewer": "Muse (2026-12-28 08:52 batch)",
+      "sha256": "bb1b895919265159b7bbd7bf54b44ab61fe746f0bc14584161b3d28fc516c707",
+      "evidence": "Batch 2026-12-28 08:52 targeted tests (mock-interview, ai-bullet-rewrite 14/14; similarity 16/16) and full npm run check (see checkpoint); exact-head CI pending.",
       "history": [
+        {
+          "observations": "2026-12-25 batch (0452) review refresh: audited items 7.14/7.15/7.16, 10.15, 11.10/11.11, 8.11/9.10/9.14 and docs truthfulness (22.10/22.12/22.15); defect fixes with focused tests, counts unchanged 179/328 pending exact-head CI on integrated head. Re-reviewed 2026-12-26 00:52 batch: 10.07 invented multiplier and plural-magnitude rejection. No finding. Re-reviewed 2026-12-26 20:52 batch (10.07 multiplier/ordinal subject binding, 7.05 subdivision timezone narrowing deterministic-v7, 14.04 referral retry/stale states; 181/328, no promotion, registration closed). No finding.",
+          "evidence": "Batch 2026-12-26 20:52 targeted tests and full npm run check (see checkpoint); exact-head CI on 43a5a6dd green, new head CI pending.",
+          "reviewer": "Muse (2026-12-26 20:52 batch)",
+          "sha256": "c8d04d00bff216713b04cf27c6e616db3b2a047991262632334597f416273931"
+        },
         {
           "observations": "2026-12-25 batch (0452) review refresh: audited items 7.14/7.15/7.16, 10.15, 11.10/11.11, 8.11/9.10/9.14 and docs truthfulness (22.10/22.12/22.15); defect fixes with focused tests, counts unchanged 179/328 pending exact-head CI on integrated head. Re-reviewed 2026-12-26 00:52 batch: 10.07 invented multiplier and plural-magnitude rejection. No finding.",
           "evidence": "Targeted: vitest outlook+dimensions 103/103; release rollback+readiness 26/26; ai-bullet-rewrite 8/8; exact-head CI on previous develop 2eb45b97 green run 51809788196; CI pending for this batch head.",
@@ -18143,28 +18240,45 @@
     {
       "path": "packages/core/src/mock-interview.test.ts",
       "category": "shared-domain-package",
-      "reviewMethod": "full-read",
+      "reviewMethod": "content-read",
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "2026-12-25 batch (0452) review refresh: audited items 7.14/7.15/7.16, 10.15, 11.10/11.11, 8.11/9.10/9.14 and docs truthfulness (22.10/22.12/22.15); defect fixes with focused tests, counts unchanged 179/328 pending exact-head CI on integrated head.",
-      "evidence": "Focused worker suites + coordinator integration checks recorded in checkpoint-2026-12-25-0452; exact-head CI pending on integrated head.",
-      "reviewer": "Muse (2026-12-25 batch 0452, local review)",
-      "sha256": "531defddbefb1b6f2aa56e218a1867ad056adcdbde513acdc1a2c242c9e95ce6",
-      "history": ["2026-12-21 Batch 41 review refresh", "2026-12-25 batch 0452 review refresh"]
+      "observations": "Batch 2026-12-28 08:52 change reviewed: busy session keeps missing-skill and matched-skill questions. No finding.",
+      "evidence": "Batch 2026-12-28 08:52 targeted tests (mock-interview, ai-bullet-rewrite 14/14; similarity 16/16) and full npm run check (see checkpoint); exact-head CI pending.",
+      "reviewer": "Muse (2026-12-28 08:52 batch)",
+      "sha256": "92e800b6b40091e07c6923d89f558ce184bb430298aa50473728d3b668b53129",
+      "history": [
+        {
+          "observations": "2026-12-25 batch (0452) review refresh: audited items 7.14/7.15/7.16, 10.15, 11.10/11.11, 8.11/9.10/9.14 and docs truthfulness (22.10/22.12/22.15); defect fixes with focused tests, counts unchanged 179/328 pending exact-head CI on integrated head.",
+          "evidence": "Focused worker suites + coordinator integration checks recorded in checkpoint-2026-12-25-0452; exact-head CI pending on integrated head.",
+          "reviewer": "Muse (2026-12-25 batch 0452, local review)",
+          "sha256": "531defddbefb1b6f2aa56e218a1867ad056adcdbde513acdc1a2c242c9e95ce6"
+        },
+        "2026-12-21 Batch 41 review refresh",
+        "2026-12-25 batch 0452 review refresh"
+      ]
     },
     {
       "path": "packages/core/src/mock-interview.ts",
       "category": "shared-domain-package",
-      "reviewMethod": "full-read",
+      "reviewMethod": "content-read",
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Batch 41 change reviewed 2026-12-21: mock interview practice (11.10, deterministic ordered session from own saved posting or generic catalogue, structure/example/result practice-coverage review, answers never stored, no model call, gateway disabled) and admin AI usage/billing registry (16.17, read-only gateway posture, identifiers only when configured, credential boolean only, US$1 hard cap + ZDR routing, in-process ledger or null, billing not configured/no charges); no promotion pending exact-head CI and owner acceptance.",
-      "evidence": "Focused 64/64, full unit 701/701 (umask 022) incl. isolation scan of 188 test files, typecheck incl. 143 test files, lint 0 errors, format/traceability/localization/privacy/architecture/eol/requirements/migrations/file-audit PASS; exact-head CI pending.",
-      "reviewer": "Muse (Batch 41, local)",
-      "sha256": "a4e851181fccbbd02391a7b41a19978f0c14c3857973b6d072c6e84c8bb4e672",
-      "history": ["2026-12-21 Batch 41 review refresh"]
+      "observations": "Batch 2026-12-28 08:52 change reviewed: category slot reservation so matched skills cannot truncate gap questions (11.10). No finding.",
+      "evidence": "Batch 2026-12-28 08:52 targeted tests (mock-interview, ai-bullet-rewrite 14/14; similarity 16/16) and full npm run check (see checkpoint); exact-head CI pending.",
+      "reviewer": "Muse (2026-12-28 08:52 batch)",
+      "sha256": "b61e69685c117e93baa843967e1a0732e5bbbc10af52f19976400084679fc70d",
+      "history": [
+        {
+          "observations": "Batch 41 change reviewed 2026-12-21: mock interview practice (11.10, deterministic ordered session from own saved posting or generic catalogue, structure/example/result practice-coverage review, answers never stored, no model call, gateway disabled) and admin AI usage/billing registry (16.17, read-only gateway posture, identifiers only when configured, credential boolean only, US$1 hard cap + ZDR routing, in-process ledger or null, billing not configured/no charges); no promotion pending exact-head CI and owner acceptance.",
+          "evidence": "Focused 64/64, full unit 701/701 (umask 022) incl. isolation scan of 188 test files, typecheck incl. 143 test files, lint 0 errors, format/traceability/localization/privacy/architecture/eol/requirements/migrations/file-audit PASS; exact-head CI pending.",
+          "reviewer": "Muse (Batch 41, local)",
+          "sha256": "a4e851181fccbbd02391a7b41a19978f0c14c3857973b6d072c6e84c8bb4e672"
+        },
+        "2026-12-21 Batch 41 review refresh"
+      ]
     },
     {
       "path": "packages/core/src/negotiation.ts",
@@ -19755,28 +19869,46 @@
     {
       "path": "packages/matching/src/similarity.test.ts",
       "category": "shared-domain-package",
-      "reviewMethod": "exact-diff and new-file review",
+      "reviewMethod": "content-read",
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "2026-12-25 batch (0452) review refresh: audited items 7.14/7.15/7.16, 10.15, 11.10/11.11, 8.11/9.10/9.14 and docs truthfulness (22.10/22.12/22.15); defect fixes with focused tests, counts unchanged 179/328 pending exact-head CI on integrated head.",
-      "evidence": "Focused worker suites + coordinator integration checks recorded in checkpoint-2026-12-25-0452; exact-head CI pending on integrated head.",
-      "reviewer": "Muse (2026-12-25 batch 0452, local review)",
-      "sha256": "578266301148d481349e92d63c8f6c483387013977b4f52c02e485d7c89726b7",
-      "history": ["2026-12-21 Batch 63 review refresh", "2026-12-25 batch 0452 review refresh"]
+      "observations": "Batch 2026-12-28 08:52 change reviewed: aspnet/dotnet overlap assertions. No finding.",
+      "evidence": "Batch 2026-12-28 08:52 targeted tests (mock-interview, ai-bullet-rewrite 14/14; similarity 16/16) and full npm run check (see checkpoint); exact-head CI pending.",
+      "reviewer": "Muse (2026-12-28 08:52 batch)",
+      "sha256": "e233f5f7c19f2595427398f2b0bcbadde3d0a3978c25173358b23fc7b8f95616",
+      "history": [
+        {
+          "observations": "2026-12-25 batch (0452) review refresh: audited items 7.14/7.15/7.16, 10.15, 11.10/11.11, 8.11/9.10/9.14 and docs truthfulness (22.10/22.12/22.15); defect fixes with focused tests, counts unchanged 179/328 pending exact-head CI on integrated head.",
+          "evidence": "Focused worker suites + coordinator integration checks recorded in checkpoint-2026-12-25-0452; exact-head CI pending on integrated head.",
+          "reviewer": "Muse (2026-12-25 batch 0452, local review)",
+          "sha256": "578266301148d481349e92d63c8f6c483387013977b4f52c02e485d7c89726b7"
+        },
+        "2026-12-21 Batch 63 review refresh",
+        "2026-12-25 batch 0452 review refresh"
+      ]
     },
     {
       "path": "packages/matching/src/similarity.ts",
       "category": "shared-domain-package",
-      "reviewMethod": "exact-diff and new-file review",
+      "reviewMethod": "content-read",
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "2026-12-25 batch (0452) review refresh: audited items 7.14/7.15/7.16, 10.15, 11.10/11.11, 8.11/9.10/9.14 and docs truthfulness (22.10/22.12/22.15); defect fixes with focused tests, counts unchanged 179/328 pending exact-head CI on integrated head.",
-      "evidence": "Focused worker suites + coordinator integration checks recorded in checkpoint-2026-12-25-0452; exact-head CI pending on integrated head.",
-      "reviewer": "Muse (2026-12-25 batch 0452, local review)",
-      "sha256": "fb9d8c1a32df827d1a2c4b8ffff7c1ecd75ae58507e529574500bf582dc83ad0",
-      "history": ["2026-12-21 Batch 63 review refresh", "2026-12-25 batch 0452 review refresh"]
+      "observations": "Batch 2026-12-28 08:52 change reviewed: aspnet spelling gets ASP.NET dotnet bridge (7.14). No finding.",
+      "evidence": "Batch 2026-12-28 08:52 targeted tests (mock-interview, ai-bullet-rewrite 14/14; similarity 16/16) and full npm run check (see checkpoint); exact-head CI pending.",
+      "reviewer": "Muse (2026-12-28 08:52 batch)",
+      "sha256": "4663baba31f1f5bb51bd6cc39ec3310a65b03ed8659569fe522f9744f5d32e97",
+      "history": [
+        {
+          "observations": "2026-12-25 batch (0452) review refresh: audited items 7.14/7.15/7.16, 10.15, 11.10/11.11, 8.11/9.10/9.14 and docs truthfulness (22.10/22.12/22.15); defect fixes with focused tests, counts unchanged 179/328 pending exact-head CI on integrated head.",
+          "evidence": "Focused worker suites + coordinator integration checks recorded in checkpoint-2026-12-25-0452; exact-head CI pending on integrated head.",
+          "reviewer": "Muse (2026-12-25 batch 0452, local review)",
+          "sha256": "fb9d8c1a32df827d1a2c4b8ffff7c1ecd75ae58507e529574500bf582dc83ad0"
+        },
+        "2026-12-21 Batch 63 review refresh",
+        "2026-12-25 batch 0452 review refresh"
+      ]
     },
     {
       "path": "packages/matching/tsconfig.json",
@@ -19809,10 +19941,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Batch 2026-12-28 00:52 change reviewed: recovery-email store inside OTP-consume transaction (409/503 keeps code usable); localised API error detail + conflict-code catalogue keys (native te/hi review outstanding); public header nav catalogue label; Ashby/Workable/Greenhouse adapter hardening (providers stay disabled). No finding.",
-      "evidence": "Batch 2026-12-28 00:52 targeted tests and full npm run check + domain suite (see checkpoint); exact-head CI unreadable this batch (Actions API rate limit), no green claim.",
-      "reviewer": "Muse (2026-12-28 00:52 batch)",
-      "sha256": "bafa4749d9daca8d3cd0742f8864c89213399a1ad9817e018e197022d7dae06a",
+      "observations": "Batch 2026-12-28 adapter-guard sweep reviewed: Regression tests for Lever/Recruitee/SmartRecruiters malformed-payload class, reproduced failing before the fix (throws, javascript: sourceUrl, per-letter location).",
+      "evidence": "Adapters 77/77 (3 new regression tests, failing pre-fix), providers typecheck, ESLint, Prettier; domain suite + file-audit check in checkpoint; exact-head CI pending push.",
+      "reviewer": "Muse (2026-12-28 adapter-guard sweep)",
+      "sha256": "69f35839fea1f2aaf5cebdaacfdc8be63b5fe5c2f093fd42464c20d7fef11c6e",
       "history": [
         {
           "observations": "Batch 2026-12-27 20:52 change reviewed: credential-bearing apply URL fixture moved to an example host so the test-isolation scanner no longer reads it as a real email address; credential-fallback assertion unchanged. No finding.",
@@ -19861,6 +19993,11 @@
           "evidence": "Adapter tests 56/56, providers typecheck, ESLint and Prettier passed locally 2026-12-27; domain suite 1376/1377 with one unrelated resume-extract timing flake that passed on rerun; exact-head CI pending.",
           "reviewer": "Muse (Batch 2026-12-27 19:04 Lever, local review)",
           "sha256": "eaef5304f58e912ce236b05bbe12ae80464bafd6c7d7b8ae7c091fd3acbdd53f"
+        },
+        {
+          "observations": "Batch 2026-12-28 00:52 change reviewed: recovery-email store inside OTP-consume transaction (409/503 keeps code usable); localised API error detail + conflict-code catalogue keys (native te/hi review outstanding); public header nav catalogue label; Ashby/Workable/Greenhouse adapter hardening (providers stay disabled). No finding.",
+          "reviewer": "Muse (2026-12-28 00:52 batch)",
+          "sha256": "bafa4749d9daca8d3cd0742f8864c89213399a1ad9817e018e197022d7dae06a"
         }
       ]
     },
@@ -19967,15 +20104,20 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Batch 2026-12-27 19:04 Lever change reviewed: packages/providers/src/ats/lever.ts (paging dedupe, location/URL/salary-bound/heading hardening, 5.04; provider stays disabled, B-06). Exact-head CI pending.",
-      "evidence": "Adapter tests 56/56, providers typecheck, ESLint and Prettier passed locally 2026-12-27; domain suite 1376/1377 with one unrelated resume-extract timing flake that passed on rerun; exact-head CI pending.",
-      "reviewer": "Muse (Batch 2026-12-27 19:04 Lever, local review)",
-      "sha256": "7ac21e5671f77e7fef82d0616c0e6fb304145ef38c75e53134b91c7a95316ae6",
+      "observations": "Batch 2026-12-28 adapter-guard sweep reviewed: Lever migrated to shared cleanText/safeWebUrl/payBound guards; non-string workplace/location/country/description/list/salary fields no longer discard the posting, string allLocations no longer spreads per letter, numeric currency/interval dropped, null item rejected. Provider stays disabled (B-06).",
+      "evidence": "Adapters 77/77 (3 new regression tests, failing pre-fix), providers typecheck, ESLint, Prettier; domain suite + file-audit check in checkpoint; exact-head CI pending push.",
+      "reviewer": "Muse (2026-12-28 adapter-guard sweep)",
+      "sha256": "287404ec71e98f8539bd2a36053b41f182ab221115801c7107a1aa200af7abd2",
       "history": [
         {
           "observations": "Re-reviewed after one change: the unused re-export of this file’s job type was removed, as knip reported it imported nowhere. The type is still used inside the module, and the adapter behaviour is unchanged; the earlier review of the mapping, pagination and date handling still stands.",
           "reviewer": "Claude (Stage 01 implementation agent, self-validation)",
           "sha256": "e4598d6e37fc2cd1f634751cd7059768096a65a0b9b6116b4d0c118e76512b2d"
+        },
+        {
+          "observations": "Batch 2026-12-27 19:04 Lever change reviewed: packages/providers/src/ats/lever.ts (paging dedupe, location/URL/salary-bound/heading hardening, 5.04; provider stays disabled, B-06). Exact-head CI pending.",
+          "reviewer": "Muse (Batch 2026-12-27 19:04 Lever, local review)",
+          "sha256": "7ac21e5671f77e7fef82d0616c0e6fb304145ef38c75e53134b91c7a95316ae6"
         }
       ]
     },
@@ -19986,10 +20128,17 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Re-reviewed after one change: the unused re-export of this file’s job type was removed, as knip reported it imported nowhere. The type is still used inside the module, and the adapter behaviour is unchanged; the earlier review of the mapping, pagination and date handling still stands.",
-      "evidence": "",
-      "reviewer": "Claude (Stage 01 implementation agent, self-validation)",
-      "sha256": "ab528ae8bc9e148eace526441f2e4cfa36369c10be4406812fe37a5792af761d"
+      "observations": "Batch 2026-12-28 adapter-guard sweep reviewed: Recruitee migrated to shared guards: unsafe/credential-bearing careers and apply links fall back to canonical board address, non-string fields survive, blank/impossible published date no longer shadows created date, blank title rejected, offers deduped. Provider stays disabled (B-06).",
+      "evidence": "Adapters 77/77 (3 new regression tests, failing pre-fix), providers typecheck, ESLint, Prettier; domain suite + file-audit check in checkpoint; exact-head CI pending push.",
+      "reviewer": "Muse (2026-12-28 adapter-guard sweep)",
+      "sha256": "7083d3763c1ba19772e08f291625e0716fb924980fcf06070e6111525b3bd01b",
+      "history": [
+        {
+          "observations": "Re-reviewed after one change: the unused re-export of this file’s job type was removed, as knip reported it imported nowhere. The type is still used inside the module, and the adapter behaviour is unchanged; the earlier review of the mapping, pagination and date handling still stands.",
+          "reviewer": "Claude (Stage 01 implementation agent, self-validation)",
+          "sha256": "ab528ae8bc9e148eace526441f2e4cfa36369c10be4406812fe37a5792af761d"
+        }
+      ]
     },
     {
       "path": "packages/providers/src/ats/smartrecruiters.ts",
@@ -19998,10 +20147,17 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Re-reviewed after one change: the unused re-export of this file’s job type was removed, as knip reported it imported nowhere. The type is still used inside the module, and the adapter behaviour is unchanged; the earlier review of the mapping, pagination and date handling still stands.",
-      "evidence": "",
-      "reviewer": "Claude (Stage 01 implementation agent, self-validation)",
-      "sha256": "3bb894810fcc04d0b9ed394b8d901fe87bdff9e11dd29629d11c9aab82968c83"
+      "observations": "Batch 2026-12-28 adapter-guard sweep reviewed: SmartRecruiters migrated to shared guards: unsafe/credential-bearing posting/apply links (incl. fetchDetail) fall back to canonical address, section headings escaped, non-string fields survive, impossible released date dropped, blank title rejected, paging dedupe. Provider stays disabled (B-06).",
+      "evidence": "Adapters 77/77 (3 new regression tests, failing pre-fix), providers typecheck, ESLint, Prettier; domain suite + file-audit check in checkpoint; exact-head CI pending push.",
+      "reviewer": "Muse (2026-12-28 adapter-guard sweep)",
+      "sha256": "592f02b0efce30e022779c2b319e6a667bf2597a50477ca2d7139bea5c78dced",
+      "history": [
+        {
+          "observations": "Re-reviewed after one change: the unused re-export of this file’s job type was removed, as knip reported it imported nowhere. The type is still used inside the module, and the adapter behaviour is unchanged; the earlier review of the mapping, pagination and date handling still stands.",
+          "reviewer": "Claude (Stage 01 implementation agent, self-validation)",
+          "sha256": "3bb894810fcc04d0b9ed394b8d901fe87bdff9e11dd29629d11c9aab82968c83"
+        }
+      ]
     },
     {
       "path": "packages/providers/src/ats/workable.ts",
@@ -22459,11 +22615,17 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Reviewed 2026-12-24: scripts/ci/ensure-visual-fonts.mjs (apt-get update plus fonts-noto-core, which ships NotoSansDevanagari/Telugu, fonts-noto-extra weights, DejaVu and fontconfig; fontconfig local rule prepends Noto Sans Devanagari for Hindi and Noto Sans Telugu for Telugu patterns; fc-cache refresh; hard fc-match verification generic and named; local no-op).",
-      "evidence": "Local no-op run, Prettier check, and fontconfig rule verified with FONTCONFIG_FILE fc-match resolving :lang=hi to Noto Sans Devanagari and :lang=te to Noto Sans Telugu; exact-head CI pending.",
-      "reviewer": "Muse (local review)",
-      "sha256": "d5e735dbc1398fa033b50e4c4a8f57698d6b038c808bc002630883ed7f9a32ff",
+      "observations": "Batch 2026-12-28 08:52 change reviewed: failure now emits CI ::error:: annotation and rethrows unchanged, matching check-ui/visual-regression; local no-op preserved. No finding.",
+      "evidence": "Batch 2026-12-28 08:52 targeted tests 59/59 (admin export, admin RBAC, locale) and full npm run check (see checkpoint); exact-head CI pending for this batch head, a6386ca1 browser failure recorded.",
+      "reviewer": "Muse (2026-12-28 08:52 batch)",
+      "sha256": "73cf733a8724bff36f3f242d7c1b7450e086e74d454860badd6031d85ab44aac",
       "history": [
+        {
+          "observations": "Reviewed 2026-12-24: scripts/ci/ensure-visual-fonts.mjs (apt-get update plus fonts-noto-core, which ships NotoSansDevanagari/Telugu, fonts-noto-extra weights, DejaVu and fontconfig; fontconfig local rule prepends Noto Sans Devanagari for Hindi and Noto Sans Telugu for Telugu patterns; fc-cache refresh; hard fc-match verification generic and named; local no-op).",
+          "evidence": "Local no-op run, Prettier check, and fontconfig rule verified with FONTCONFIG_FILE fc-match resolving :lang=hi to Noto Sans Devanagari and :lang=te to Noto Sans Telugu; exact-head CI pending.",
+          "reviewer": "Muse (local review)",
+          "sha256": "d5e735dbc1398fa033b50e4c4a8f57698d6b038c808bc002630883ed7f9a32ff"
+        },
         {
           "observations": "Batch 161 new file reviewed 2026-12-22: scripts/ci/ensure-visual-fonts.mjs (installs Noto core/extra on GitHub Actions only when Telugu face is missing; local no-op verified); gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 161.",
           "evidence": "Local no-op run, isolated container font reproduction and exact-head CI for Batch 161 recorded in docs/PROGRESS.md; exact-head CI pending.",
