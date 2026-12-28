@@ -103,7 +103,33 @@ function blocksByEmphasis(text: string): { emphasis: Emphasis; body: string }[] 
 
 /** Inline softeners that demote a skill even inside a "required" block. */
 const INLINE_PREFERRED =
-  /\b(?:nice to have|preferred|a plus|bonus|desirable|familiarity with|exposure to|awareness of|would be (?:a )?(?:plus|great))\b/i;
+  /\b(?:nice to have|preferred|a plus|bonus|desirable|familiarity with|exposure to|awareness of|would be (?:a )?(?:plus|great)|optional|not essential|not a must(?:[- ]have)?)\b/i;
+
+/**
+ * Words that make a comma-separated part a clause of its own rather than a
+ * list item: a predicate or a demand cue. "React is essential, GraphQL is
+ * a plus" is two clauses; "React, Node, TypeScript are a plus" is one
+ * list whose softener belongs to every item, so it must not split.
+ */
+const CLAUSE_CUE =
+  /\b(?:is|are|was|were|required|essential|preferred|optional|needed|necessary|mandatory|must|should|use|uses|using|a plus|nice to have|experience|knowledge|skills?)\b/i;
+
+/** Split a sentence into clauses at commas that separate complete clauses. */
+function commaClauses(sentence: string): string[] {
+  const parts = sentence.split(',');
+  const clauses: string[] = [];
+  let current = parts[0] ?? '';
+  for (const part of parts.slice(1)) {
+    if (CLAUSE_CUE.test(current) && CLAUSE_CUE.test(part)) {
+      clauses.push(current);
+      current = part;
+    } else {
+      current = `${current},${part}`;
+    }
+  }
+  clauses.push(current);
+  return clauses;
+}
 
 /**
  * Skills the job asks for, each weighted by how firmly it was asked.
@@ -138,12 +164,18 @@ export function extractDemandedSkills(descriptionText: string, title: string): D
           sentence.split(
             /\s*,\s*(?:but|however|whereas)\b\s*|\s+\b(?:but|however|whereas)\b\s+|\s*,\s*(?=(?:we|you)\s+(?:use|work\s+with)\b)/i,
           ),
-        )) {
+        )
+        .flatMap(commaClauses)) {
         // Negated asks are not demands: "No React experience required",
         // "We do not use Java", "Python is not required", "No Angular
-        // needed", "Angular is not a requirement".
+        // needed", "Angular is not a requirement", "React isn't
+        // required", "You don't need React", "No need to know React".
+        // The negation binds to its own comma clause only: "React is not
+        // required, Node.js and TypeScript are essential" keeps the
+        // essential skills, and a softener in one clause ("GraphQL is a
+        // plus") does not demote the clause before it.
         if (
-          /\b(?:not (?:required|needed|necessary|mandatory|a requirement)|no\b[^.]{0,40}\b(?:required|needed|necessary)|do(?:es)? not use|don'?t use|not using|no need for)\b/i.test(
+          /\b(?:not (?:required|needed|necessary|mandatory|a requirement)|(?:isn'?t|aren'?t|wasn'?t|weren'?t) (?:required|needed|necessary|mandatory)|no\b[^.]{0,40}\b(?:required|needed|necessary)|do(?:es)? not (?:use|need|require)|don'?t (?:use|need|require)|doesn'?t (?:use|need|require)|not using|no need (?:for|to))\b/i.test(
             segment,
           )
         )

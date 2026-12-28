@@ -204,7 +204,30 @@ The browser phases now run through `scripts/ci/run-ui-checks.mjs`,
 which runs the same commands in the same order and annotates the
 failing phase with its exit code or signal, so the next run localises
 the failure even without log access. No check is changed or weakened,
-counts are unchanged, and no main sync was attempted.
+counts are unchanged, and no main sync was attempted. Exact-head CI
+on that develop head `d99060ee` (run 52229439062) then failed Quality
+gates for a named reason: the traceability checker only read
+package.json script text, so `scripts/tests/check-ui.ts` behind the
+new phase runner read as unrun (PS-01 to PS-10, Foundations 1.05/1.12
+and the requirement inventory). The 2026-12-28 12:52 batch teaches
+the checker to follow `scripts/ci/run-*.mjs` runners that actually
+spawn a child process, counting only quoted path literals outside
+comments, so a checker merely mentioning a test path still cannot
+launder it into CI evidence. The same batch fixes mock-review
+negation laundering (11.10): "no example and no result" no longer
+counts as covering either section, in the shared mention check used
+by the mock, preparation and system-design reviewers, while
+affirming ("not only …") and later unnegated mentions still count.
+The same batch binds demanded-skill negation and softeners to their
+own comma clause (7.02): "React is not required, Node.js and
+TypeScript are essential" no longer deletes the essential skills,
+"React is essential, GraphQL is a plus" no longer demotes React,
+optional/not-essential asks demote instead of counting as required,
+and isn't-required/don't-need/no-need-to-know forms drop; a plain
+skill list still shares its softener. Common first-person action
+verbs (implemented, created, designed, coordinated) now count as
+STAR Action and mock-example evidence (11.08/11.10). Counts are
+unchanged pending exact-head green CI; no main sync was attempted.
 7.03 experience matching and 7.04 education
 eligibility are promoted under delegated acceptance (labelled synthetic
 corpus limit recorded, as for 7.08). 7.06 industry fit stays partial:

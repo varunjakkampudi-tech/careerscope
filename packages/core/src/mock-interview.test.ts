@@ -103,6 +103,44 @@ test('mock review does not count substrings of unrelated words as coverage', () 
   );
 });
 
+test('mock review does not count negated mentions as coverage (11.10)', () => {
+  const session = buildMockInterviewSession(null);
+  const negated = reviewMockInterview(session, [
+    {
+      questionId: 'generic-introduction',
+      answer: 'I have no example and no result to share, and I did not improve anything.',
+    },
+  ]);
+  const intro = negated.perQuestion.find((item) => item.questionId === 'generic-introduction');
+  assert.deepEqual(
+    intro?.missing.map((item) => item.id),
+    ['structure', 'example', 'result'],
+  );
+  // Affirming and later unnegated mentions still count.
+  const honest = reviewMockInterview(session, [
+    {
+      questionId: 'generic-introduction',
+      answer:
+        'I could not give an example from that role. For example, in my last project I built the dashboard, and not only did the result improve, it halved load time.',
+    },
+  ]);
+  const honestIntro = honest.perQuestion.find((item) => item.questionId === 'generic-introduction');
+  assert.ok(honestIntro?.covered.some((item) => item.id === 'example'));
+  assert.ok(honestIntro?.covered.some((item) => item.id === 'result'));
+  // A concrete first-person action verb is example evidence on its own.
+  const acted = reviewMockInterview(session, [
+    {
+      questionId: 'generic-introduction',
+      answer: 'I implemented the checkout fix and coordinated the release.',
+    },
+  ]);
+  assert.ok(
+    acted.perQuestion
+      .find((item) => item.questionId === 'generic-introduction')
+      ?.covered.some((item) => item.id === 'example'),
+  );
+});
+
 test('mock session ids are unique and whitespace answers count as unanswered (11.10)', () => {
   const busy = buildMockInterviewSession({
     ...posting,

@@ -142,6 +142,12 @@ test('behavioral coverage review detects STAR sections, never a score (11.08)', 
   assert.ok(!('score' in review));
   const thin = reviewBehavioralAnswer(question, 'It went fine.');
   assert.ok(thin.missing.length >= 3);
+  // Common first-person action verbs count as the Action section.
+  const verbs = reviewBehavioralAnswer(
+    question,
+    'The situation was a flaky release. My role was clear. I implemented the fix, created tests, designed the rollout and coordinated the release. The result improved reliability.',
+  );
+  assert.ok(verbs.covered.some((s) => s.id === 'action'));
 });
 
 test('release status reports runtime facts and explicit unknowns (16.18)', () => {

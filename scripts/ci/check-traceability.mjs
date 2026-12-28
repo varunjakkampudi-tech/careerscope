@@ -55,6 +55,27 @@ const CI_ROOTS = [
   'gates:test',
 ];
 
+/**
+ * Path literals a `scripts/ci/run-*.mjs` runner spawns. A CI script may
+ * delegate to such a runner (test:ui runs run-ui-checks.mjs, which spawns
+ * check-ui.ts and visual-regression.ts in named phases); without following
+ * it, every test behind the runner reads as unrun. Only run-* runners are
+ * followed, only when they actually spawn a child process, and only quoted
+ * path literals outside comments count, so a checker that merely mentions
+ * a test path in prose or fixtures cannot launder it into CI evidence.
+ */
+function runnerSpawnedPaths(root, runner) {
+  const file = join(root, runner);
+  if (!existsSync(file)) return [];
+  const code = readFileSync(file, 'utf8')
+    .replace(/\/\*[\s\S]*?\*\//g, ' ')
+    .replace(/(^|[^:])\/\/.*$/gm, '$1');
+  if (!/\b(?:spawnSync|spawn|execFileSync|execFile)\s*\(/.test(code)) return [];
+  return [...code.matchAll(/['"`]([\w./-]+\.(?:ts|mts|mjs|js))['"`]/g)].map((match) => match[1]);
+}
+
+const RUNNER_PATH = /(?:^|[\s"'`=])(scripts\/ci\/run-[\w-]+\.mjs)(?=$|[\s"'`;)])/g;
+
 export function ciExecutedText(root, extraText = '') {
   const manifest = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
   const scripts = manifest.scripts ?? {};
@@ -65,12 +86,24 @@ export function ciExecutedText(root, extraText = '') {
   for (const match of executableRunText(extraText).matchAll(/npm run ([\w:-]+)/g))
     pending.push(match[1]);
   let text = '';
+  const runners = new Set();
+  const followRunners = (executable) => {
+    for (const match of executable.matchAll(RUNNER_PATH)) {
+      if (runners.has(match[1])) continue;
+      runners.add(match[1]);
+      const spawned = runnerSpawnedPaths(root, match[1]);
+      text += `\n${spawned.join('\n')}`;
+      followRunners(spawned.join('\n'));
+    }
+  };
+  followRunners(executableRunText(extraText));
   while (pending.length) {
     const name = pending.pop();
     if (seen.has(name) || typeof scripts[name] !== 'string') continue;
     seen.add(name);
     const executable = executableRunText(scripts[name]);
     text += `\n${executable}`;
+    followRunners(executable);
     for (const match of executable.matchAll(/npm run ([\w:-]+)/g)) pending.push(match[1]);
   }
   return text;

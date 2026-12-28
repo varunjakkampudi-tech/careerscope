@@ -194,6 +194,33 @@ const starRubric: PreparationRubricSection[] = [
       'i led',
       'i lead',
       'i check',
+      'i implement',
+      'i create',
+      'i design',
+      'i coordinate',
+      'i debug',
+      'i develop',
+      'i deploy',
+      'i migrate',
+      'i refactor',
+      'i automate',
+      'i investigate',
+      'i analyse',
+      'i analyze',
+      'i present',
+      'i negotiate',
+      'i mentor',
+      'i document',
+      'i review',
+      'i resolve',
+      'i launch',
+      'i ship',
+      'i measure',
+      'i optimise',
+      'i optimize',
+      'i configure',
+      'i integrate',
+      'i validate',
     ],
   },
   {
@@ -301,7 +328,79 @@ const termPatternCache = new Map<string, RegExp>();
  * mention a log. Ordinary inflections still count (tests/testing, logs/
  * logging, verified, limitations, trade-offs), as do the deliberate stems
  * above (authorisation, idempotency) and complexity notation (`o(n`).
+ * A negated mention does not count: "no example and no result" covers
+ * neither section (see mentionIsNegated).
  */
+const negationWords = new Set([
+  'no',
+  'not',
+  'never',
+  'none',
+  'neither',
+  'without',
+  'cannot',
+  "can't",
+  "couldn't",
+  "don't",
+  "didn't",
+  "doesn't",
+  "won't",
+  "wouldn't",
+  "isn't",
+  "aren't",
+  "wasn't",
+  "weren't",
+  "haven't",
+  "hasn't",
+  "hadn't",
+  'lack',
+  'lacks',
+  'lacked',
+  'lacking',
+  'fail',
+  'fails',
+  'failed',
+  'failing',
+]);
+/** "not only …" and "no doubt …" affirm what follows; they do not negate it. */
+const affirmingPairs = new Set(['not only', 'not just', 'not merely', 'no doubt', 'no question']);
+
+const wordsOf = (text: string) =>
+  text
+    .toLowerCase()
+    .replace(/[’‘]/g, "'")
+    .match(/[a-z']+/g) ?? [];
+
+/**
+ * Whether one mention is negated in its own clause: a negation word within
+ * the four words before it ("no example", "did not improve", "without a
+ * result"), stopping at a conjunction so "no example and the result
+ * improved" still counts the result, or an explicit absence right after it
+ * ("result: none", "example was missing"). A later unnegated mention of
+ * the same term still counts, so honest answers are not penalised for
+ * first saying what they cannot cover.
+ */
+function mentionIsNegated(answer: string, start: number, end: number): boolean {
+  const clauseStart = Math.max(
+    ...['.', '!', '?', ';', ',', '\n'].map((mark) => answer.lastIndexOf(mark, start - 1) + 1),
+  );
+  const before = wordsOf(answer.slice(clauseStart, start)).slice(-4);
+  for (let index = before.length - 1; index >= 0; index -= 1) {
+    const word = before[index]!;
+    if (word === 'and' || word === 'but' || word === 'however' || word === 'yet') break;
+    if (!negationWords.has(word)) continue;
+    if (affirmingPairs.has(`${word} ${before[index + 1] ?? ''}`)) continue;
+    return true;
+  }
+  const after = wordsOf(answer.slice(end, end + 40))
+    .slice(0, 4)
+    .join(' ');
+  return (
+    /^(?:is |was |were |are )?(?:none|missing|absent)\b/.test(after) ||
+    /^not (?:stated|given|mentioned|provided|included)\b/.test(after)
+  );
+}
+
 export function answerMentionsTerm(answer: string, term: string): boolean {
   const needle = term.toLowerCase();
   let pattern = termPatternCache.get(needle);
@@ -329,7 +428,11 @@ export function answerMentionsTerm(answer: string, term: string): boolean {
     }
     termPatternCache.set(needle, pattern);
   }
-  return pattern.test(answer);
+  const global = new RegExp(pattern.source, `${pattern.flags}g`);
+  for (const match of answer.matchAll(global)) {
+    if (!mentionIsNegated(answer, match.index, match.index + match[0].length)) return true;
+  }
+  return false;
 }
 
 /** Coverage review only: mentions are detected by term, quality is not judged. */

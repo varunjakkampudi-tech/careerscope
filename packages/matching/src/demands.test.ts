@@ -534,6 +534,55 @@ describe('slice B regressions — contrast clauses, labelled years, allowance', 
     expect(weightOf(demands, 'GraphQL')).toBe(0.5);
   });
 
+  it('negation and softeners bind to their own comma clause, not the sentence', () => {
+    const essential = extractDemandedSkills(
+      'React is not required, Node.js and TypeScript are essential.',
+      'Engineer',
+    );
+    expect(weightOf(essential, 'React')).toBeUndefined();
+    expect(weightOf(essential, 'Node.js')).toBe(1);
+    expect(weightOf(essential, 'TypeScript')).toBe(1);
+    expect(
+      weightOf(
+        extractDemandedSkills('No React experience required, Node.js is essential.', 'Engineer'),
+        'Node.js',
+      ),
+    ).toBe(1);
+    expect(
+      weightOf(
+        extractDemandedSkills('We do not use Java, Python is our stack.', 'Engineer'),
+        'Python',
+      ),
+    ).toBe(1);
+    const softened = extractDemandedSkills('React is essential, GraphQL is a plus.', 'Engineer');
+    expect(weightOf(softened, 'React')).toBe(1);
+    expect(weightOf(softened, 'GraphQL')).toBe(0.5);
+    const reversed = extractDemandedSkills('React preferred, Node.js required.', 'Engineer');
+    expect(weightOf(reversed, 'React')).toBe(0.5);
+    expect(weightOf(reversed, 'Node.js')).toBe(1);
+    // A plain skill list is one clause: its softener demotes every item.
+    const list = extractDemandedSkills('React, Node.js, TypeScript are a plus.', 'Engineer');
+    expect(weightOf(list, 'React')).toBe(0.5);
+    expect(weightOf(list, 'Node.js')).toBe(0.5);
+    expect(weightOf(list, 'TypeScript')).toBe(0.5);
+  });
+
+  it('optional and negated-need forms are not required demands', () => {
+    expect(weightOf(extractDemandedSkills('React is optional.', 'Engineer'), 'React')).toBe(0.5);
+    expect(weightOf(extractDemandedSkills('React is not essential.', 'Engineer'), 'React')).toBe(
+      0.5,
+    );
+    expect(
+      weightOf(extractDemandedSkills("You don't need React.", 'Engineer'), 'React'),
+    ).toBeUndefined();
+    expect(
+      weightOf(extractDemandedSkills("React isn't required.", 'Engineer'), 'React'),
+    ).toBeUndefined();
+    expect(
+      weightOf(extractDemandedSkills('No need to know React.', 'Engineer'), 'React'),
+    ).toBeUndefined();
+  });
+
   it('reads a labelled experience ask with no separator', () => {
     expect(extractYears('Minimum experience 5 years')).toEqual({ min: 5, max: null });
     expect(extractYears('Experience required 3 years')).toEqual({ min: 3, max: null });

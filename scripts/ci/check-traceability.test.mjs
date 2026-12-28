@@ -33,7 +33,7 @@ function verify(
     for (const [path, content] of [
       ['docs/TRACEABILITY.md', matrix],
       ['package.json', JSON.stringify({ scripts })],
-      ...extraFiles.map((p) => [p, '']),
+      ...extraFiles.map((p) => (Array.isArray(p) ? p : [p, ''])),
     ]) {
       mkdirSync(dirname(join(root, path)), { recursive: true });
       writeFileSync(join(root, path), content);
@@ -100,6 +100,42 @@ test('scripts reached through npm run from a CI root count as run by CI', () => 
   // A script that CI does not reach does not count.
   const orphan = { 'test:unit': 'true', 'test:backfill': 'node --test src/b.test.ts' };
   assert.match(verify([row('`src/b.test.ts`')], files, orphan).errors[0], /not run by any CI/);
+});
+
+test('tests spawned by a scripts/ci/run-*.mjs runner count as run by CI', () => {
+  const files = [
+    'src/a.ts',
+    'scripts/tests/check-ui.ts',
+    'docs/SPEC.md',
+    [
+      'scripts/ci/run-ui-checks.mjs',
+      "import { spawnSync } from 'node:child_process';\n" +
+        "spawnSync(process.execPath, ['--import', 'tsx', 'scripts/tests/check-ui.ts']);\n",
+    ],
+  ];
+  const scripts = { 'test:ui': 'node scripts/ci/run-ui-checks.mjs' };
+  assert.deepEqual(verify([row('`scripts/tests/check-ui.ts`')], files, scripts).errors, []);
+  // A runner that only mentions the path in a comment, or never spawns,
+  // is not CI evidence; neither is a non-runner checker naming the path.
+  const commented = files.map((entry) =>
+    Array.isArray(entry) ? [entry[0], "// spawnSync('scripts/tests/check-ui.ts')\n"] : entry,
+  );
+  assert.match(
+    verify([row('`scripts/tests/check-ui.ts`')], commented, scripts).errors[0],
+    /not run by any CI/,
+  );
+  const checker = [
+    'src/a.ts',
+    'scripts/tests/check-ui.ts',
+    'docs/SPEC.md',
+    ['scripts/ci/check-something.mjs', "const p = 'scripts/tests/check-ui.ts';\n"],
+  ];
+  assert.match(
+    verify([row('`scripts/tests/check-ui.ts`')], checker, {
+      'gates:test': 'node scripts/ci/check-something.mjs',
+    }).errors[0],
+    /not run by any CI/,
+  );
 });
 
 test('a (manual) marker on a file that CI runs is rejected', () => {
