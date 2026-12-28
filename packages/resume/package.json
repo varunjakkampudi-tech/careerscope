@@ -16,7 +16,7 @@
   },
   "dependencies": {
     "@careerscope/shared": "3.0.0",
-    "mammoth": "^1.8.0",
+    "mammoth": "^1.13.1",
     "pdf-parse": "^2.1.0"
   }
 }
