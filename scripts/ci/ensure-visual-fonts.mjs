@@ -51,7 +51,22 @@ ${FACES.map(
 </fontconfig>
 `;
 
-if (process.env.GITHUB_ACTIONS === 'true') {
+// Surface any failure as a CI annotation, like check-ui/visual-regression:
+// without it a fonts failure shows only the generic exit-code annotation
+// (develop a6386ca1 browser step, run 52191937640, failed late with no
+// named assertion). The error is rethrown unchanged.
+try {
+  ensureVisualFonts();
+} catch (error) {
+  const message = error instanceof Error ? `${error.name}: ${error.message}` : String(error);
+  process.stdout.write(
+    `::error::ensure-visual-fonts failed: ${message.replaceAll('\n', ' | ').slice(0, 600)}\n`,
+  );
+  throw error;
+}
+
+function ensureVisualFonts() {
+  if (process.env.GITHUB_ACTIONS !== 'true') return;
   process.stdout.write('Installing Noto/DejaVu fonts for visual baselines\n');
   execFileSync('sudo', ['apt-get', 'update', '-qq'], { stdio: 'inherit' });
   execFileSync(

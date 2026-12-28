@@ -2699,6 +2699,14 @@ function contracts(options: {
       }),
       { failures: [403, 429], description: 'Aggregate counts only; no personal rows.' },
     ),
+    'GET /api/admin/analytics/export': operation(
+      'Download the platform aggregate counts as CSV (admin and above)',
+      { content: { 'text/csv': { schema: text() } } },
+      {
+        failures: [403, 429],
+        description: 'Same grouped counts as the JSON analytics route; no personal rows.',
+      },
+    ),
     'GET /api/admin/release-status': operation(
       'Release status dashboard: runtime facts with explicit unknowns (admin and above)',
       object({

@@ -37,6 +37,7 @@ import {
 import { registerOpenApi } from './openapi.js';
 import { defaultErrorMessage, errorEnvelope } from './errors.js';
 import { applicationsCsv } from './application-export.js';
+import { adminAnalyticsCsv, type AdminAnalytics } from './admin-analytics-export.js';
 import {
   InvalidProfilePhoto,
   maximumProfilePhotoUploadBytes,
@@ -5509,11 +5510,7 @@ export async function createApp(
     );
     return { items: result.rows };
   });
-  app.get('/api/admin/analytics', async (request) => {
-    await requirePermission(request, 'analytics:read');
-    z.object({}).strict().parse(request.query);
-    if (!(await consumeRateLimit(request, `admin-analytics-read:${request.ownerId!}`, 60, 60)))
-      throw new HttpError(429, 'Too many requests');
+  const readAdminAnalytics = async (): Promise<AdminAnalytics> => {
     const grouped = async (sql: string) => {
       const r = await database.pool.query<{ key: string; count: number }>(sql);
       return Object.fromEntries(r.rows.map((row) => [row.key, row.count]));
@@ -5525,6 +5522,26 @@ export async function createApp(
       grouped(`SELECT status AS key, count(*)::int AS count FROM privacy_requests GROUP BY status`),
     ]);
     return { usersByRole, leadsByStatus, moderationByStatus, privacyByStatus };
+  };
+  app.get('/api/admin/analytics', async (request) => {
+    await requirePermission(request, 'analytics:read');
+    z.object({}).strict().parse(request.query);
+    if (!(await consumeRateLimit(request, `admin-analytics-read:${request.ownerId!}`, 60, 60)))
+      throw new HttpError(429, 'Too many requests');
+    return readAdminAnalytics();
+  });
+  // Same aggregate counts as the JSON route, as a downloadable CSV report.
+  // Grouped counts only, so the export carries no personal data; the
+  // tighter rate limit matches the other export routes.
+  app.get('/api/admin/analytics/export', async (request, reply) => {
+    await requirePermission(request, 'analytics:read');
+    z.object({}).strict().parse(request.query);
+    if (!(await consumeRateLimit(request, `admin-analytics-export:${request.ownerId!}`, 10, 3600)))
+      throw new HttpError(429, 'Too many exports');
+    return reply
+      .header('content-disposition', 'attachment; filename="careerscope-admin-analytics.csv"')
+      .type('text/csv; charset=utf-8')
+      .send(adminAnalyticsCsv(await readAdminAnalytics()));
   });
   // Release status dashboard (16.18), admin+ via analytics:read. Runtime
   // facts only; checklist counts and host rollback proof are explicit

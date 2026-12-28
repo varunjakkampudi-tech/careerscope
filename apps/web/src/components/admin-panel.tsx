@@ -635,6 +635,7 @@ export default function AdminPanel() {
   const [patchLocation, setPatchLocation] = useState('');
   const [notice, setNotice] = useState<string | null>(null);
   const [userSearch, setUserSearch] = useState('');
+  const [auditFilter, setAuditFilter] = useState('');
   const [investigationOutcome, setInvestigationOutcome] = useState('inconclusive');
   const [employerStatus, setEmployerStatus] = useState<VerificationStatus | ''>('pending');
   const [referrerStatus, setReferrerStatus] = useState<VerificationStatus | ''>('pending');
@@ -675,10 +676,20 @@ export default function AdminPanel() {
     queryFn: ({ signal }) => apiParsed('/admin/privacy-requests', parsePrivacyRequests, { signal }),
     retry: 1,
   });
+  // The API filters the audit log by exact action; only send values its
+  // schema accepts, so partial typing never turns into a 400.
+  const auditAction = /^[a-z][a-z0-9_.-]{0,127}$/.test(auditFilter.trim())
+    ? auditFilter.trim()
+    : '';
   const audit = useQuery({
-    queryKey: ownerKey(owner, 'admin-audit'),
+    queryKey: ownerKey(owner, 'admin-audit', auditAction),
     enabled: !!owner && permissions.has('audit:read'),
-    queryFn: ({ signal }) => apiParsed('/admin/audit', parseAuditEntries, { signal }),
+    queryFn: ({ signal }) =>
+      apiParsed(
+        `/admin/audit${auditAction ? `?action=${encodeURIComponent(auditAction)}` : ''}`,
+        parseAuditEntries,
+        { signal },
+      ),
     retry: 1,
   });
   const users = useQuery({
@@ -866,9 +877,14 @@ export default function AdminPanel() {
         />
       )}
       {me.data && (
-        <p>
-          {t('adminRole')}: <span className={styles.badge}>{roleLabel(me.data.role)}</span>
-        </p>
+        <>
+          <p>
+            {t('adminRole')}: <span className={styles.badge}>{roleLabel(me.data.role)}</span>
+          </p>
+          <p className={styles.muted}>
+            {t('adminPermissions')}: {me.data.permissions.join(', ')}
+          </p>
+        </>
       )}
       {me.data && me.data.role === 'candidate' && (
         <section className={styles.card}>
@@ -1329,6 +1345,11 @@ export default function AdminPanel() {
         <section className={styles.card} aria-labelledby="admin-analytics">
           <h2 id="admin-analytics">{t('adminAnalytics')}</h2>
           <p className={styles.muted}>{t('adminAnalyticsNote')}</p>
+          <p>
+            <a href="/api/admin/analytics/export" download="careerscope-admin-analytics.csv">
+              {t('adminAnalyticsExportCsv')}
+            </a>
+          </p>
           <ul className={styles.list}>
             {[
               ...Object.entries(analytics.data.usersByRole).map(
@@ -1963,6 +1984,16 @@ export default function AdminPanel() {
       {permissions.has('audit:read') && (
         <section className={styles.card} aria-labelledby="admin-audit">
           <h2 id="admin-audit">{t('adminAudit')}</h2>
+          <div className={styles.field}>
+            <label htmlFor="admin-audit-filter">{t('adminAuditFilter')}</label>
+            <input
+              id="admin-audit-filter"
+              value={auditFilter}
+              maxLength={128}
+              placeholder={t('adminAuditFilterPlaceholder')}
+              onChange={(event) => setAuditFilter(event.target.value)}
+            />
+          </div>
           {audit.data?.items.length === 0 && <p className={styles.muted}>{t('adminEmpty')}</p>}
           <ul className={styles.list}>
             {(audit.data?.items ?? []).map((item) => (

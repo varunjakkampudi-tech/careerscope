@@ -61,6 +61,16 @@ function fakeDatabase() {
   };
   const query = async (sql: string, params: unknown[] = []) => {
     state.queries.push({ sql, params });
+    if (sql.includes('GROUP BY')) {
+      const rows = sql.includes('FROM users')
+        ? [{ key: 'candidate', count: 3 }]
+        : sql.includes('FROM saved_leads')
+          ? [{ key: 'saved', count: 5 }]
+          : sql.includes('FROM moderation_cases')
+            ? [{ key: 'open', count: 1 }]
+            : [{ key: 'received', count: 2 }];
+      return { rows, rowCount: rows.length };
+    }
     if (sql.includes('access_expires_at > now()'))
       return { rows: [{ id: sessionId, owner_id: state.actorId }], rowCount: 1 };
     if (sql.includes('SELECT email, email_verified_at FROM users'))
@@ -2027,6 +2037,35 @@ test('a privacy decision refuses fields that do not match the request type', asy
       payload: { action: 'complete' },
     });
     assert.equal(completed.statusCode, 200, completed.body);
+  } finally {
+    await app.close();
+  }
+});
+
+test('admin analytics CSV export is admin-only and aggregate-only', async () => {
+  const { app, state } = await harness();
+  try {
+    const asCandidate = await app.inject({
+      method: 'GET',
+      url: '/api/admin/analytics/export',
+      headers: { cookie },
+    });
+    assert.equal(asCandidate.statusCode, 403);
+    state.role = 'admin';
+    const exported = await app.inject({
+      method: 'GET',
+      url: '/api/admin/analytics/export',
+      headers: { cookie },
+    });
+    assert.equal(exported.statusCode, 200);
+    assert.match(exported.headers['content-type'] as string, /text\/csv/);
+    assert.match(
+      exported.headers['content-disposition'] as string,
+      /careerscope-admin-analytics\.csv/,
+    );
+    assert.ok(exported.body.includes('"users","candidate","3"'));
+    assert.ok(exported.body.includes('"leads","total","5"'));
+    assert.ok(!exported.body.includes('@'), 'no email-shaped personal data in the export');
   } finally {
     await app.close();
   }
