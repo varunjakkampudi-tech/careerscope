@@ -10845,10 +10845,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Batch 2026-12-28 08:52 change reviewed: 2ebb9644 browser failure recorded honestly, phase wrapper landed, counts unchanged 181/328. No finding. Re-reviewed 2026-12-28 12:52 batch: d99060ee Quality-gates failure cause, runner-following traceability fix and 11.10 negation fix recorded; counts unchanged pending exact-head green CI.",
-      "evidence": "Batch 2026-12-28 08:52 targeted tests 26/26 (package-scripts, workflow-steps, browser-coverage, check-ui-exit) and eslint clean; exact-head CI pending.",
-      "reviewer": "Muse (2026-12-28 08:52 batch)",
-      "sha256": "1b654a3150a2283323512355d36bebe3ccb861d40f2872124d15d7759b8d801e",
+      "observations": "Batch 2026-12-28 16:52 change reviewed: docs/PROGRESS.md (negation-scope fixes (7.14/7.15 similarity, 7.06 industry, seniority marker scope) and visual-regression sharding). No new finding; prior findings preserved.",
+      "evidence": "Batch 2026-12-28 16:52 targeted tests, full npm run check and domain suite recorded in docs/PROGRESS.md and checkpoint-2026-12-28-1652; exact-head CI pending.",
+      "reviewer": "Muse (2026-12-28 16:52 batch)",
+      "sha256": "19446173ad5f3624f872c806242ee4eb1954c727477391aca8050a32ddc51ca3",
       "history": [
         {
           "observations": "Batch 2026-12-28 08:52 change reviewed: three reproduced defect fixes recorded without promotion, counts unchanged 181/328. No finding.",
@@ -11844,7 +11844,13 @@
           "reviewer": "Muse (2026-12-28 04:52 batch)",
           "sha256": "9810351c98f93bc1b3c9c7b057270db9b296a37421d14abf86f7c33d175e9692"
         },
-        "2026-12-28 12:52 batch re-review"
+        "2026-12-28 12:52 batch re-review",
+        {
+          "observations": "Batch 2026-12-28 08:52 change reviewed: 2ebb9644 browser failure recorded honestly, phase wrapper landed, counts unchanged 181/328. No finding. Re-reviewed 2026-12-28 12:52 batch: d99060ee Quality-gates failure cause, runner-following traceability fix and 11.10 negation fix recorded; counts unchanged pending exact-head green CI.",
+          "evidence": "Batch 2026-12-28 08:52 targeted tests 26/26 (package-scripts, workflow-steps, browser-coverage, check-ui-exit) and eslint clean; exact-head CI pending.",
+          "reviewer": "Muse (2026-12-28 08:52 batch)",
+          "sha256": "1b654a3150a2283323512355d36bebe3ccb861d40f2872124d15d7759b8d801e"
+        }
       ]
     },
     {
@@ -19713,10 +19719,18 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Batch 4 (Stage 7-9) change reviewed; focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Re-reviewed 2026-12-23 code-only god-mode batch (UI skipped for Stitch): auth session revocation, matching/compensation honesty, resume contact/cover-letter/diff, classifier negation/follow-ups, moderation separation-of-duties; unit 1054/1054 local, exact-head CI pending, checklist stays 174/328.",
-      "evidence": "docs/ALL-STAGES-PLAN.md",
-      "reviewer": "Muse (Batch 4)",
-      "sha256": "5d1f760c93b4f159e1cf2573a695f2ea1a4f2cc427d9aa158c99408c0d7e3981"
+      "observations": "Batch 2026-12-28 16:52 change reviewed: packages/matching/src/education-industry.test.ts (negation-scope fixes (7.14/7.15 similarity, 7.06 industry, seniority marker scope) and visual-regression sharding). No new finding; prior findings preserved.",
+      "evidence": "Batch 2026-12-28 16:52 targeted tests, full npm run check and domain suite recorded in docs/PROGRESS.md and checkpoint-2026-12-28-1652; exact-head CI pending.",
+      "reviewer": "Muse (2026-12-28 16:52 batch)",
+      "sha256": "862f04a29a02380a2f4249bdfccda9633c76ea042af6da000b813b1b37edcb11",
+      "history": [
+        {
+          "observations": "Batch 4 (Stage 7-9) change reviewed; focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Re-reviewed 2026-12-23 code-only god-mode batch (UI skipped for Stitch): auth session revocation, matching/compensation honesty, resume contact/cover-letter/diff, classifier negation/follow-ups, moderation separation-of-duties; unit 1054/1054 local, exact-head CI pending, checklist stays 174/328.",
+          "evidence": "docs/ALL-STAGES-PLAN.md",
+          "reviewer": "Muse (Batch 4)",
+          "sha256": "5d1f760c93b4f159e1cf2573a695f2ea1a4f2cc427d9aa158c99408c0d7e3981"
+        }
+      ]
     },
     {
       "path": "packages/matching/src/education-industry.ts",
@@ -19725,10 +19739,18 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "2026-12-24 batch: 7.04 extractor fixes (any-graduate/mandatory/labelled-education/bare-degree floor, or-joined alternatives at floor, not-required wording) and 7.06 classifier fixes (domain phrasings, plural companies/platforms, pharma, automotive as manufacturing, food processing); benefits exclusions and neutral-unknown preserved. No finding.",
-      "evidence": "docs/ALL-STAGES-PLAN.md",
-      "reviewer": "Muse (2026-12-24 7.04/7.06 batch)",
-      "sha256": "ce33d7ce3dda2cbc7d877c1f07cd57a38e1156f2b5a7792813c8b3aed9c2605d"
+      "observations": "Batch 2026-12-28 16:52 change reviewed: packages/matching/src/education-industry.ts (negation-scope fixes (7.14/7.15 similarity, 7.06 industry, seniority marker scope) and visual-regression sharding). No new finding; prior findings preserved.",
+      "evidence": "Batch 2026-12-28 16:52 targeted tests, full npm run check and domain suite recorded in docs/PROGRESS.md and checkpoint-2026-12-28-1652; exact-head CI pending.",
+      "reviewer": "Muse (2026-12-28 16:52 batch)",
+      "sha256": "03ee0186628dc58084965d56ee3270adc5fe3624e4ab0cb138cea422b4dc93a1",
+      "history": [
+        {
+          "observations": "2026-12-24 batch: 7.04 extractor fixes (any-graduate/mandatory/labelled-education/bare-degree floor, or-joined alternatives at floor, not-required wording) and 7.06 classifier fixes (domain phrasings, plural companies/platforms, pharma, automotive as manufacturing, food processing); benefits exclusions and neutral-unknown preserved. No finding.",
+          "evidence": "docs/ALL-STAGES-PLAN.md",
+          "reviewer": "Muse (2026-12-24 7.04/7.06 batch)",
+          "sha256": "ce33d7ce3dda2cbc7d877c1f07cd57a38e1156f2b5a7792813c8b3aed9c2605d"
+        }
+      ]
     },
     {
       "path": "packages/matching/src/experience-evaluation.test.ts",
@@ -19774,6 +19796,18 @@
       "evidence": "docs/ALL-STAGES-PLAN.md",
       "reviewer": "Muse (Batch 4)",
       "sha256": "bbf2b141a235acc3f156016cb4c98b45592d8dbaf085f5fd92e3fa4d89e87f7b"
+    },
+    {
+      "path": "packages/matching/src/negation.ts",
+      "category": "shared-domain-package",
+      "reviewMethod": "content-read",
+      "state": "reviewed",
+      "concerns": [],
+      "findings": [],
+      "observations": "Batch 2026-12-28 16:52 change reviewed: packages/matching/src/negation.ts (negation-scope fixes (7.14/7.15 similarity, 7.06 industry, seniority marker scope) and visual-regression sharding). No new finding; prior findings preserved.",
+      "evidence": "Batch 2026-12-28 16:52 targeted tests, full npm run check and domain suite recorded in docs/PROGRESS.md and checkpoint-2026-12-28-1652; exact-head CI pending.",
+      "reviewer": "Muse (2026-12-28 16:52 batch)",
+      "sha256": "1e7473da58c3936044396ad56bbefad392a7f946d677389ede1323dbdd117644"
     },
     {
       "path": "packages/matching/src/relevance-evaluation.test.ts",
@@ -19848,16 +19882,22 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Read in full. Covers conventional and ladder titles, leadership-word false positives, years mapping, candidate/title precedence, unknown evidence, and bounded label conversion. No finding. Re-reviewed 2026-12-23 code-only god-mode batch (UI skipped for Stitch): auth session revocation, matching/compensation honesty, resume contact/cover-letter/diff, classifier negation/follow-ups, moderation separation-of-duties; unit 1054/1054 local, exact-head CI pending, checklist stays 174/328. Re-reviewed 2026-12-27 16:52 batch (6.08 scam-warning laundering, 7.05 junior/intern title marker, public skip link and long-string wrap; 181/328, no promotion, registration closed). No finding.",
-      "evidence": "Batch 2026-12-27 16:52 targeted tests, domain suite and full npm run check (see checkpoint); exact-head CI pending.",
-      "reviewer": "Muse (2026-12-27 16:52 batch)",
-      "sha256": "2d671c61d9578b8b497c3b68c2eebbd58e58ee3050037c8da2aa1ed6421ab0b1",
+      "observations": "Batch 2026-12-28 16:52 change reviewed: packages/matching/src/seniority.test.ts (negation-scope fixes (7.14/7.15 similarity, 7.06 industry, seniority marker scope) and visual-regression sharding). No new finding; prior findings preserved.",
+      "evidence": "Batch 2026-12-28 16:52 targeted tests, full npm run check and domain suite recorded in docs/PROGRESS.md and checkpoint-2026-12-28-1652; exact-head CI pending.",
+      "reviewer": "Muse (2026-12-28 16:52 batch)",
+      "sha256": "deb501802362e0b285fc5a525f759026ab2c7caa97e38110e3af60df7988a99c",
       "history": [
         {
           "observations": "Read in full. Covers conventional and ladder titles, leadership-word false positives, years mapping, candidate/title precedence, unknown evidence, and bounded label conversion. No finding. Re-reviewed 2026-12-23 code-only god-mode batch (UI skipped for Stitch): auth session revocation, matching/compensation honesty, resume contact/cover-letter/diff, classifier negation/follow-ups, moderation separation-of-duties; unit 1054/1054 local, exact-head CI pending, checklist stays 174/328.",
           "evidence": "",
           "reviewer": "Codex (Stage 01 implementation audit)",
           "sha256": "2021cc9172b79420e0f2e5851ed7eaf29b5ece0b67a8bc2970337a03c2cac9be"
+        },
+        {
+          "observations": "Read in full. Covers conventional and ladder titles, leadership-word false positives, years mapping, candidate/title precedence, unknown evidence, and bounded label conversion. No finding. Re-reviewed 2026-12-23 code-only god-mode batch (UI skipped for Stitch): auth session revocation, matching/compensation honesty, resume contact/cover-letter/diff, classifier negation/follow-ups, moderation separation-of-duties; unit 1054/1054 local, exact-head CI pending, checklist stays 174/328. Re-reviewed 2026-12-27 16:52 batch (6.08 scam-warning laundering, 7.05 junior/intern title marker, public skip link and long-string wrap; 181/328, no promotion, registration closed). No finding.",
+          "evidence": "Batch 2026-12-27 16:52 targeted tests, domain suite and full npm run check (see checkpoint); exact-head CI pending.",
+          "reviewer": "Muse (2026-12-27 16:52 batch)",
+          "sha256": "2d671c61d9578b8b497c3b68c2eebbd58e58ee3050037c8da2aa1ed6421ab0b1"
         }
       ]
     },
@@ -19868,16 +19908,22 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Read in full (80 lines). Title patterns are ordered from the highest rung down, so a senior staff title reads as staff; years of experience act as a floor, never a ceiling; no evidence returns null rather than intern. No finding. Re-reviewed 2026-12-23 code-only god-mode batch (UI skipped for Stitch): auth session revocation, matching/compensation honesty, resume contact/cover-letter/diff, classifier negation/follow-ups, moderation separation-of-duties; unit 1054/1054 local, exact-head CI pending, checklist stays 174/328. Re-reviewed 2026-12-27 16:52 batch (6.08 scam-warning laundering, 7.05 junior/intern title marker, public skip link and long-string wrap; 181/328, no promotion, registration closed). No finding.",
-      "evidence": "Batch 2026-12-27 16:52 targeted tests, domain suite and full npm run check (see checkpoint); exact-head CI pending.",
-      "reviewer": "Muse (2026-12-27 16:52 batch)",
-      "sha256": "fe4c1ec2287854d160a21c58d0f15c870673b457fd5153661a0a7649d9e5df6f",
+      "observations": "Batch 2026-12-28 16:52 change reviewed: packages/matching/src/seniority.ts (negation-scope fixes (7.14/7.15 similarity, 7.06 industry, seniority marker scope) and visual-regression sharding). No new finding; prior findings preserved.",
+      "evidence": "Batch 2026-12-28 16:52 targeted tests, full npm run check and domain suite recorded in docs/PROGRESS.md and checkpoint-2026-12-28-1652; exact-head CI pending.",
+      "reviewer": "Muse (2026-12-28 16:52 batch)",
+      "sha256": "57a499f2821699a27e06915e9cb054832f6288fffdd1c7c1e5a551368d101727",
       "history": [
         {
           "observations": "Read in full (80 lines). Title patterns are ordered from the highest rung down, so a senior staff title reads as staff; years of experience act as a floor, never a ceiling; no evidence returns null rather than intern. No finding. Re-reviewed 2026-12-23 code-only god-mode batch (UI skipped for Stitch): auth session revocation, matching/compensation honesty, resume contact/cover-letter/diff, classifier negation/follow-ups, moderation separation-of-duties; unit 1054/1054 local, exact-head CI pending, checklist stays 174/328.",
           "evidence": "",
           "reviewer": "Claude (Stage 01 implementation agent, self-validation)",
           "sha256": "b281838fbc507ca9be421a93f0f7dfa4e0a3bf91c32b6aacb459d9443f9b09d1"
+        },
+        {
+          "observations": "Read in full (80 lines). Title patterns are ordered from the highest rung down, so a senior staff title reads as staff; years of experience act as a floor, never a ceiling; no evidence returns null rather than intern. No finding. Re-reviewed 2026-12-23 code-only god-mode batch (UI skipped for Stitch): auth session revocation, matching/compensation honesty, resume contact/cover-letter/diff, classifier negation/follow-ups, moderation separation-of-duties; unit 1054/1054 local, exact-head CI pending, checklist stays 174/328. Re-reviewed 2026-12-27 16:52 batch (6.08 scam-warning laundering, 7.05 junior/intern title marker, public skip link and long-string wrap; 181/328, no promotion, registration closed). No finding.",
+          "evidence": "Batch 2026-12-27 16:52 targeted tests, domain suite and full npm run check (see checkpoint); exact-head CI pending.",
+          "reviewer": "Muse (2026-12-27 16:52 batch)",
+          "sha256": "fe4c1ec2287854d160a21c58d0f15c870673b457fd5153661a0a7649d9e5df6f"
         }
       ]
     },
@@ -19888,10 +19934,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Batch 2026-12-28 08:52 change reviewed: aspnet/dotnet overlap assertions. No finding.",
-      "evidence": "Batch 2026-12-28 08:52 targeted tests (mock-interview, ai-bullet-rewrite 14/14; similarity 16/16) and full npm run check (see checkpoint); exact-head CI pending.",
-      "reviewer": "Muse (2026-12-28 08:52 batch)",
-      "sha256": "e233f5f7c19f2595427398f2b0bcbadde3d0a3978c25173358b23fc7b8f95616",
+      "observations": "Batch 2026-12-28 16:52 change reviewed: packages/matching/src/similarity.test.ts (negation-scope fixes (7.14/7.15 similarity, 7.06 industry, seniority marker scope) and visual-regression sharding). No new finding; prior findings preserved.",
+      "evidence": "Batch 2026-12-28 16:52 targeted tests, full npm run check and domain suite recorded in docs/PROGRESS.md and checkpoint-2026-12-28-1652; exact-head CI pending.",
+      "reviewer": "Muse (2026-12-28 16:52 batch)",
+      "sha256": "48b249fa5d781c9edf71229810f897a57c1715c031471c41b0231a65d5acbf50",
       "history": [
         {
           "observations": "2026-12-25 batch (0452) review refresh: audited items 7.14/7.15/7.16, 10.15, 11.10/11.11, 8.11/9.10/9.14 and docs truthfulness (22.10/22.12/22.15); defect fixes with focused tests, counts unchanged 179/328 pending exact-head CI on integrated head.",
@@ -19900,7 +19946,13 @@
           "sha256": "578266301148d481349e92d63c8f6c483387013977b4f52c02e485d7c89726b7"
         },
         "2026-12-21 Batch 63 review refresh",
-        "2026-12-25 batch 0452 review refresh"
+        "2026-12-25 batch 0452 review refresh",
+        {
+          "observations": "Batch 2026-12-28 08:52 change reviewed: aspnet/dotnet overlap assertions. No finding.",
+          "evidence": "Batch 2026-12-28 08:52 targeted tests (mock-interview, ai-bullet-rewrite 14/14; similarity 16/16) and full npm run check (see checkpoint); exact-head CI pending.",
+          "reviewer": "Muse (2026-12-28 08:52 batch)",
+          "sha256": "e233f5f7c19f2595427398f2b0bcbadde3d0a3978c25173358b23fc7b8f95616"
+        }
       ]
     },
     {
@@ -19910,10 +19962,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Batch 2026-12-28 08:52 change reviewed: aspnet spelling gets ASP.NET dotnet bridge (7.14). No finding.",
-      "evidence": "Batch 2026-12-28 08:52 targeted tests (mock-interview, ai-bullet-rewrite 14/14; similarity 16/16) and full npm run check (see checkpoint); exact-head CI pending.",
-      "reviewer": "Muse (2026-12-28 08:52 batch)",
-      "sha256": "4663baba31f1f5bb51bd6cc39ec3310a65b03ed8659569fe522f9744f5d32e97",
+      "observations": "Batch 2026-12-28 16:52 change reviewed: packages/matching/src/similarity.ts (negation-scope fixes (7.14/7.15 similarity, 7.06 industry, seniority marker scope) and visual-regression sharding). No new finding; prior findings preserved.",
+      "evidence": "Batch 2026-12-28 16:52 targeted tests, full npm run check and domain suite recorded in docs/PROGRESS.md and checkpoint-2026-12-28-1652; exact-head CI pending.",
+      "reviewer": "Muse (2026-12-28 16:52 batch)",
+      "sha256": "c96ed6f8f0c21655747840f5064ed775315a1e6586ec4728ce46252f2a78d9c3",
       "history": [
         {
           "observations": "2026-12-25 batch (0452) review refresh: audited items 7.14/7.15/7.16, 10.15, 11.10/11.11, 8.11/9.10/9.14 and docs truthfulness (22.10/22.12/22.15); defect fixes with focused tests, counts unchanged 179/328 pending exact-head CI on integrated head.",
@@ -19922,7 +19974,13 @@
           "sha256": "fb9d8c1a32df827d1a2c4b8ffff7c1ecd75ae58507e529574500bf582dc83ad0"
         },
         "2026-12-21 Batch 63 review refresh",
-        "2026-12-25 batch 0452 review refresh"
+        "2026-12-25 batch 0452 review refresh",
+        {
+          "observations": "Batch 2026-12-28 08:52 change reviewed: aspnet spelling gets ASP.NET dotnet bridge (7.14). No finding.",
+          "evidence": "Batch 2026-12-28 08:52 targeted tests (mock-interview, ai-bullet-rewrite 14/14; similarity 16/16) and full npm run check (see checkpoint); exact-head CI pending.",
+          "reviewer": "Muse (2026-12-28 08:52 batch)",
+          "sha256": "4663baba31f1f5bb51bd6cc39ec3310a65b03ed8659569fe522f9744f5d32e97"
+        }
       ]
     },
     {
@@ -22709,11 +22767,18 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Batch 2026-12-28 08:52 new file reviewed: browser phase wrapper, same commands/order, inherited stdio, failing phase annotated with exit/signal. No finding.",
-      "evidence": "Batch 2026-12-28 08:52 targeted tests 26/26 (package-scripts, workflow-steps, browser-coverage, check-ui-exit) and eslint clean; exact-head CI pending.",
-      "reviewer": "Muse (2026-12-28 08:52 batch)",
-      "sha256": "5146b29c8abbd089fef5f259c5adce6f3d976db2329b204bf53cff26141d5228",
-      "history": []
+      "observations": "Batch 2026-12-28 16:52 change reviewed: scripts/ci/run-ui-checks.mjs (negation-scope fixes (7.14/7.15 similarity, 7.06 industry, seniority marker scope) and visual-regression sharding). No new finding; prior findings preserved.",
+      "evidence": "Batch 2026-12-28 16:52 targeted tests, full npm run check and domain suite recorded in docs/PROGRESS.md and checkpoint-2026-12-28-1652; exact-head CI pending.",
+      "reviewer": "Muse (2026-12-28 16:52 batch)",
+      "sha256": "fbd45216c6276accb3c8e3b4267b41e34446dec20b0a9ee3d5c0c00acc45e5c3",
+      "history": [
+        {
+          "observations": "Batch 2026-12-28 08:52 new file reviewed: browser phase wrapper, same commands/order, inherited stdio, failing phase annotated with exit/signal. No finding.",
+          "evidence": "Batch 2026-12-28 08:52 targeted tests 26/26 (package-scripts, workflow-steps, browser-coverage, check-ui-exit) and eslint clean; exact-head CI pending.",
+          "reviewer": "Muse (2026-12-28 08:52 batch)",
+          "sha256": "5146b29c8abbd089fef5f259c5adce6f3d976db2329b204bf53cff26141d5228"
+        }
+      ]
     },
     {
       "path": "scripts/ci/workflow-steps.mjs",
