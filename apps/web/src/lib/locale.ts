@@ -2316,6 +2316,10 @@ const messages = {
     adminResetCredentials: 'Reset password + authenticator',
     adminAnalytics: 'Platform analytics',
     adminAnalyticsNote: 'Aggregate counts only. No personal details are shown here.',
+    adminAnalyticsExportCsv: 'Download analytics CSV',
+    adminPermissions: 'Your permissions',
+    adminAuditFilter: 'Filter by action',
+    adminAuditFilterPlaceholder: 'e.g. roles.assign',
     adminReleaseTitle: 'Release status',
     adminReleaseNote:
       'Facts from the running app only. Anything it cannot know is shown as unknown, never guessed.',
@@ -4953,6 +4957,10 @@ const messages = {
     adminResetCredentials: 'పాస్‌వర్డ్ + ఆథెంటికేటర్ రీసెట్ చేయండి',
     adminAnalytics: 'ప్లాట్‌ఫారమ్ విశ్లేషణ',
     adminAnalyticsNote: 'మొత్తం లెక్కలు మాత్రమే. ఇక్కడ వ్యక్తిగత వివరాలు చూపబడవు.',
+    adminAnalyticsExportCsv: 'విశ్లేషణ CSV డౌన్‌లోడ్ చేయండి',
+    adminPermissions: 'మీ అనుమతులు',
+    adminAuditFilter: 'చర్య ద్వారా ఫిల్టర్ చేయండి',
+    adminAuditFilterPlaceholder: 'ఉదా. roles.assign',
     adminReleaseTitle: 'విడుదల స్థితి',
     adminReleaseNote:
       'నడుస్తున్న యాప్ నుండి వాస్తవాలు మాత్రమే. తెలియనిది తెలియదని చూపబడుతుంది, ఊహించబడదు.',
@@ -7573,6 +7581,10 @@ const messages = {
     adminResetCredentials: 'पासवर्ड + ऑथेंटिकेटर रीसेट करें',
     adminAnalytics: 'प्लेटफ़ॉर्म विश्लेषण',
     adminAnalyticsNote: 'केवल कुल गिनती। यहाँ कोई व्यक्तिगत जानकारी नहीं दिखती।',
+    adminAnalyticsExportCsv: 'विश्लेषण CSV डाउनलोड करें',
+    adminPermissions: 'आपकी अनुमतियाँ',
+    adminAuditFilter: 'कार्रवाई से फ़िल्टर करें',
+    adminAuditFilterPlaceholder: 'उदा. roles.assign',
     adminReleaseTitle: 'रिलीज़ स्थिति',
     adminReleaseNote:
       'केवल चल रहे ऐप के तथ्य। जो ज्ञात नहीं है वह अज्ञात दिखाया जाता है, अनुमान नहीं लगाया जाता।',

@@ -162,7 +162,40 @@ unrelated surfaces (Telugu/Hindi strings machine-drafted, native
 review outstanding), and a unit test pins the exact English detail
 strings so wording drift fails before the browser suite. Counts are
 unchanged pending exact-head green CI on the fixed develop head; no
-main sync was attempted.
+main sync was attempted. A same-class adapter sweep then found Lever,
+Recruitee and SmartRecruiters had never received the shared
+malformed-payload guards: non-string board fields discarded readable
+postings, a string `allLocations` spread per letter, numeric salary
+currency leaked into the raw job, and Recruitee/SmartRecruiters passed
+`javascript:` source links and credential-bearing apply links through
+unchanged, with unescaped SmartRecruiters section headings, blank or
+impossible dates shadowing readable ones, blank titles accepted and no
+paging dedupe. All three now use the shared guards (providers stay
+disabled under B-06; no live claim), with regression tests reproduced
+failing first. Exact-head CI on the 04:52 develop head `a6386ca1`
+(run 52191937640) then failed the browser step again, late in the step
+(about 34 minutes, against about 37 minutes for the green main run)
+with only the generic exit-code annotation, so the failing assertion
+is not identifiable from annotations and job logs need authenticated
+access; Quality gates passed and the Production image build was
+skipped as usual. The 2026-12-28 08:52 batch therefore adds the same
+CI error annotation to the visual-fonts provisioning script (the one
+part of the browser step that could fail silently), so the next run
+names its failure, and lands the completed admin-console work without
+promotion: an admin-only aggregate analytics CSV export (grouped
+counts only, no personal rows, formula-neutralised cells, tighter
+export rate limit), an audit-log action filter that only sends values
+the API schema accepts, and the signed-in admin's permission list,
+with English/Telugu/Hindi catalogue strings (Telugu/Hindi
+machine-drafted, native review outstanding). Counts are unchanged
+pending exact-head green CI; no main sync was attempted. The same
+batch fixed three further reproduced defects without promotion: a mock
+interview session with four matched skills no longer truncates every
+honest gap question away (matched and missing evidence each reserve
+slots, 11.10); the deterministic bullet rewrite no longer strips the
+subject from copula/auxiliary openers such as "I am a frontend
+engineer…" (10.07); and the undotted "aspnet" spelling now gets the
+same .NET similarity bridge as "ASP.NET" (7.14).
 7.03 experience matching and 7.04 education
 eligibility are promoted under delegated acceptance (labelled synthetic
 corpus limit recorded, as for 7.08). 7.06 industry fit stays partial:
